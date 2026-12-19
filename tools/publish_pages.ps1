@@ -1,0 +1,41 @@
+# 重新发布 web/ 到 GitHub Pages（站点从 gh-pages 分支根目录发）
+#
+# 为什么用 gh-pages 分支而不是 main 的 /web：Pages 的 branch 源只允许 / 或 /docs，
+# 用 gh-pages 把 web/ 的内容顶到根，站点地址才干净：https://<user>.github.io/tfm-kb/
+#
+# 用法（在你自己的终端里跑，第一次会让你登录 GitHub）：
+#   .\tools\publish_pages.ps1
+#   .\tools\publish_pages.ps1 -Remote https://github.com/<user>/<repo>.git -SkipExport
+
+param(
+    [string]$Remote = "https://github.com/confidentLYH/tfm-kb.git",
+    [switch]$SkipExport
+)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location $root
+
+if (-not $SkipExport) {
+    $env:PYTHONPATH = "src;."
+    $env:PYTHONIOENCODING = "utf-8"
+    python tools\export_web.py
+    if ($LASTEXITCODE -ne 0) { throw "导出失败，未发布" }
+}
+
+$tmp = Join-Path $env:TEMP ("tfmpages_" + [guid]::NewGuid().ToString("N").Substring(0, 8))
+New-Item -ItemType Directory -Path $tmp | Out-Null
+try {
+    Copy-Item "web\*" -Destination $tmp -Recurse -Force
+    Push-Location $tmp
+    git init -q -b gh-pages
+    git config core.autocrlf false
+    git add -A
+    git commit -q -m "publish: web 静态站点"
+    git push --force $Remote gh-pages
+    if ($LASTEXITCODE -ne 0) { throw "推送失败（多半是没登录）" }
+    Write-Host "[OK] 已发布到 gh-pages，几十秒后 Pages 会自动重建" -ForegroundColor Green
+} finally {
+    Pop-Location
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+}

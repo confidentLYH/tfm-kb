@@ -153,7 +153,14 @@ python client\tfm_client.py verify
 python client\tfm_client.py ask "BC 区段容量 2，是否超容量？" --facts "Occupancy(T1, Section_BC, 0, 8)"
 ```
 
-托管步骤见 `web/DEPLOY.md`。**边界**：Pages 只托管静态文件、不做推理；"联网判定"要么在终端本地跑
+托管步骤见 `web/DEPLOY.md`。**已上线**：
+
+- 界面 https://confidentLYH.github.io/tfm-kb/
+- 数据接口 https://confidentLYH.github.io/tfm-kb/data/manifest.json
+- 仓库 https://github.com/confidentLYH/tfm-kb （`main` 源码 / `gh-pages` 站点）
+- 改了数据后重新发布：`.\tools\publish_pages.ps1`
+
+**边界**：Pages 只托管静态文件、不做推理；"联网判定"要么在终端本地跑
 （推荐），要么自己起函数服务。界面上的 100% 是 116 题上的实测值，不是能力上限。
 
 ---

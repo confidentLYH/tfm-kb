@@ -1,66 +1,66 @@
-# 把这套知识库托管到 GitHub（三步）
+# 知识库已经上线了（也是下次怎么改）
 
-产物就是本目录：`index.html`（单文件界面）+ `data/*.json`（四张表 + 清单）。
-`data/manifest.json` 里逐份记了 sha256，终端拉下来能自校验，防止"看到的是旧表"。
+## 现在在哪
 
-## 一、传到仓库
+- 界面：https://confidentLYH.github.io/tfm-kb/
+- 数据接口：https://confidentLYH.github.io/tfm-kb/data/manifest.json
+- 仓库：https://github.com/confidentLYH/tfm-kb （`main` 放代码与源数据，`gh-pages` 放发布出去的站点）
 
-```powershell
-# 在项目根（不是 web/ 里面）
-git init
-git add web client tools\export_web.py tools\web_template.html
-git commit -m "feat(N72): 知识库可视化 + 云端数据包"
+实测（2026-12-19）：页面 200 / 191.9 KB；`manifest.json` 200；`client/tfm_client.py verify` 五份全 `[OK]`；
+`ask` 走云端取表 + 本地判定，返回 `ENTAILED`（峰值 2、交叠 `T1∩T2=[6,8)`、余量 0）。
 
-# 先在 GitHub 网页上建一个空仓库，例如 tfm-kb（公开）
-git remote add origin https://github.com/<你的账号>/tfm-kb.git
-git branch -M main
-git push -u origin main
-```
+## 目录怎么分的
 
-只想传数据、不传代码也行：把 `web/` 整个目录拖进网页端仓库即可。
+| 分支 / 目录 | 内容 | 谁在用 |
+|---|---|---|
+| `main` 根 | 全部代码、`bench/`、`docs/`、`web/` 源 | 有人要接手、复现、改判定 |
+| `main:web/` | 可发布产物（`index.html` + `data/*.json`） | 导出器写、发布脚本读 |
+| `gh-pages` 根 | `web/` 的副本（`index.html` 在根、`data/` 在根） | **GitHub Pages 从这里发** |
 
-## 二、开 Pages
+为什么绕一层：Pages 的「分支」源只允许 `/` 或 `/docs`，不允许 `/web`。
+所以把 `web/` 整个顶到 `gh-pages` 的根，站点地址才是 `…/tfm-kb/` 而不是 `…/tfm-kb/web/index.html`。
 
-仓库 → Settings → Pages：
-
-- Source：`Deploy from a branch`
-- Branch：`main`
-- Folder：`/ (root)`（如果 `web/` 在仓库根下，就选 `/web`）
-
-保存后等 1 分钟左右，访问：
-
-```
-https://<你的账号>.github.io/tfm-kb/          # 界面
-https://<你的账号>.github.io/tfm-kb/data/manifest.json   # 数据接口
-```
-
-`raw.githubusercontent.com/<账号>/tfm-kb/main/web` 也可以直接当数据根地址用，
-两者都支持跨域读取（CORS），终端脚本不需要额外配置。
-
-## 三、终端接上
+## 改了数据怎么重新发布
 
 ```powershell
-$env:TFM_KB_BASE = "https://raw.githubusercontent.com/<你的账号>/tfm-kb/main/web"
+# 一步到位：重新导出 + 推到 gh-pages（会触发 Pages 重建，约 1 分钟）
+.\tools\publish_pages.ps1
+```
+
+只想发布、不重新导出：
+
+```powershell
+.\tools\publish_pages.ps1 -SkipExport
+```
+
+换了仓库：
+
+```powershell
+.\tools\publish_pages.ps1 -Remote https://github.com/<你>/<仓库>.git
+```
+
+## 终端怎么接
+
+```powershell
+$env:TFM_KB_BASE = "https://confidentLYH.github.io/tfm-kb"
 $env:PYTHONPATH  = "src;."
 
-python client\tfm_client.py manifest      # 看云端有哪些表、指纹
-python client\tfm_client.py verify        # 逐份校验 sha256
+python client\tfm_client.py manifest     # 云端有哪些表、指纹
+python client\tfm_client.py verify       # 逐份校验 sha256
 python client\tfm_client.py clauses --q 乘客
 python client\tfm_client.py ask "BC 区段容量 2，是否超容量？" --facts "Occupancy(T1, Section_BC, 0, 8)"
 ```
 
-## 数据更新后
-
-改了条款库 / 题库 / 样本，界面不会自己变，必须重新导出再推：
+国内网络直连 github.io 不稳时，给命令加代理环境变量即可（脚本走系统代理设置）：
 
 ```powershell
-python tools\export_web.py        # 重算 sha256、重生成 index.html
-git add web && git commit -m "data: 重新导出" && git push
+$env:HTTPS_PROXY = "http://127.0.0.1:7897"
 ```
 
 ## 必须知道的边界
 
-1. **Pages 只托管静态文件，不做推理。** 想"联网判定"，判定动作要么在终端本地跑（`tfm` 是纯规则、无权重，推荐），要么你自己起一个函数服务（Cloudflare Worker / 云函数）把问题转发过去。
-2. **界面上的"100%"是 116 道题上的实测值**，不是能力上限；样本只有 90 条、条款只有 53 条。
-3. **仓库公开 = 数据公开。** 条款库来自公开标准文本，题库与样本是自建的；如果将来加入内部数据，别放到公开仓库。
-4. 仓库里不要放 `.env`、token、私钥——Pages 是公网可达的。
+1. **Pages 只托管静态文件，不做推理。** 判定要么在终端本地跑（`tfm` 纯规则、无权重，推荐），要么你自己起函数服务。
+2. **界面上的 100% 是 116 题上的实测值**，不是能力上限；条款 53 条、样本 90 条，范围就到这里。
+3. **仓库公开 = 数据公开。** 条款库来自公开标准文本，题库/样本是自建的；将来加内部数据别放这个公开仓库。
+4. 改了 `web/` 下的东西（或重新导出）必须再跑一次 `publish_pages.ps1`，否则线上还是旧的。
+5. 仓库里不要放 `.env`、token、私钥——Pages 是公网可达的。
