@@ -170,8 +170,10 @@ N72 之后，系统能上网、能给人看数据，但**只能用一种说法�
 ### 7.3 回归
 
 - `python -m tfm.bench.verifiable`：`n_total=116`，六项指标全 1.0 / 0.0；
-- `check_all.ps1`：`TOTAL=… FAIL=0 ERR=0`（见 §7.4）；
+- `check_all.ps1`：`TOTAL=2606 FAIL=0 ERR=0`；
 - `test_已给结论的题一个字都不变`：逐题比 `text` 与 `verdict`，全等。
+- 线上：`https://confidentLYH.github.io/tfm-kb/`「使用指南」页签已含「它能听懂哪些说法（N73）」，Pages `status=built`；
+  `client/tfm_client.py verify --base <线上>` 五份 `[OK]`，`ask "BC 段限速 80，T1 跑 90，超速了吗"` 走线上返回 `REFUTED` 并念出归一后的规范句。
 
 ### 7.4 一处刻意不做的事
 
