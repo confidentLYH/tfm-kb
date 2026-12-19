@@ -31,6 +31,14 @@ try {
     Push-Location $tmp
     git init -q -b gh-pages
     git config core.autocrlf false
+    # 临时仓库是新建的，全局身份可能没配（本机就没有）——沿用主仓库的提交身份，
+    # 主仓库也没有才退回占位值，否则 commit 会直接失败在 auto-detect email 上。
+    $whoName = (git -C $root config user.name)
+    $whoMail = (git -C $root config user.email)
+    if (-not $whoName) { $whoName = "tfm-kb publish" }
+    if (-not $whoMail) { $whoMail = "tfm-kb@users.noreply.github.com" }
+    git config user.name $whoName
+    git config user.email $whoMail
     git add -A
     git commit -q -m "publish: web 静态站点"
     $gitArgs = @()
