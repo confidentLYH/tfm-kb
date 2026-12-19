@@ -9,6 +9,7 @@
 
 param(
     [string]$Remote = "https://github.com/confidentLYH/tfm-kb.git",
+    [string]$Proxy = "",
     [switch]$SkipExport
 )
 
@@ -32,7 +33,9 @@ try {
     git config core.autocrlf false
     git add -A
     git commit -q -m "publish: web 静态站点"
-    git push --force $Remote gh-pages
+    $gitArgs = @()
+    if ($Proxy) { $gitArgs = @("-c", "http.proxy=$Proxy", "-c", "https.proxy=$Proxy") }
+    git @gitArgs push --force $Remote gh-pages
     if ($LASTEXITCODE -ne 0) { throw "推送失败（多半是没登录）" }
     Write-Host "[OK] 已发布到 gh-pages，几十秒后 Pages 会自动重建" -ForegroundColor Green
 } finally {
