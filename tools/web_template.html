@@ -177,7 +177,7 @@ document.getElementById("hGen").textContent = (meta.generated_at||"").replace("T
 /* ---------- 标签 ---------- */
 var TABS = [
   ["home","概览"],["std","条款库"],["pred","谓词与对齐"],
-  ["bench","题库"],["samples","样本集"],["arch","云端架构"]
+  ["bench","题库"],["samples","样本集"],["arch","云端架构"],["help","使用指南"]
 ];
 var state = {tab:"home", q:"", fam:"", verdict:"", al:"", task:""};
 var navEl = document.getElementById("tabs"), view = document.getElementById("view");
@@ -460,10 +460,113 @@ function viewArch(){
     }).join("") +'</div>';
 }
 
+/* ---------- 视图：使用指南 ---------- */
+function viewHelp(){
+  var base = "https://confidentLYH.github.io/tfm-kb";
+  var path = function(t, b, d){
+    return '<div class="node" style="background:var(--panel)"><div class="h">'+esc(t)+' '+b+'</div>'+
+           '<div class="d">'+d+'</div></div>';
+  };
+  var faq = function(q, a){
+    return '<details class="row"><summary><span class="qt"><b>'+esc(q)+'</b></span></summary>'+
+           '<div class="body"><div style="color:var(--tx2)">'+a+'</div></div></details>';
+  };
+  return '<h2 class="sec">这是什么，怎么用</h2>'+
+    '<div class="card" style="color:var(--tx2)">'+
+      '这是一套 <b style="color:var(--tx)">可验证的交通语义推理内核</b>：把问句解析成 TSRL 事实，'+
+      '拿事实去撞标准条款与约束，给出「成立 / 不成立 / 冲突 / 判不了」四类结论，并附上可复核的依据。'+
+      '它<b style="color:var(--tx)">不是</b>加载权重的大模型，也没有自由对话能力——能力边界就是下面这些表。<br>'+
+      '下面三条路，从最轻到最重，按需要选一条。'+
+    '</div>'+
+
+    '<h2 class="sec">三条上手路径</h2>'+
+    '<div class="flow">'+
+      path('① 只想查知识', '<span class="b ok">0 分钟</span>',
+        '直接看这个页面。点上面页签，用搜索框找条款/谓词/题。'+
+        '也可以双击仓库里的 <code class="mono">web/index.html</code>，断网也能看。')+
+      path('② 想问一句', '<span class="b info">2 分钟</span>',
+        '终端里 <code class="mono">python client\\tfm_client.py ask "问题" --facts "…"</code>。'+
+        '联网取表、本地判定，秒级返回，附结论码与 caveat。')+
+      path('③ 接进自己的程序', '<span class="b pur">10 分钟</span>',
+        '<code class="mono">from tfm_client import Client</code>，'+
+        '<code class="mono">verify()</code> 校验指纹、<code class="mono">clauses()</code> 检索、'+
+        '<code class="mono">ask()</code> 判定。')+
+    '</div>'+
+
+    '<h2 class="sec">每个页签能干什么</h2>'+
+    '<div class="card"><table><thead><tr><th style="width:120px">页签</th><th>能做什么</th><th style="width:210px">怎么用</th></tr></thead><tbody>'+
+      '<tr><td>概览</td><td>一眼看清存了什么：条款 53、谓词 64、题库 116、样本 90；六项指标；数据指纹</td><td>不用操作，看就行</td></tr>'+
+      '<tr><td>条款库</td><td>标准原文 + 条款号 + 行号，可回溯</td><td>搜索框输「占用」「6.5」「乘客」，点一行展开原文</td></tr>'+
+      '<tr><td>谓词与对齐</td><td>64 个谓词怎么来的；17 条对齐台账标明哪些是标准里没有的本地自造</td><td>点色块按 <code class="mono">absent</code> 筛；标黄的就是要单列的</td></tr>'+
+      '<tr><td>题库</td><td>116 道题的题面、事实、期望判定、实得判定、判据、证据键</td><td>按族/结论筛；点一行看它为什么这么判</td></tr>'+
+      '<tr><td>样本集</td><td>90 条抽取用例与人工金标三元组</td><td>搜样本号或输入句</td></tr>'+
+      '<tr><td>云端架构</td><td>为什么要托管、终端怎么接、上线步骤</td><td>看，或复制命令</td></tr>'+
+      '<tr><td>使用指南</td><td>就是你正在看的这一页</td><td>—</td></tr>'+
+    '</tbody></table></div>'+
+
+    '<h2 class="sec">终端接入（复制就能跑）</h2>'+
+    '<pre><span class="c"># 0) 两个环境变量：数据地址 + 让 python 找到 tfm 包</span>\n'+
+    '$env:TFM_KB_BASE = <span class="s">"'+base+'"</span>\n'+
+    '$env:PYTHONPATH  = <span class="s">"src;."</span>\n'+
+    '<span class="c"># 国内直连 github.io 不稳时再加一行（端口按你自己的代理改）</span>\n'+
+    '$env:HTTPS_PROXY = <span class="s">"http://127.0.0.1:7897"</span>\n\n'+
+    '<span class="c"># 1) 看云端有哪些表、每份的 sha256</span>\n'+
+    'python client\\tfm_client.py manifest\n\n'+
+    '<span class="c"># 2) 校验：拉到的就是导出时那份（五份应全 [OK]）</span>\n'+
+    'python client\\tfm_client.py verify\n\n'+
+    '<span class="c"># 3) 查条款 / 查题</span>\n'+
+    'python client\\tfm_client.py clauses --q 乘客\n'+
+    'python client\\tfm_client.py cases --family capacity\n\n'+
+    '<span class="c"># 4) 问一句（--facts 是事实库，写法见「题库」里任意一题）</span>\n'+
+    'python client\\tfm_client.py ask <span class="s">"BC 区段容量 2，是否超容量？"</span> --facts <span class="s">"Occupancy(T1, Section_BC, 0, 8)" "Occupancy(T2, Section_BC, 6, 10)"</span></pre>'+
+    '<div class="card" style="color:var(--tx2);margin-top:8px">'+
+      '为什么指到 <code class="mono">src</code>：判定用的是本仓库的规则代码（没有权重），不指就到不了 <code class="mono">tfm</code>。'+
+      '只想查表、不想判定的话，不设 <code class="mono">PYTHONPATH</code> 也能用 <code class="mono">manifest / verify / clauses / cases</code>。'+
+    '</div>'+
+
+    '<h2 class="sec">常见问题</h2>'+
+    faq('打开终端命令，报「Could not resolve host: github.com」',
+      '说明这台机器连不上 GitHub（常见于国内网络）。两条路：<br>'+
+      '① 设置代理：<code class="mono">$env:HTTPS_PROXY="http://127.0.0.1:7897"</code>（端口换成你自己的）；<br>'+
+      '② 不联网也行：先把 <code class="mono">web/data</code> 整个目录下到本地，再用 <code class="mono">--base file:///C:/路径/web</code>。')+
+    faq('verify 报「指纹不符」',
+      '两种原因：<br>'+
+      '① 云端数据被改过、或你本地导出的是旧版 → 重新 <code class="mono">python tools\\export_web.py</code> 再发布；<br>'+
+      '② CDN 缓存了旧文件 → 等 1 分钟或换个 base（jSDelivr / raw）。<br>'+
+      '这条校验是故意做严的：表就是"知识"，表变了结论就可能变，不能悄悄用旧表。')+
+    faq('ask 报「本地没有 tfm 包」',
+      '判定不在云端做，靠本仓库的规则代码。在项目根执行 <code class="mono">$env:PYTHONPATH="src;."</code> 再跑即可。'+
+      '如果只想看知识不想判定，用 <code class="mono">clauses</code> / <code class="mono">cases</code> 就够了。')+
+    faq('改了条款/题库，网页还是旧的',
+      '页面是<b>导出物</b>，不是实时读源文件。顺序是：改源 → <code class="mono">python tools\\export_web.py</code> → '+
+      '<code class="mono">.\\tools\\publish_pages.ps1</code> → 等约 1 分钟 Pages 重建。')+
+    faq('它能像 ChatGPT 那样聊天吗',
+      '不能。没有权重、没有自由生成。它能做的是：<b>在题库与条款覆盖的范围内</b>判真假并给依据；'+
+      '范围外的问法会走拒判/澄清，而不是瞎编。这也是它相对大模型的价值所在——<b>不给结论时说得清为什么</b>。')+
+    faq('题判成「判不了」是不是坏了',
+      '不是。116 题里有 34 题<b>本来就该拒判</b>（信息不足、口径不明、矛盾），判成"通过"反而是幻觉。'+
+      '界面上「拒判准确率 100%」说的就是这件事。')+
+    faq('怎么把它接到别的系统里',
+      '两种：<br>'+
+      '① 进程内：<code class="mono">import tfm</code>，调 <code class="mono">ask_json(...)</code>，拿结构化结果；<br>'+
+      '② 进程外：<code class="mono">python -m tfm.serve</code> 走 JSONL，一行请求一行响应，适合被别的语言调用。')+
+
+    '<h2 class="sec">四条硬边界（用之前先认这四条）</h2>'+
+    '<div class="card"><ol style="margin:0;padding-left:20px;color:var(--tx2)">'+
+      '<li><b>Pages 不推理。</b>托管的是数据，判定在你机器上跑（纯规则、无权重）。</li>'+
+      '<li><b>100% 是 116 题上的实测值</b>，不是泛化能力；条款 53 条、样本 90 条，范围就到这里。</li>'+
+      '<li><b>谓词里有 13 个标准没有对应</b>（含 <code class="mono">Occupancy</code>），用它们做的判断要单列声明。</li>'+
+      '<li><b>数据公开 = 全部公开。</b>仓库是 public 的，别往里放内部数据、token、个人信息。</li>'+
+    '</ol></div>'+
+    '<div class="card" style="margin-top:14px;color:var(--tx3);font-size:12.5px">'+
+      '遇到这四条之外的问题，先看「云端架构」页底部的 '+((meta.limits||[]).length)+' 条自曝边界，再判断是"没做到"还是"本来就不打算做"。'+
+    '</div>';
+}
+
 /* ---------- 渲染与事件 ---------- */
 function render(){
   renderTabs();
-  var html = {home:viewHome, std:viewStd, pred:viewPred, bench:viewBench, samples:viewSamples, arch:viewArch}[state.tab]();
+  var html = {home:viewHome, std:viewStd, pred:viewPred, bench:viewBench, samples:viewSamples, arch:viewArch, help:viewHelp}[state.tab]();
   view.innerHTML = html;
   bind();
 }

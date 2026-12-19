@@ -141,8 +141,8 @@ python tools\ask.py "BC 区段容量 2，是否超容量？" --facts `
 python tools\export_web.py       # 导出 web/data/*.json + web/index.html
 ```
 
-- `web/index.html`：单文件界面，数据内联，**双击即开**，不联网也能看；六个页签分别是
-  概览 / 条款库 / 谓词与对齐 / 题库 / 样本集 / 云端架构。
+- `web/index.html`：单文件界面，数据内联，**双击即开**，不联网也能看；七个页签分别是
+  概览 / 条款库 / 谓词与对齐 / 题库 / 样本集 / 云端架构 / 使用指南。
 - `web/data/*.json` + `web/data/manifest.json`：可以直接提交到 GitHub，用 Pages 或 raw 当只读数据库；
   manifest 里逐份记 sha256，终端能自校验。
 - `client/tfm_client.py`：终端薄客户端（纯标准库）。拉表 → 校验 → 检索；判定交给本地 `tfm`（无权重、秒级）。
