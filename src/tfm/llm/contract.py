@@ -163,6 +163,11 @@ def caveats_of(ans) -> list[str]:
         add("信息不足，尚未作答")
     if getattr(ans, "action", None) == "refuse":
         add("已拒答：缺证据或缺权限，不做猜测")
+    # N73（D-88）：归一是"换了个说法再说一遍"，必须让人看见换成了什么。
+    # 藏在 detail 里不够——正文里那句结论是照着规范句算出来的。
+    nlu = (getattr(ans, "detail", None) or {}).get("nlu") or {}
+    if nlu.get("canonical"):
+        add(f"已按同义说法归一后判定：{nlu['canonical']}")
     return out
 
 

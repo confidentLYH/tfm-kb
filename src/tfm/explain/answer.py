@@ -623,9 +623,9 @@ def _answer_check(text: str, *, store=None, as_of: float | None = None,
                   _detail_of(r))
 
 
-def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | None = None,
-           agent: str | None = None, allow_repair: bool = True) -> Answer:
-    """对一句中文给出可交付的答复（或明确拒答）。
+def _answer_once(text: str, *, store=None, rules=None, ontology=None, as_of: float | None = None,
+                 agent: str | None = None, allow_repair: bool = True) -> Answer:
+    """一条路走到底：数值 → 结构检查 → 编译 → 守门。不做问法归一（那是 `answer` 的事）。
 
     N30 / D-38：`as_of` 没显式给时，从**问句**里读时刻（"15 时"/"14:30"/"下午 3 点"）。
     显式参数永远优先；读不出就保持原行为，不猜。
@@ -743,3 +743,29 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
                       _v(decision.verdict), None, decision.codes, (), "gate", 1, tuple(trace))
     return Answer("refuse", render_refusal(decision.codes, what=_v(decision.verdict)),
                   _v(decision.verdict), None, decision.codes, (), "gate", 1, tuple(trace))
+
+
+def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | None = None,
+           agent: str | None = None, allow_repair: bool = True,
+           paraphrase: bool = True) -> Answer:
+    """对一句中文给出可交付的答复（或明确拒答）。
+
+    N30 / D-38：`as_of` 没显式给时，从**问句**里读时刻（"15 时"/"14:30"/"下午 3 点"）。
+    显式参数永远优先；读不出就保持原行为，不猜。
+
+    N73 / D-88：原来那条路**没给出结论**（拒答，或追问却问偏了）时，再试一次"问法归一"——
+    把人话读成"在问哪一类题"：有把握就拼成规范句重判一次（判定逻辑一字不动），
+    没把握就说清"你在问什么、还缺什么、可以怎么说"。已经给出结论的路径不经过这里，
+    所以 116 题的行为不变（`paraphrase=False` 可关掉，用于对照）。
+    """
+    res = _answer_once(text, store=store, rules=rules, ontology=ontology,
+                       as_of=as_of, agent=agent, allow_repair=allow_repair)
+    if not paraphrase:
+        return res
+    from ..nlu import retry as _nlu_retry
+
+    def _again(q: str) -> Answer:
+        return _answer_once(q, store=store, rules=rules, ontology=ontology,
+                            as_of=as_of, agent=agent, allow_repair=allow_repair)
+
+    return _nlu_retry(text, res, _again, enabled=paraphrase)

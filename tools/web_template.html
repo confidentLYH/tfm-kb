@@ -493,6 +493,28 @@ function viewHelp(){
         '<code class="mono">ask()</code> 判定。')+
     '</div>'+
 
+    '<h2 class="sec">它能听懂哪些说法（N73）</h2>'+
+    '<div class="card" style="color:var(--tx2)">'+
+      '同一件事换个说法问，结论不变。它先把你那句话<b style="color:var(--tx)">归一</b>成一句规范句，'+
+      '再交原来那条管线判——所以归一只可能「读错」，不会「判错」。'+
+    '</div>'+
+    '<div class="card"><table><thead><tr><th style="width:46%">你可以这么问</th><th>它读到什么</th></tr></thead><tbody>'+
+      '<tr><td>B到C这一段最多能放 2 列，T1 [0,8)、T2 [6,10) 都在，会不会挤</td><td>容量题；区段 <code class="mono">B到C</code> = <code class="mono">Section_BC</code>；判「未超容量」</td></tr>'+
+      '<tr><td>闭塞分区 BC 的通过能力是 2 列，够不够用</td><td>同上（<code class="mono">通过能力 / 最多能放 / 上限 / 装得下</code> 都认）</td></tr>'+
+      '<tr><td>BC 段两趟车起码要隔 3 分钟，够不够</td><td>间隔题（<code class="mono">间隔 / 追踪间隔 / 起码要隔</code>）</td></tr>'+
+      '<tr><td>BC 段限速 80，T1 跑 90，超速了吗</td><td>超速题（<code class="mono">跑 / 开到 / 时速</code> 都认）</td></tr>'+
+      '<tr><td>BC 段现在挤不挤</td><td>听出在问容量，但缺阈值与窗 → <b style="color:var(--tx)">告诉你缺哪几格，并给一句可以照抄的问法</b></td></tr>'+
+      '<tr><td>这趟车会不会晚点</td><td>超出四类范围 → 说清「本系统只判四类」，不套默认口径</td></tr>'+
+    '</tbody></table></div>'+
+    '<div class="card" style="color:var(--tx2);margin-top:8px">'+
+      '<b style="color:var(--tx)">有四类它故意不改写</b>——因为改写会把一句话里的歧义抹掉，而那个歧义正是该拒判的理由：'+
+      '<br>① 模糊阈值：<code class="mono">3 左右 / 3 到 5 / 3 余</code>（写成 3 就等于替你认了一个准数）；'+
+      '<br>② 方向口径：<code class="mono">按方向计 / 不按方向计 / 只算上行 / 先不管那些车</code>；'+
+      '<br>③ 带时刻：<code class="mono">15 时是否超容量</code>（那是「那一刻」，不是峰值）；'+
+      '<br>④ 坏窗：<code class="mono">[0,0) / [20,10)</code>（该报的错不能说成「没数据」）。'+
+      '<br>另外：<b style="color:var(--tx)">单位没写就不补</b>（<code class="mono">速度记为 30</code> 不会自己加 km/h）。'+
+    '</div>'+
+
     '<h2 class="sec">每个页签能干什么</h2>'+
     '<div class="card"><table><thead><tr><th style="width:120px">页签</th><th>能做什么</th><th style="width:210px">怎么用</th></tr></thead><tbody>'+
       '<tr><td>概览</td><td>一眼看清存了什么：条款 53、谓词 64、题库 116、样本 90；六项指标；数据指纹</td><td>不用操作，看就行</td></tr>'+
@@ -542,7 +564,9 @@ function viewHelp(){
       '<code class="mono">.\\tools\\publish_pages.ps1</code> → 等约 1 分钟 Pages 重建。')+
     faq('它能像 ChatGPT 那样聊天吗',
       '不能。没有权重、没有自由生成。它能做的是：<b>在题库与条款覆盖的范围内</b>判真假并给依据；'+
-      '范围外的问法会走拒判/澄清，而不是瞎编。这也是它相对大模型的价值所在——<b>不给结论时说得清为什么</b>。')+
+      '范围外的问法会走拒判/澄清，而不是瞎编。这也是它相对大模型的价值所在——<b>不给结论时说得清为什么</b>。'+
+      '<br>N73 起它多认了一批<b>同义说法</b>（<code class="mono">最多能放 / 通过能力 / 起码要隔 / 跑 90 / B到C</code> 等），'+
+      '但那是一张词表，不是语言理解：词表外仍是「读不出」，会说清缺什么。')+
     faq('题判成「判不了」是不是坏了',
       '不是。116 题里有 34 题<b>本来就该拒判</b>（信息不足、口径不明、矛盾），判成"通过"反而是幻觉。'+
       '界面上「拒判准确率 100%」说的就是这件事。')+

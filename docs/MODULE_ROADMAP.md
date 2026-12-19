@@ -360,6 +360,7 @@ W34–W37   P8  实验
 | N70 | 缺占用窗那一格开补事实通道（D-85）：`occupancy` 从 `NEEDS_LIBRARY` 移入 `SUPPLIABLE_FACT`，认 `T5 占用 [8,9)`，写进会话叠加层（必要时连方向记），再重判。补一条 → `unbound`（只剩一列），补两条 → `ENTAILED`，容量 1 → `CONFLICT`；原库未污染。只认半开区间，闭区间拒收。`_supply_fact` 拆成 `_supply_direction` / `_supply_occupancy` + 共用 `_finish_supply`。两处历史断言改写并注明原因。测试 2556 | §20.6 | M11/K6 | 已完成 |
 | N71 | 库空那一格收一批窗（D-86）：探针实测「补一条原地打转 / 补两条碰巧走文本路径且不记账 / 区段名当车次拼出假话」。按 `source` 分流——窗该在库 → 补事实（1..8 条、全合法才注入、同车两遍拒收、不改题面、会话内有效），窗在题面 → 仍改句子。窗语法抽成 `llm/winparse.py` 与 `occupancy` 共用；`supply_windows` 落在 `llm/win_supply.py`。顺带修 `_merge_window` 后重判丢叠加层、「还有别的车吗」回窗被当「有」。测试 2580 | §20.6 | M11/K6 | 已完成 |
 | N72 | 知识外显与云端托管（D-87）：`tools/export_web.py` 导出 `web/data/{meta,standards,knowledge,bench,samples}.json` + `manifest.json`（逐份 sha256），并生成单文件 `web/index.html`（六页签、数据内联、双击即开）；`client/tfm_client.py` 是纯标准库薄客户端（拉表 → 校验 → 检索，判定交本地 `tfm`）。谓词视图把 13 个本地扩展标「标准无对应」。坑：`write_text` 在 Windows 翻 `\r\n` 导致 sha256 对不上 → 改 `write_bytes`；`by_family` 缺总数 → 导出补 `n`。测试仍 2580、示例仍 48 | §21.9 | M12/M9 | 已完成 |
+| N73 | 问法归一（D-88）：新增 `tfm.nlu`（`lexicon`/`utterance`/`retry`）**只归一不推理**——`read()` 读槽位（题类/区段/窗/阈值/单位），`canonical()` 拼规范句交原管线重判；插入点是 `answer()` → `_answer_once()` + 薄包装（`paraphrase=True`），`explain` 不进 NLU。四道闸必须不归一：`vague`/`direction_sensitive`/`has_time`/`broken_window`（首次全量 `refusal_accuracy` 1.0→0.6471 的 12 题回归换来的）；单位没写不补；只有 `signature` 才改写文案。探针 24 条 13 条改善；116 题零变化。测试 2580→2606、示例 48→49 | §22.10 | M13/M8 | 已完成 |
 | 条件 | P6 仿真 / P7 平台 | 已排除 | P6/P7 | G2 后议（P7 降为审计日志查看器） |
 
 ### 9.2 三个门槛（替代原 §2 的 Q1–Q6 之外新增的科研门槛）
