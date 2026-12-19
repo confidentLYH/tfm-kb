@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>基于TSRL的交通领域大模型 · 知识库控制台</title>
+<style>
+:root{
+  --bg:#0a1120; --bg2:#0e1728; --panel:#121d33; --panel2:#16243d;
+  --line:#22314f; --line2:#2c3d5f;
+  --tx:#e7eefb; --tx2:#a9b8d1; --tx3:#74839c;
+  --ok:#3ddc97; --warn:#f2b544; --bad:#f06a76; --info:#5aa9f5; --pur:#a98bf5;
+  --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 600px at 15% -10%, #16305a 0%, transparent 60%),
+             radial-gradient(900px 500px at 100% 0%, #1b2a4d 0%, transparent 55%), var(--bg);
+  color:var(--tx); font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",-apple-system,Segoe UI,sans-serif;
+  font-size:14px; line-height:1.65; -webkit-font-smoothing:antialiased;
+}
+a{color:var(--info);text-decoration:none}
+code,.mono{font-family:"Cascadia Mono","Consolas","SF Mono",Menlo,monospace}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 64px}
+
+/* ---------- 顶栏 ---------- */
+header{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);
+  background:rgba(10,17,32,.86);border-bottom:1px solid var(--line)}
+.hd{max-width:1240px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;font-size:16px;font-weight:700;letter-spacing:.2px}
+.dot{width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--ok),var(--info));box-shadow:0 0 14px rgba(61,220,151,.6)}
+.brand small{display:block;font-size:11px;color:var(--tx3);font-weight:400;letter-spacing:.4px}
+.hd .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line2);
+  border-radius:999px;font-size:12px;color:var(--tx2);background:var(--panel)}
+.chip b{color:var(--tx);font-weight:600}
+
+/* ---------- 标签页 ---------- */
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px 0 0;max-width:1240px;margin:0 auto;padding-left:20px;padding-right:20px}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--tx3);
+  padding:10px 14px;font-size:14px;cursor:pointer;white-space:nowrap;font-family:inherit;border-radius:8px 8px 0 0}
+nav button:hover{color:var(--tx2);background:rgba(255,255,255,.03)}
+nav button.on{color:var(--tx);border-bottom-color:var(--ok);font-weight:600}
+
+/* ---------- 通用块 ---------- */
+h2.sec{font-size:13px;color:var(--tx3);font-weight:600;letter-spacing:1px;margin:26px 0 12px;text-transform:uppercase}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0)),var(--panel);
+  border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(158px,1fr))}
+.kpi{padding:14px 16px}
+.kpi .n{font-size:26px;font-weight:700;letter-spacing:-.5px;line-height:1.25}
+.kpi .l{font-size:12px;color:var(--tx3);margin-top:2px}
+.kpi .u{font-size:12px;color:var(--tx3);font-weight:400;margin-left:3px}
+.kpi.ok .n{color:var(--ok)} .kpi.warn .n{color:var(--warn)} .kpi.info .n{color:var(--info)}
+
+/* ---------- 条形图 ---------- */
+.bar{display:grid;grid-template-columns:104px 1fr 46px;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+.bar .t{color:var(--tx2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .track{height:9px;background:#0d1729;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#2b8c69,var(--ok))}
+.bar .v{text-align:right;color:var(--tx2);font-variant-numeric:tabular-nums}
+
+/* ---------- 表 ---------- */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--tx3);font-weight:600;font-size:12px;letter-spacing:.5px;background:rgba(255,255,255,.02)}
+td.num{font-variant-numeric:tabular-nums;color:var(--tx2);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+
+/* ---------- 工具条 ---------- */
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+input[type=search],select{background:var(--bg2);border:1px solid var(--line2);color:var(--tx);
+  padding:9px 12px;border-radius:9px;font-size:13px;font-family:inherit;outline:none;min-width:180px}
+input[type=search]{flex:1;max-width:420px}
+input[type=search]:focus,select:focus{border-color:var(--ok);box-shadow:0 0 0 3px rgba(61,220,151,.12)}
+.cnt{color:var(--tx3);font-size:12px}
+
+/* ---------- 折叠行 ---------- */
+details.row{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--panel);overflow:hidden}
+details.row[open]{border-color:var(--line2);background:var(--panel2)}
+details.row>summary{cursor:pointer;padding:11px 14px;display:flex;gap:12px;align-items:baseline;
+  list-style:none;flex-wrap:wrap}
+details.row>summary::-webkit-details-marker{display:none}
+details.row>summary:hover{background:rgba(255,255,255,.025)}
+.sid{font-family:"Cascadia Mono",Consolas,monospace;font-size:12px;color:var(--tx3);min-width:62px}
+.qt{flex:1;min-width:220px}
+.body{padding:2px 16px 16px;border-top:1px solid var(--line);margin-top:2px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 12px;font-size:13px;margin:12px 0 0}
+.kv dt{color:var(--tx3);font-size:12px}
+.kv dd{margin:0;color:var(--tx2)}
+
+/* ---------- 徽标 ---------- */
+.b{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;border:1px solid;line-height:1.7;white-space:nowrap}
+.b.ok{color:var(--ok);border-color:rgba(61,220,151,.45);background:rgba(61,220,151,.1)}
+.b.warn{color:var(--warn);border-color:rgba(242,181,68,.45);background:rgba(242,181,68,.1)}
+.b.bad{color:var(--bad);border-color:rgba(240,106,118,.45);background:rgba(240,106,118,.1)}
+.b.info{color:var(--info);border-color:rgba(90,169,245,.45);background:rgba(90,169,245,.1)}
+.b.pur{color:var(--pur);border-color:rgba(169,139,245,.45);background:rgba(169,139,245,.1)}
+.b.mute{color:var(--tx3);border-color:var(--line2);background:rgba(255,255,255,.03)}
+
+/* ---------- 代码 ---------- */
+pre{background:#080f1c;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;
+  font-size:12.5px;line-height:1.7;color:#cfe0f7;margin:10px 0}
+pre .c{color:#5f7591}
+pre .s{color:#8fd6a8}
+pre .k{color:#8fb8f5}
+
+/* ---------- 架构图 ---------- */
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:stretch}
+.node{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.node .h{font-weight:600;font-size:13.5px;margin-bottom:4px}
+.node .d{font-size:12.5px;color:var(--tx3);line-height:1.6}
+.node.cloud{border-color:rgba(90,169,245,.45);box-shadow:inset 0 0 30px rgba(90,169,245,.07)}
+.node.edge{border-color:rgba(61,220,151,.4);box-shadow:inset 0 0 30px rgba(61,220,151,.06)}
+.foot{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);color:var(--tx3);font-size:12px;display:flex;gap:14px;flex-wrap:wrap}
+.hide{display:none}
+@media (max-width:640px){
+  .kpi .n{font-size:22px}
+  .bar{grid-template-columns:80px 1fr 40px}
+  .hd{padding:10px 14px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd">
+    <div class="brand"><span class="dot"></span>
+      <div>基于TSRL的交通领域大模型<small>知识库控制台 · 存储的信息全部可见</small></div>
+    </div>
+    <div class="sp"></div>
+    <span class="chip">版本 <b id="hVer">—</b></span>
+    <span class="chip">数据 <b id="hGen">—</b></span>
+  </div>
+  <nav id="tabs"></nav>
+</header>
+
+<div class="wrap"><main id="view"></main>
+  <div class="foot">
+    <span>数据源：条款库 its0293_1_rail.jsonl · 对齐台账 alignment.json · 题库 verifiable_snapshot.json · 样本 input/gold.jsonl</span>
+    <span>本页为单文件静态页，数据内联，未加载任何外部资源。</span>
+  </div>
+</div>
+
+<script>window.__TFM_DATA__=/*__TFM_DATA__*/null;</script>
+<script>
+(function(){
+"use strict";
+/* ---------- 数据（导出时内联） ---------- */
+var DATA = window.__TFM_DATA__;
+var meta = DATA.meta, clauses = DATA.standards, know = DATA.knowledge,
+    bench = DATA.bench, samples = DATA.samples;
+
+var FAM_CN = {capacity:"容量", gap:"间隔", speed_unit:"速度口径", boundary:"边界",
+  topology:"拓扑", caliber:"口径", inverted:"逆序窗"};
+var VERDICT_B = {ENTAILED:"ok", REFUTED:"warn", CONFLICT:"bad", NOT_APPLICABLE:"mute"};
+var ALIGN_B = {same:"ok", rename:"info", partial:"warn", absent:"mute"};
+var ALIGN_CN = {same:"同名同元数", rename:"等价改名", partial:"部分一致", absent:"标准无对应"};
+
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});
+}
+function n(x){ return (x==null||x==="")?"—":esc(x); }
+function pct(x){ return (x==null)?"—":(Math.round(x*1000)/10)+"%"; }
+function badge(text,cls){ return '<span class="b '+cls+'">'+esc(text)+'</span>'; }
+function verdictBadge(v){ return v?badge(v, VERDICT_B[v]||"mute"):badge("拒判/不适用","mute"); }
+function famName(f){ return FAM_CN[f]||f||"—"; }
+function famCount(s){ return (typeof s==="object"&&s)?(s.n!=null?s.n:(s.count!=null?s.count:(s.n_cases!=null?s.n_cases:0))):Number(s||0); }
+
+/* ---------- 顶栏信息 ---------- */
+document.getElementById("hVer").textContent = "v"+meta.version;
+document.getElementById("hGen").textContent = (meta.generated_at||"").replace("T"," ").slice(0,16);
+
+/* ---------- 标签 ---------- */
+var TABS = [
+  ["home","概览"],["std","条款库"],["pred","谓词与对齐"],
+  ["bench","题库"],["samples","样本集"],["arch","云端架构"]
+];
+var state = {tab:"home", q:"", fam:"", verdict:"", al:"", task:""};
+var navEl = document.getElementById("tabs"), view = document.getElementById("view");
+
+function renderTabs(){
+  navEl.innerHTML = TABS.map(function(t){
+    return '<button data-tab="'+t[0]+'" class="'+(state.tab===t[0]?"on":"")+'">'+t[1]+'</button>';
+  }).join("");
+}
+navEl.addEventListener("click",function(e){
+  var b=e.target.closest("button[data-tab]"); if(!b) return;
+  state.tab=b.getAttribute("data-tab"); state.q=""; state.fam=""; state.verdict=""; state.al=""; state.task="";
+  render();
+});
+
+/* ---------- 视图：概览 ---------- */
+function viewHome(){
+  var m = meta.metrics||{}, c = meta.counts||{};
+  var fam = bench.by_family||{};
+  var famRows = Object.keys(fam).map(function(k){return [k,famCount(fam[k])];})
+    .sort(function(a,b){return b[1]-a[1];});
+  var maxF = Math.max.apply(null, famRows.map(function(r){return r[1];}).concat([1]));
+  var metrics = [
+    ["n_total","题库总量",m.n_total,"题"],
+    ["n_answerable","可判题",m.n_answerable,"题"],
+    ["n_unanswerable","拒判/不可判",m.n_unanswerable,"题"],
+    ["n_suppliable","可补全",m.n_suppliable,"题"],
+    ["judge_accuracy","判定准确率",pct(m.judge_accuracy),""],
+    ["refusal_accuracy","拒判准确率",pct(m.refusal_accuracy),""],
+    ["hallucination_rate","幻觉率",pct(m.hallucination_rate),""],
+    ["evidence_completeness","证据完备率",pct(m.evidence_completeness),""],
+    ["clarify_actionable_rate","澄清可执行率",pct(m.clarify_actionable_rate),""],
+    ["resolved_after_supply_rate","补全后解决率",pct(m.resolved_after_supply_rate),""]
+  ];
+  return '<h2 class="sec">这块"模型"里存了什么</h2>'+
+    '<div class="grid kpis">'+
+      kpi(c.clauses,"条","标准条款", "info")+
+      kpi(c.predicates,"个","谓词", "info")+
+      kpi(c.cases,"题","可验证题库","ok")+
+      kpi(c.samples,"条","冻结样本","ok")+
+      kpi(c.alignment,"条","谓词对齐","mute")+
+      kpi(c.limits,"条","已知边界","warn")+
+    '</div>'+
+    '<h2 class="sec">一句话说清</h2>'+
+    '<div class="card"><b>知识不在权重里，在四张表里。</b> 条款库给出谓词与语义，对齐台账说明本地谓词与标准的关系（'+
+      (know.alignment.tally.same||0)+' 条同名、'+(know.alignment.tally.partial||0)+' 条部分一致、'+
+      (know.alignment.tally.absent||0)+' 条标准无对应），题库是 116 道可判可拒的检验题，样本集是 90 条带金标的抽取用例。'+
+      '四张表都是纯文本，因此可以整包放到云端；终端只留一个 HTTP 客户端，不需要本地预训练。</div>'+
+    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-top:14px">'+
+      '<div class="card"><h2 class="sec" style="margin-top:0">题库分族（'+famRows.length+' 族）</h2>'+
+        famRows.map(function(r){
+          var w = Math.max(2, Math.round(r[1]/maxF*100));
+          return '<div class="bar"><span class="t">'+esc(famName(r[0]))+'</span>'+
+            '<span class="track"><span class="fill" style="width:'+w+'%"></span></span>'+
+            '<span class="v">'+r[1]+'</span></div>';
+        }).join("")+'</div>'+
+      '<div class="card"><h2 class="sec" style="margin-top:0">六项指标</h2><table>'+
+        metrics.slice(4).map(function(r){
+          var v=String(r[2]);
+          var cls = v==="100%"?"var(--ok)":(v==="0%"?"var(--ok)":"var(--tx)");
+          return '<tr><td style="color:var(--tx2);border:0;padding:6px 0">'+esc(r[1])+
+            '</td><td class="num" style="border:0;padding:6px 0;text-align:right;color:'+cls+';font-weight:600">'+esc(v)+'</td></tr>';
+        }).join("")+'</table>'+
+        '<div style="color:var(--tx3);font-size:12px;margin-top:8px">判定准确率与拒判准确率都是 100%，幻觉率 0%：这是 116 道题上的实测值，不是能力上限声明。</div></div>'+
+    '</div>'+
+    '<h2 class="sec">冻结指纹（换数据就会变）</h2>'+
+    '<div class="card"><table><tbody>'+
+      Object.keys(meta.frozen||{}).map(function(k){
+        var v=meta.frozen[k];
+        return '<tr><td style="width:150px;color:var(--tx3)">'+esc(k)+'</td>'+
+          '<td class="mono" style="font-size:12px;color:var(--tx2);word-break:break-all">'+esc(v)+'</td></tr>';
+      }).join("")+
+    '</tbody></table></div>';
+}
+function kpi(v,unit,label,cls){
+  return '<div class="card kpi '+(cls||"")+'"><div class="n">'+esc(v)+
+    '<span class="u">'+esc(unit)+'</span></div><div class="l">'+esc(label)+'</div></div>';
+}
+
+/* ---------- 视图：条款库 ---------- */
+function clauseList(){
+  var q = state.q.trim().toLowerCase();
+  var rows = clauses.filter(function(c){
+    if(!q) return true;
+    return [c.clause,c.pred,c.desc,c.text,c.part].join(" ").toLowerCase().indexOf(q)>=0;
+  });
+  var body = rows.map(function(c){
+    return '<details class="row"><summary>'+
+      '<span class="sid">'+esc(c.clause||"")+'</span>'+
+      '<span class="qt"><b style="color:var(--tx)">'+esc(c.pred)+'</b>'+
+        '<span style="color:var(--tx3)"> / '+esc(c.arity)+' 元</span>'+
+        '<span style="color:var(--tx2)"> — '+esc(c.desc||"")+'</span></span>'+
+      '<span class="b mute">'+esc(c.part||"")+' · 行 '+esc(c.line)+'</span>'+
+      '</summary><div class="body"><dl class="kv">'+
+      '<dt>标准原文</dt><dd class="mono" style="font-size:12.5px">'+esc(c.text)+'</dd>'+
+      '<dt>参数</dt><dd class="mono">'+esc((c.args||[]).join(", "))+'</dd>'+
+      '<dt>出处</dt><dd>'+esc(c.source)+' 第 '+esc(c.line)+' 行</dd>'+
+      '</dl></div></details>';
+  }).join("");
+  return '<div class="cnt" id="cnt">'+rows.length+' / '+clauses.length+' 条</div>'+
+    (body||'<div class="card">没有匹配的条款</div>');
+}
+function viewStd(){
+  return '<h2 class="sec">条款库 · T/ITS 0293.1 抽取的谓词定义</h2>'+
+    '<div class="tools"><input type="search" id="q" placeholder="搜条款号 / 谓词 / 中文说明，例如 Occupancy、6.5、同时占用" value="'+esc(state.q)+'">'+
+    '<span class="cnt">每条都带标准原文与行号，可回溯</span></div><div id="list">'+clauseList()+'</div>';
+}
+
+/* ---------- 视图：谓词与对齐 ---------- */
+function predList(){
+  var q=state.q.trim().toLowerCase();
+  var ps = know.predicates.filter(function(p){
+    if(state.al){ /* 谓词页不做对齐筛选 */ }
+    if(!q) return true;
+    return [p.pred,p.desc,(p.clauses||[]).map(function(x){return x.clause;}).join(" ")]
+      .join(" ").toLowerCase().indexOf(q)>=0;
+  });
+  var body = ps.map(function(p){
+    var local = p.origin==="local";
+    return '<details class="row"><summary>'+
+      '<span class="sid">'+esc(p.arity)+' 元</span>'+
+      '<span class="qt"><b>'+esc(p.pred)+'</b><span style="color:var(--tx2)"> — '+esc(p.desc||"")+'</span></span>'+
+      (local?badge("本地扩展 · 标准无对应","warn"):badge((p.clauses||[]).map(function(x){return x.clause;}).join(" / "),"mute"))+
+      '</summary><div class="body"><dl class="kv">'+
+      '<dt>参数</dt><dd class="mono">'+esc((p.args||[]).join(", ")||"—")+'</dd>'+
+      '<dt>出处条款</dt><dd>'+((p.clauses||[]).length?esc((p.clauses||[]).map(function(x){return "§"+x.clause+"（行 "+x.line+"）";}).join("；")):"标准里没有，属本地自造，需在论文里单列")+'</dd>'+
+      '</dl></div></details>';
+  }).join("");
+  return '<div class="cnt">'+ps.length+' / '+know.predicates.length+' 个谓词</div>'+(body||'<div class="card">没有匹配</div>');
+}
+function alignRows(){
+  var q=state.q.trim().toLowerCase();
+  var es = know.alignment.entries.filter(function(e){
+    if(state.al && e.verdict!==state.al) return false;
+    if(!q) return true;
+    return [e.local,e.standard,e.note,e.evidence,e.clause].join(" ").toLowerCase().indexOf(q)>=0;
+  });
+  var body = es.map(function(e){
+    return '<details class="row"><summary>'+
+      '<span class="sid">'+esc(e.clause||"")+'</span>'+
+      '<span class="qt"><b>'+esc(e.local)+'</b>'+
+        '<span style="color:var(--tx3)"> → </span><span style="color:var(--tx2)">'+esc(e.standard||"（无）")+'</span></span>'+
+      badge(ALIGN_CN[e.verdict]||e.verdict, ALIGN_B[e.verdict]||"mute")+
+      '</summary><div class="body"><dl class="kv">'+
+      '<dt>判定</dt><dd>'+esc(ALIGN_CN[e.verdict]||e.verdict)+'（'+esc(e.verdict)+'）</dd>'+
+      '<dt>元数</dt><dd>'+esc(e.arity)+'</dd>'+
+      '<dt>标准依据</dt><dd class="mono" style="font-size:12.5px">'+esc(e.evidence||"—")+'</dd>'+
+      '<dt>备注</dt><dd>'+esc(e.note||"—")+'</dd>'+
+      '</dl></div></details>';
+  }).join("");
+  return '<div class="cnt">'+es.length+' / '+know.alignment.entries.length+' 条</div>'+(body||'<div class="card">没有匹配</div>');
+}
+function viewPred(){
+  var t = know.alignment.tally||{}, V = know.alignment.verdicts||{};
+  var chips = Object.keys(ALIGN_CN).map(function(k){
+    var on = state.al===k;
+    return '<button class="b '+(on?"ok":"mute")+'" data-al="'+(on?"":k)+'" style="cursor:pointer;background:'+
+      (on?"rgba(61,220,151,.16)":"rgba(255,255,255,.03)")+'">'+esc(ALIGN_CN[k])+' '+(t[k]||0)+'</button>';
+  }).join(" ");
+  return '<h2 class="sec">谓词视图 · 条款库按谓词聚合</h2>'+
+    '<div class="tools"><input type="search" id="q" placeholder="搜谓词 / 中文说明" value="'+esc(state.q)+'">'+
+    '<span class="cnt">'+know.predicates.length+' 个谓词，其中 '+
+      know.predicates.filter(function(p){return p.origin==="local";}).length+
+      ' 个是本地扩展（标准里没有，需在论文单列）</span></div>'+
+    '<div id="list">'+predList()+'</div>'+
+    '<h2 class="sec">对齐台账 · 本地谓词 ↔ T/ITS 0293.1</h2>'+
+    '<div class="card" style="margin-bottom:12px;color:var(--tx2)">'+esc(know.alignment.doc)+
+      '<div style="font-size:12px;color:var(--tx3);margin-top:6px">'+esc(know.alignment.source)+'</div></div>'+
+    '<div class="tools" id="alchips">'+chips+
+      '<input type="search" id="q2" placeholder="搜谓词 / 备注" value="'+esc(state.q)+'"></div>'+
+    '<div id="list2">'+alignRows()+'</div>';
+}
+
+/* ---------- 视图：题库 ---------- */
+function caseRows(){
+  var q=state.q.trim().toLowerCase();
+  var cs = bench.cases.filter(function(c){
+    if(state.fam && c.family!==state.fam) return false;
+    if(state.verdict && (c.verdict||"")!==state.verdict) return false;
+    if(!q) return true;
+    return [c.id,c.question,(c.facts||[]).join(" "),c.why].join(" ").toLowerCase().indexOf(q)>=0;
+  });
+  var body = cs.map(function(c){
+    return '<details class="row"><summary>'+
+      '<span class="sid">'+esc(c.id)+'</span>'+
+      '<span class="qt">'+esc(c.question)+'</span>'+
+      badge(famName(c.family),"pur")+' '+verdictBadge(c.verdict)+
+      '</summary><div class="body"><dl class="kv">'+
+      '<dt>事实库</dt><dd class="mono" style="font-size:12.5px">'+((c.facts||[]).length?esc(c.facts.join("\n")).replace(/\n/g,"<br>"):"—")+'</dd>'+
+      '<dt>期望 / 实得</dt><dd>'+esc(c.expect||"（不可判）")+' <span style="color:var(--tx3)">/</span> '+esc(c.verdict||"—")+'</dd>'+
+      '<dt>动作</dt><dd>'+esc(c.action||"—")+(c.resolved!=null?'　<span style="color:var(--tx3)">补全后：</span>'+esc(c.resolved?"已解决":"未解决"):"")+'</dd>'+
+      '<dt>判据</dt><dd>'+esc(c.why||"—")+'</dd>'+
+      '<dt>证据键</dt><dd class="mono" style="font-size:12px">'+esc((c.proof_keys||[]).join(" · ")||"—")+'</dd>'+
+      '</dl></div></details>';
+  }).join("");
+  return '<div class="cnt">'+cs.length+' / '+bench.cases.length+' 题</div>'+(body||'<div class="card">没有匹配的题</div>');
+}
+function viewBench(){
+  var fams = {}; bench.cases.forEach(function(c){ fams[c.family]=1; });
+  var vs = {}; bench.cases.forEach(function(c){ vs[c.verdict||"（不可判）"]=1; });
+  var opt = function(val,label,cur){ return '<option value="'+esc(val)+'"'+(cur===val?" selected":"")+'>'+esc(label)+'</option>'; };
+  return '<h2 class="sec">可验证题库 · 每道题都有期望判定与判据</h2>'+
+    '<div class="tools">'+
+      '<input type="search" id="q" placeholder="搜题目 / 事实 / 判据" value="'+esc(state.q)+'">'+
+      '<select id="fam">'+opt("","全部族",state.fam)+Object.keys(fams).map(function(f){return opt(f,famName(f)+"（"+f+"）",state.fam);}).join("")+'</select>'+
+      '<select id="verdict">'+opt("","全部结论",state.verdict)+Object.keys(vs).map(function(v){return opt(v,v,state.verdict);}).join("")+'</select>'+
+      '<span class="cnt">判准 '+pct((bench.metrics||{}).judge_accuracy)+' · 幻觉 '+pct((bench.metrics||{}).hallucination_rate)+'</span>'+
+    '</div><div id="list">'+caseRows()+'</div>';
+}
+
+/* ---------- 视图：样本集 ---------- */
+function sampleRows(){
+  var q=state.q.trim().toLowerCase();
+  var items = samples.items.filter(function(s){
+    if(state.task && s.task!==state.task) return false;
+    if(!q) return true;
+    return [s.sample_id,s.input,s.gold_note,s.task].join(" ").toLowerCase().indexOf(q)>=0;
+  });
+  var body = items.map(function(s){
+    return '<details class="row"><summary>'+
+      '<span class="sid">'+esc(s.sample_id)+'</span>'+
+      '<span class="qt">'+esc(s.input)+'</span>'+
+      badge(s.task||"—","info")+' '+verdictBadge(s.gold_status)+
+      '</summary><div class="body"><dl class="kv">'+
+      '<dt>金标结论</dt><dd>'+esc(s.gold_status||"—")+'</dd>'+
+      '<dt>金标三元组</dt><dd class="mono" style="font-size:12.5px">'+esc(JSON.stringify(s.gold_claims||[]))+'</dd>'+
+      '<dt>标注说明</dt><dd>'+esc(s.gold_note||"—")+'</dd>'+
+      '<dt>标注人 / 切分</dt><dd>'+esc(s.labeler||"—")+' · '+esc(s.split||"—")+'</dd>'+
+      '</dl></div></details>';
+  }).join("");
+  return '<div class="cnt">'+items.length+' / '+samples.n+' 条</div>'+(body||'<div class="card">没有匹配</div>');
+}
+function viewSamples(){
+  var t={}; samples.items.forEach(function(s){ t[s.task||"—"]=1; });
+  var opt=function(v,l,cur){return '<option value="'+esc(v)+'"'+(cur===v?" selected":"")+'>'+esc(l)+'</option>';};
+  return '<h2 class="sec">冻结样本集 · 90 条抽取用例与金标</h2>'+
+    '<div class="tools"><input type="search" id="q" placeholder="搜样本号 / 输入句 / 标注说明" value="'+esc(state.q)+'">'+
+    '<select id="task">'+opt("","全部任务",state.task)+Object.keys(t).map(function(k){return opt(k,k,state.task);}).join("")+'</select>'+
+    '<span class="cnt">input_sha256 与 gold_sha256 已冻结，改动即对不上</span></div>'+
+    '<div id="list">'+sampleRows()+'</div>';
+}
+
+/* ---------- 视图：架构 ---------- */
+function viewArch(){
+  return '<h2 class="sec">为什么可以不预训练</h2>'+
+    '<div class="card" style="color:var(--tx2)">这套系统里"要记的东西"是 <b style="color:var(--tx)">条款 + 对齐 + 题库 + 样本</b>，'+
+    '合起来不到 200 KB 的纯文本，不是几十亿参数。既然知识是表、不是权重，就没有"每个终端都要预训练一遍"的必要：'+
+    '把表放到云端，终端只留一个读表 + 调检查器的客户端。</div>'+
+    '<div class="flow" style="margin-top:16px">'+
+      '<div class="node cloud"><div class="h">① 云端数据库（GitHub Pages）</div><div class="d">'+
+        'web/data/*.json 随仓库一起托管，raw 或 Pages 直接可读；manifest.json 带每份数据的 sha256，终端可自校验。</div></div>'+
+      '<div class="node cloud"><div class="h">② 只读 HTTP（无状态）</div><div class="d">'+
+        '不需要登录、不需要数据库服务：静态文件即可。要更强的并发，前面套一层 CDN 或 Cloudflare Worker 即可。</div></div>'+
+      '<div class="node edge"><div class="h">③ 终端小接口（薄客户端）</div><div class="d">'+
+        'client/tfm_client.py 只有标准库：拉 manifest → 校验 → 缓存。几十行，无需 GPU、无需权重。</div></div>'+
+      '<div class="node edge"><div class="h">④ 判定在本地跑</div><div class="d">'+
+        'tfm 的检查器是纯规则（无权重），装一次就能用；也可以换成云端函数，把问题 POST 上去只收结论。</div></div>'+
+    '</div>'+
+    '<h2 class="sec">终端怎么调</h2>'+
+    '<pre><span class="c"># 1) 拉清单，看看云端有哪些表、各自的 sha256</span>\npython client\\tfm_client.py manifest --base <span class="s">https://raw.githubusercontent.com/&lt;你&gt;/tfm-kb/main/web</span>\n\n'+
+    '<span class="c"># 2) 查条款：哪些条款定义了「同时占用」</span>\npython client\\tfm_client.py clauses --q 占用 --base <span class="s">https://…/web</span>\n\n'+
+    '<span class="c"># 3) 问一句：联网取库，本地判定（无权重、秒级）</span>\npython client\\tfm_client.py ask <span class="s">"BC 区段容量 2，是否超容量？"</span> --facts <span class="s">"Occupancy(T1, Section_BC, 0, 8)" "Occupancy(T2, Section_BC, 6, 10)"</span></pre>'+
+    '<pre><span class="c"># 也可以当库用</span>\n<span class="k">from</span> tfm_client <span class="k">import</span> Client\nc = Client(<span class="s">"https://raw.githubusercontent.com/&lt;你&gt;/tfm-kb/main/web"</span>)\nc.manifest()          <span class="c"># 云端有哪些表、指纹</span>\nc.clauses(q=<span class="s">"占用"</span>)    <span class="c"># 检索条款</span>\nc.cases(family=<span class="s">"capacity"</span>)\nc.ask(<span class="s">"BC 区段容量 2，是否超容量？"</span>, facts=[<span class="s">"Occupancy(T1, Section_BC, 0, 8)"</span>])</pre>'+
+    '<h2 class="sec">上线三步</h2>'+
+    '<div class="card"><ol style="margin:0;padding-left:20px;color:var(--tx2)">'+
+      '<li>在 GitHub 建一个仓库（建议 <code class="mono">tfm-kb</code>，公开），把 <code class="mono">web/</code> 整个传上去。</li>'+
+      '<li>仓库 Settings → Pages，Source 选 <code class="mono">Deploy from a branch</code>，分支 <code class="mono">main</code>、目录 <code class="mono">/web</code> 或 <code class="mono">/ (root)</code>。</li>'+
+      '<li>访问 <code class="mono">https://&lt;你&gt;.github.io/tfm-kb/</code> 就是这套界面；数据接口是 <code class="mono">/tfm-kb/data/manifest.json</code>。</li>'+
+    '</ol><div style="color:var(--tx3);font-size:12.5px;margin-top:10px">仓库根目录另附 <code class="mono">web/DEPLOY.md</code>（含 git 命令与更换数据后的重新导出方式）。</div></div>'+
+    '<h2 class="sec">边界（必须和界面一起看）</h2>'+
+    '<div class="card" style="color:var(--tx2)">'+
+      '① GitHub Pages 只托管<b>数据</b>，不做推理；"联网判定"要么在终端本地跑检查器（无权重，推荐），要么自己起一个函数服务。'+
+      '② 这套东西<b>不是加载权重的 LLM</b>，没有自然语言泛化能力；它覆盖的是题库 116 题、样本 90 条、条款 53 条这个范围。'+
+      '③ 换数据必须重跑 <code class="mono">python tools/export_web.py</code>，否则页面还是旧表。</div>'+
+    '<h2 class="sec">自曝边界 · '+(meta.limits||[]).length+' 条（随界面一起公开）</h2>'+
+    '<div>'+ (meta.limits||[]).map(function(x){
+      return '<details class="row"><summary><span class="sid">#'+x.n+'</span>'+
+        '<span class="qt">'+esc(x.text)+'</span>'+(x.done?badge("已处理","ok"):badge("未完成","warn"))+
+        '</summary></details>';
+    }).join("") +'</div>';
+}
+
+/* ---------- 渲染与事件 ---------- */
+function render(){
+  renderTabs();
+  var html = {home:viewHome, std:viewStd, pred:viewPred, bench:viewBench, samples:viewSamples, arch:viewArch}[state.tab]();
+  view.innerHTML = html;
+  bind();
+}
+function bind(){
+  var q = view.querySelector("#q");
+  if(q){ q.addEventListener("input", function(){ state.q=this.value; refreshLists(); }); }
+  var q2 = view.querySelector("#q2");
+  if(q2){ q2.addEventListener("input", function(){ state.q=this.value; var el=view.querySelector("#q"); if(el) el.value=this.value; refreshLists(); }); }
+  var fam = view.querySelector("#fam");
+  if(fam) fam.addEventListener("change", function(){ state.fam=this.value; refreshLists(); });
+  var vd = view.querySelector("#verdict");
+  if(vd) vd.addEventListener("change", function(){ state.verdict=this.value; refreshLists(); });
+  var tk = view.querySelector("#task");
+  if(tk) tk.addEventListener("change", function(){ state.task=this.value; refreshLists(); });
+
+  var chips = view.querySelector("#alchips");
+  if(chips) chips.addEventListener("click", function(e){
+    var b=e.target.closest("button[data-al]"); if(!b) return;
+    state.al=b.getAttribute("data-al"); render();
+    var el=view.querySelector("#q2"); if(el) el.focus();
+  });
+}
+function refreshLists(){
+  if(state.tab==="std"){ var l=view.querySelector("#list"); if(l) l.innerHTML=clauseList(); }
+  if(state.tab==="pred"){ var a=view.querySelector("#list"), b=view.querySelector("#list2");
+    if(a) a.innerHTML=predList(); if(b) b.innerHTML=alignRows(); }
+  if(state.tab==="bench"){ var c=view.querySelector("#list"); if(c) c.innerHTML=caseRows(); }
+  if(state.tab==="samples"){ var d=view.querySelector("#list"); if(d) d.innerHTML=sampleRows(); }
+}
+
+render();
+})();
+</script>
+</body>
+</html>

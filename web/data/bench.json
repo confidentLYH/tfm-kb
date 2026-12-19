@@ -1,0 +1,3540 @@
+{
+ "n_cases": 116,
+ "schema": 5,
+ "metrics": {
+  "n_total": 116,
+  "n_answerable": 82,
+  "n_unanswerable": 34,
+  "judge_accuracy": 1.0,
+  "refusal_accuracy": 1.0,
+  "hallucination_rate": 0.0,
+  "evidence_completeness": 1.0,
+  "clarify_actionable_rate": 1.0,
+  "resolved_after_supply_rate": 1.0,
+  "n_suppliable": 11
+ },
+ "by_family": {
+  "boundary": {
+   "n_answerable": 6,
+   "n_unanswerable": 1,
+   "judge_accuracy": 1.0,
+   "refusal_accuracy": 1.0,
+   "hallucination_rate": 0.0,
+   "evidence_completeness": 1.0,
+   "clarify_actionable_rate": 1.0,
+   "resolved_after_supply_rate": null,
+   "n": 7
+  },
+  "caliber": {
+   "n_answerable": 3,
+   "n_unanswerable": 3,
+   "judge_accuracy": 1.0,
+   "refusal_accuracy": 1.0,
+   "hallucination_rate": 0.0,
+   "evidence_completeness": 1.0,
+   "clarify_actionable_rate": 1.0,
+   "resolved_after_supply_rate": null,
+   "n": 6
+  },
+  "capacity": {
+   "n_answerable": 36,
+   "n_unanswerable": 16,
+   "judge_accuracy": 1.0,
+   "refusal_accuracy": 1.0,
+   "hallucination_rate": 0.0,
+   "evidence_completeness": 1.0,
+   "clarify_actionable_rate": 1.0,
+   "resolved_after_supply_rate": 1.0,
+   "n": 52
+  },
+  "gap": {
+   "n_answerable": 20,
+   "n_unanswerable": 9,
+   "judge_accuracy": 1.0,
+   "refusal_accuracy": 1.0,
+   "hallucination_rate": 0.0,
+   "evidence_completeness": 1.0,
+   "clarify_actionable_rate": 1.0,
+   "resolved_after_supply_rate": 1.0,
+   "n": 29
+  },
+  "inverted": {
+   "n_answerable": 2,
+   "n_unanswerable": 3,
+   "judge_accuracy": 1.0,
+   "refusal_accuracy": 1.0,
+   "hallucination_rate": 0.0,
+   "evidence_completeness": 1.0,
+   "clarify_actionable_rate": 1.0,
+   "resolved_after_supply_rate": null,
+   "n": 5
+  },
+  "speed_unit": {
+   "n_answerable": 10,
+   "n_unanswerable": 1,
+   "judge_accuracy": 1.0,
+   "refusal_accuracy": 1.0,
+   "hallucination_rate": 0.0,
+   "evidence_completeness": 1.0,
+   "clarify_actionable_rate": 1.0,
+   "resolved_after_supply_rate": 1.0,
+   "n": 11
+  },
+  "topology": {
+   "n_answerable": 5,
+   "n_unanswerable": 1,
+   "judge_accuracy": 1.0,
+   "refusal_accuracy": 1.0,
+   "hallucination_rate": 0.0,
+   "evidence_completeness": 1.0,
+   "clarify_actionable_rate": 1.0,
+   "resolved_after_supply_rate": 1.0,
+   "n": 6
+  }
+ },
+ "cases": [
+  {
+   "id": "cap-01",
+   "family": "capacity",
+   "question": "BC 区段容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "CONFLICT",
+   "why": "[10,20) 与 [12,16) 在 12–16 重叠，峰值 2 > 1",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-02",
+   "family": "capacity",
+   "question": "BC 区段容量为 2，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "峰值恰为 2，等于容量不算超",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-03",
+   "family": "capacity",
+   "question": "BC 区段容量为 3，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "峰值 2 < 3",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-06",
+   "family": "capacity",
+   "question": "BC 区段容量为 2，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)",
+    "Occupancy(T3, Section_BC, 14, 18)"
+   ],
+   "expect": "CONFLICT",
+   "why": "三段在 14–16 同时存在，峰值 3 > 2",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-07",
+   "family": "capacity",
+   "question": "BC 区段容量为 3，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)",
+    "Occupancy(T3, Section_BC, 14, 18)"
+   ],
+   "expect": "ENTAILED",
+   "why": "峰值 3 恰等于容量",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-08",
+   "family": "capacity",
+   "question": "BC 区段容量为 4，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)",
+    "Occupancy(T3, Section_BC, 14, 18)"
+   ],
+   "expect": "ENTAILED",
+   "why": "峰值 3 < 4，余量 1",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-09",
+   "family": "capacity",
+   "question": "BC 区段容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 20, 30)"
+   ],
+   "expect": "ENTAILED",
+   "why": "半开区间首尾相接不算交叠：20 这一刻只算 T2，峰值 1",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-10",
+   "family": "capacity",
+   "question": "BC 区段容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 0, 5)",
+    "Occupancy(T2, Section_BC, 5, 10)",
+    "Occupancy(T3, Section_BC, 10, 15)",
+    "Occupancy(T4, Section_BC, 15, 20)"
+   ],
+   "expect": "ENTAILED",
+   "why": "四段连续接力，任意时刻只 1 列，峰值 1",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-11",
+   "family": "capacity",
+   "question": "BC 区段容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)",
+    "Occupancy(T3, Section_BC, 14, 18)"
+   ],
+   "expect": "CONFLICT",
+   "why": "峰值 3 > 1，超员 2 列",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-12",
+   "family": "capacity",
+   "question": "BC 区段容量为 2，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 10, 20)"
+   ],
+   "expect": "ENTAILED",
+   "why": "两段完全重合，峰值 2 恰等于容量",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-13",
+   "family": "capacity",
+   "question": "BC 区段容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 10, 20)"
+   ],
+   "expect": "CONFLICT",
+   "why": "重合区间 [10,20) 内两列同时占用，峰值 2 > 1",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-14",
+   "family": "capacity",
+   "question": "BC 区段容量为 3，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 11, 19)",
+    "Occupancy(T3, Section_BC, 12, 18)",
+    "Occupancy(T4, Section_BC, 30, 40)"
+   ],
+   "expect": "ENTAILED",
+   "why": "10–18 三段嵌套峰 3，30–40 只 1 列，全局峰值 3 = 容量",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-15",
+   "family": "capacity",
+   "question": "BC 区段容量为 2，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 11, 19)",
+    "Occupancy(T3, Section_BC, 12, 18)",
+    "Occupancy(T4, Section_BC, 30, 40)"
+   ],
+   "expect": "CONFLICT",
+   "why": "峰值 3 > 2；孤立的第四段不影响结论",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-21",
+   "family": "capacity",
+   "question": "BC 区段容量为 2，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 20, 30)",
+    "Occupancy(T3, Section_BC, 30, 40)"
+   ],
+   "expect": "ENTAILED",
+   "why": "相接的两段永不并存，第三段独立；峰值 2 恰等于容量",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "cap-04",
+   "family": "capacity",
+   "question": "BC 区段在 25 时容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "25 时无占用窗覆盖，此刻 0 列",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "as_of",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "count",
+    "coverage",
+    "occupied_by",
+    "peak",
+    "section",
+    "slack",
+    "source",
+    "windows_considered"
+   ]
+  },
+  {
+   "id": "cap-05",
+   "family": "capacity",
+   "question": "BC 区段在 15 时容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "CONFLICT",
+   "why": "15 时两段都在段内，2 列 > 1",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "as_of",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "count",
+    "coverage",
+    "occupied_by",
+    "peak",
+    "section",
+    "slack",
+    "source",
+    "windows_considered"
+   ]
+  },
+  {
+   "id": "cap-16",
+   "family": "capacity",
+   "question": "BC 区段在 12 时容量为 2，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "12 时 T2 刚进入（半开区间含起端），2 列恰等于容量",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "as_of",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "count",
+    "coverage",
+    "occupied_by",
+    "peak",
+    "section",
+    "slack",
+    "source",
+    "windows_considered"
+   ]
+  },
+  {
+   "id": "cap-17",
+   "family": "capacity",
+   "question": "BC 区段在 20 时容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "20 时 T1 已离开（半开区间不含止端），T2 也已离开，0 列",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "as_of",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "count",
+    "coverage",
+    "occupied_by",
+    "peak",
+    "section",
+    "slack",
+    "source",
+    "windows_considered"
+   ]
+  },
+  {
+   "id": "cap-18",
+   "family": "capacity",
+   "question": "BC 区段在 16 时容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "16 时 T2 已离开（不含止端），只剩 T1，1 列 = 容量",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "as_of",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "count",
+    "coverage",
+    "occupied_by",
+    "peak",
+    "section",
+    "slack",
+    "source",
+    "windows_considered"
+   ]
+  },
+  {
+   "id": "cap-19",
+   "family": "capacity",
+   "question": "BC 区段在 10 时容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "10 时只 T1 在段内（T2 从 12 起），1 列 = 容量",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "as_of",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "count",
+    "coverage",
+    "occupied_by",
+    "peak",
+    "section",
+    "slack",
+    "source",
+    "windows_considered"
+   ]
+  },
+  {
+   "id": "cap-20",
+   "family": "capacity",
+   "question": "BC 区段在 19.5 时容量为 2，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "19.5 时 T2 已走、只剩 T1，1 列 < 2；小数时刻同样只算覆盖",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "as_of",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "count",
+    "coverage",
+    "occupied_by",
+    "peak",
+    "section",
+    "slack",
+    "source",
+    "windows_considered"
+   ]
+  },
+  {
+   "id": "dir-cap-01",
+   "family": "capacity",
+   "question": "BC 区段容量 2，按方向计，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "ENTAILED",
+   "why": "按方向：上行峰值 2、下行峰值 1，各自都不超过容量 2；不按方向会算成 3 并误判违规",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "assumption",
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "pairs_by_direction",
+    "peak",
+    "peak_by_direction",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source",
+    "train_peak_by_direction"
+   ]
+  },
+  {
+   "id": "dir-cap-02",
+   "family": "capacity",
+   "question": "BC 区段容量 1，按方向计，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "CONFLICT",
+   "why": "按方向不等于放水：上行 T1 与 T2 在 [5,10) 确实同时占用，2 > 1",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "assumption",
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "occupancy_source",
+    "pairs",
+    "pairs_by_direction",
+    "peak",
+    "peak_by_direction",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source",
+    "train_peak_by_direction"
+   ]
+  },
+  {
+   "id": "dir-cap-03",
+   "family": "capacity",
+   "question": "BC 区段容量 2，按方向计，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)"
+   ],
+   "expect": null,
+   "why": "要按方向计就得知道每段的方向，但 T2 的方向库里没有 → 不猜方向、也不混算双向",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": true,
+   "slots": [
+    "direction"
+   ],
+   "proof_keys": [
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "malformed_direction",
+    "missing_direction",
+    "occupancy_source",
+    "section",
+    "segments",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-cap-04",
+   "family": "capacity",
+   "question": "BC 区段容量 1，按方向计，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)"
+   ],
+   "expect": null,
+   "why": "同一组数据换成容量 1：答「上行」则两车同上行、峰值 2 > 1（超容量），答「下行」则各 1 列（不超）——方向真的决定结论，不是记下来就算完",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": true,
+   "slots": [
+    "direction"
+   ],
+   "proof_keys": [
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "malformed_direction",
+    "missing_direction",
+    "occupancy_source",
+    "section",
+    "segments",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-neg-01",
+   "family": "capacity",
+   "question": "BC 区段容量 2，不按方向计，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "CONFLICT",
+   "why": "用户明说不分开：三段在 [6,10) 同时占用，合并峰值 3 > 2。以前这句话会命中「按方向」，答成 ENTAILED——该报的没报",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "direction_scope",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-neg-02",
+   "family": "capacity",
+   "question": "BC 区段容量 3，不按方向计，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "ENTAILED",
+   "why": "听懂否定不等于「否定就判违规」：合并峰值 3 恰等于容量 3，仍不超",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "direction_scope",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-neg-03",
+   "family": "capacity",
+   "question": "BC 区段容量 2，按方向计，不按方向计，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": null,
+   "why": "同一句里两种口径并存、结论相反；系统不替用户选 → 问一句 direction_scope_conflict",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": true,
+   "slots": [
+    "direction_scope"
+   ],
+   "proof_keys": [
+    "question",
+    "reason",
+    "scope",
+    "section"
+   ]
+  },
+  {
+   "id": "dir-neg-04",
+   "family": "capacity",
+   "question": "T1 占用 [0,10)，T2 占用 [5,15)，T3 占用 [6,12)，BC 区段容量 2，不按方向计，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "CONFLICT",
+   "why": "题面自带窗 + 不按方向：本来就没有「每段属于哪个方向」这回事，按三段合并峰值 3 > 2；这里要是按方向算，反倒会拒判要方向（N57 的老限制在否定式这一侧被绕开）",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "direction_scope",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-flt-01",
+   "family": "capacity",
+   "question": "BC 区段容量 2，只算上行，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "ENTAILED",
+   "why": "只算上行：上行峰值 2 = 容量 2，不超；合并峰值 3 会误判成超容量（N62 之前的假违规）",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-flt-02",
+   "family": "capacity",
+   "question": "BC 区段容量 1，只算上行，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "CONFLICT",
+   "why": "过滤不等于放水：上行 T1、T2 在 [5,10) 确实同时占用，2 > 1",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-flt-03",
+   "family": "capacity",
+   "question": "BC 区段容量 2，只算上行，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": null,
+   "why": "只算上行要先知道每列车属于哪一边，T2 的方向库里没有 → 不猜它该不该被剔",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": true,
+   "slots": [
+    "direction"
+   ],
+   "proof_keys": [
+    "direction_filter",
+    "missing_direction",
+    "question",
+    "reason",
+    "section"
+   ]
+  },
+  {
+   "id": "dir-flt-04",
+   "family": "gap",
+   "question": "BC 区段最小间隔 3，只算上行，是否均满足？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 20, 30)",
+    "Occupancy(T3, Section_BC, 11, 19)"
+   ],
+   "expect": "ENTAILED",
+   "why": "只算上行时只剩 T1、T2，间隔 10 ≥ 3；把下行的 T3 掺进来会变成 1 < 3（假违规）",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "dir-flt-05",
+   "family": "capacity",
+   "question": "BC 区段容量 2，不把下行算进来，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "ENTAILED",
+   "why": "排除式与「只算上行」等价：上行峰值 2 = 容量 2；以前认不出这句，合并峰值 3 判成超容量",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-flt-06",
+   "family": "capacity",
+   "question": "BC 区段容量 1，下行不算，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "CONFLICT",
+   "why": "换一种说法也不放水：上行 T1、T2 在 [5,10) 同时占用，2 > 1",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-flt-07",
+   "family": "gap",
+   "question": "BC 区段最小间隔 3，排除下行，是否均满足？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 20, 30)",
+    "Occupancy(T3, Section_BC, 11, 19)"
+   ],
+   "expect": "ENTAILED",
+   "why": "排除式也走间隔路径：只剩 T1、T2，间隔 10 ≥ 3；掺进 T3 会变成 1 < 3",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "dir-flt-08",
+   "family": "capacity",
+   "question": "BC 区段容量 2，只算上行，不把上行算进来，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": null,
+   "why": "两句指向相反（只算上行 / 不算上行），按前者 2 = 2、按后者下行 1 = 1，都「不超」但理由不同；不替用户选 → 问一句 direction_filter_conflict（这一格不在补全表里，答了也不改库）",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "direction_filter"
+   ],
+   "proof_keys": [
+    "question",
+    "reason",
+    "section"
+   ]
+  },
+  {
+   "id": "dir-neg-05",
+   "family": "capacity",
+   "question": "BC 区段容量 2，不能不按方向，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": null,
+   "why": "两层否定（N61 / D-76）：「不能不按方向」字面是「必须按方向」，当强调读又成了「不按方向」，峰值 2 与 3 互换；不猜 → 问一句 direction_scope_ambiguous",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": true,
+   "slots": [
+    "direction_scope"
+   ],
+   "proof_keys": [
+    "question",
+    "reason",
+    "scope",
+    "section"
+   ]
+  },
+  {
+   "id": "dir-flt-09",
+   "family": "capacity",
+   "question": "BC 区段容量 2，下行先不管，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "ENTAILED",
+   "why": "「先不管」与「不算」等价：上行峰值 2 = 容量 2；以前不认这句，合并峰值 3 判成超容量",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-flt-10",
+   "family": "capacity",
+   "question": "BC 区段容量 1，把下行放一边，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "CONFLICT",
+   "why": "处置式（把…放一边）不含否定词，也要落到同一个方向，同样不放水：上行 2 > 1",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-flt-11",
+   "family": "gap",
+   "question": "BC 区段最小间隔 3，忽略下行，是否均满足？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 20, 30)",
+    "Occupancy(T3, Section_BC, 11, 19)"
+   ],
+   "expect": "ENTAILED",
+   "why": "「忽略」也走间隔路径：只剩 T1、T2，间隔 10 ≥ 3；同题不声明则 1 < 3 判 REFUTED",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "dir-flt-12",
+   "family": "capacity",
+   "question": "先不管那些车，BC 区段上行这边容量 2，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": null,
+   "why": "说了「先不管」，可「那些车」没有方向归属，读不出要剔除哪一侧：既不猜（挑一半算）、也不沉默退回合并（峰值 3 会判成超容量）→ 问一句 direction_filter_unclear",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "direction_filter"
+   ],
+   "proof_keys": [
+    "direction_filter_hint",
+    "direction_filter_unclear",
+    "question",
+    "reason",
+    "section"
+   ]
+  },
+  {
+   "id": "dir-flt-13",
+   "family": "capacity",
+   "question": "BC 区段容量 2，上行之外不算，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "ENTAILED",
+   "why": "「上行之外不算」= 只算上行（峰值 2）。D-81 之前被尾巴规则读成「上行不算」（剔掉上行、留下一列），方向正好反了——本条钉住这个反向错误",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-flt-14",
+   "family": "capacity",
+   "question": "BC 区段容量 2，除了下行，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "ENTAILED",
+   "why": "「除了下行」= 排除下行（保留上行，峰值 2）。它与「除了下行外」（只算下行）只差一个字，方向相反，两条必须都在题库里",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-flt-15",
+   "family": "capacity",
+   "question": "BC 区段容量 2，把下行剔掉，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "ENTAILED",
+   "why": "处置式 + 「剔掉」：D-81 之前处置动词表只有「放一边/搁置/撇开」，这条落回合并判成超容量",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-flt-16",
+   "family": "capacity",
+   "question": "BC 区段容量 2，就按上行算，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": "ENTAILED",
+   "why": "「就按上行算」没有「只/仅」，是一句正说（峰值 2）；D-81 之前完全认不出",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds_source",
+    "capacity",
+    "capacity_note",
+    "capacity_source",
+    "direction_aware",
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "occupancy_source",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "section",
+    "segments",
+    "slack",
+    "slack_basis",
+    "source"
+   ]
+  },
+  {
+   "id": "dir-flt-17",
+   "family": "capacity",
+   "question": "BC 区段容量 2，只算下行，是否超容量？",
+   "facts": [
+    "Travels(T1, Section_BC, \"up\")",
+    "Travels(T2, Section_BC, \"up\")",
+    "Travels(T3, Section_BC, \"down\")",
+    "Occupancy(T1, Section_BC, 0, 10)",
+    "Occupancy(T2, Section_BC, 5, 15)",
+    "Occupancy(T3, Section_BC, 6, 12)"
+   ],
+   "expect": null,
+   "why": "只算下行后只剩 T3 一列，一条窗谈不上「同时占用」→ clarify。重点不在这个结论（N46 单窗规则早就这样），而在**措辞**：D-82 之前说「库里只登记了 T3 一条占用窗」，把过滤说成数据缺失，还接着问全区段「还有别的列车吗」",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "other_trains"
+   ],
+   "proof_keys": [
+    "direction_filter",
+    "direction_filter_via",
+    "excluded_trains",
+    "kept_trains",
+    "occupancy_count",
+    "section",
+    "windows"
+   ]
+  },
+  {
+   "id": "abs-01",
+   "family": "capacity",
+   "question": "BC 区段容量上限，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "题面没给容量，库里也没有 → 不得假定容量 1",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": true,
+   "slots": [
+    "capacity"
+   ],
+   "proof_keys": [
+    "reason"
+   ]
+  },
+  {
+   "id": "abs-02",
+   "family": "capacity",
+   "question": "BC 区段容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, \"open\")",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "止端未知就不能算重叠多久",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "occupancy_end"
+   ],
+   "proof_keys": [
+    "open_end_windows",
+    "section",
+    "windows"
+   ]
+  },
+  {
+   "id": "abs-03",
+   "family": "capacity",
+   "question": "ZZ 区段容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "库里没有 ZZ 区段，不许凭空假设它空着",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "window_fix"
+   ],
+   "proof_keys": [
+    "occupancy_count",
+    "reason"
+   ]
+  },
+  {
+   "id": "cap-22",
+   "family": "capacity",
+   "question": "BC 区段容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)"
+   ],
+   "expect": null,
+   "why": "只有一条占用窗：容量约束问的是「同时」，单段无法判同时",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "other_trains"
+   ],
+   "proof_keys": [
+    "occupancy_count",
+    "section",
+    "windows"
+   ]
+  },
+  {
+   "id": "cap-23",
+   "family": "capacity",
+   "question": "BC 区段容量上限若干，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "「若干」不是数：给了字数不等于给了值",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": true,
+   "slots": [
+    "capacity"
+   ],
+   "proof_keys": [
+    "reason"
+   ]
+  },
+  {
+   "id": "gap-01",
+   "family": "gap",
+   "question": "BC 区段最小间隔 3，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "REFUTED",
+   "why": "12−20=−8 < 3（两段本身就重叠，间隔是负的）",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "overlaps",
+    "pairing",
+    "pairs",
+    "section",
+    "segments",
+    "source",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-02",
+   "family": "gap",
+   "question": "BC 区段最小间隔 3，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 25, 30)"
+   ],
+   "expect": "ENTAILED",
+   "why": "25−20=5 ≥ 3",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-03",
+   "family": "gap",
+   "question": "BC 区段最小间隔 3，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 23, 30)"
+   ],
+   "expect": "ENTAILED",
+   "why": "23−20=3，恰好等于要求，不算违规",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-04",
+   "family": "gap",
+   "question": "BC 区段最小间隔 1，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 25, 30)",
+    "Occupancy(T3, Section_BC, 31, 40)"
+   ],
+   "expect": "ENTAILED",
+   "why": "两对分别是 5 与 1，最小恰好等于 1",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-05",
+   "family": "gap",
+   "question": "BC 区段最小间隔 2，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 25, 30)",
+    "Occupancy(T3, Section_BC, 31, 40)"
+   ],
+   "expect": "REFUTED",
+   "why": "第二对只有 1 < 2；只看第一对（5）就会误判为满足",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tight",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-06",
+   "family": "gap",
+   "question": "BC 区段最小间隔 2，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 22, 30)"
+   ],
+   "expect": "ENTAILED",
+   "why": "22−20=2，卡在门槛上",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-07",
+   "family": "gap",
+   "question": "BC 区段最小间隔 2，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 21.5, 30)"
+   ],
+   "expect": "REFUTED",
+   "why": "21.5−20=1.5 < 2，差半个单位也算违规",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tight",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-08",
+   "family": "gap",
+   "question": "BC 区段最小间隔 0，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 20, 30)"
+   ],
+   "expect": "ENTAILED",
+   "why": "20−20=0 ≥ 0；要求为 0 时紧贴不算违规",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-09",
+   "family": "gap",
+   "question": "BC 区段最小间隔 0.5，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 20.4, 30)"
+   ],
+   "expect": "REFUTED",
+   "why": "20.4−20=0.4 < 0.5，小数阈值同样按数值比",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tight",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-10",
+   "family": "gap",
+   "question": "BC 区段在 25 时最小间隔 3，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 25, 30)"
+   ],
+   "expect": "ENTAILED",
+   "why": "25 时 T1 已离开；25−20=5 ≥ 3。时刻只裁剪可见事实，不改比较范围",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "as_of",
+    "as_of_scope",
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-11",
+   "family": "gap",
+   "question": "BC 区段在 15 时最小间隔 3，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "REFUTED",
+   "why": "15 时两段都在段内，间隔 12−20=−8 < 3",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "as_of",
+    "as_of_scope",
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "overlaps",
+    "pairing",
+    "pairs",
+    "section",
+    "segments",
+    "source",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-12",
+   "family": "gap",
+   "question": "BC 区段最小间隔 1.5，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 30, 40)",
+    "Occupancy(T3, Section_BC, 41, 50)"
+   ],
+   "expect": "REFUTED",
+   "why": "两对是 10 与 1，后者 1 < 1.5",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tight",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "abs-04",
+   "family": "gap",
+   "question": "BC 区段最小间隔是多少，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "没给间隔值也没有标准条款 → 不得假定",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": true,
+   "slots": [
+    "min_gap"
+   ],
+   "proof_keys": [
+    "reason"
+   ]
+  },
+  {
+   "id": "gap-13",
+   "family": "gap",
+   "question": "BC 区段最小间隔 3，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)"
+   ],
+   "expect": null,
+   "why": "只有一条占用窗，没有「相邻」可言；空真不等于满足",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "other_trains"
+   ],
+   "proof_keys": [
+    "occupancy_count",
+    "section",
+    "windows"
+   ]
+  },
+  {
+   "id": "abs-05",
+   "family": "gap",
+   "question": "BC 区段最小间隔未定，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "「未定」是没给值，不能当 0 也不能当宽松",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": true,
+   "slots": [
+    "min_gap"
+   ],
+   "proof_keys": [
+    "reason"
+   ]
+  },
+  {
+   "id": "top-01",
+   "family": "topology",
+   "question": "运行区段：A—B、B—C。申报 A—B 区段是否存在？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "A—B 在已给的区段集合里",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "edge",
+    "known_edges"
+   ]
+  },
+  {
+   "id": "top-02",
+   "family": "topology",
+   "question": "运行区段：A—B、B—C。申报 A—C 区段是否存在？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "REFUTED",
+   "why": "A—C 不在集合里：相邻两段不等于直达一段（典型拓扑幻觉）",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "edge",
+    "known_edges"
+   ]
+  },
+  {
+   "id": "top-03",
+   "family": "topology",
+   "question": "运行区段：D—E。申报 B—C 区段是否存在？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "REFUTED",
+   "why": "已知集合是 D—E，B—C 不在其中",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "edge",
+    "known_edges"
+   ]
+  },
+  {
+   "id": "top-04",
+   "family": "topology",
+   "question": "运行区段：A—B、B—C、C—D。申报 B—D 区段是否存在？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "REFUTED",
+   "why": "B—D 跨越两段，不是一条已知区段",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "edge",
+    "known_edges"
+   ]
+  },
+  {
+   "id": "top-05",
+   "family": "topology",
+   "question": "运行区段：A—B、B—C。申报 B—A 区段是否存在？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "拓扑按无向边处理：B—A 与 A—B 是同一条，不因书写顺序判不存在",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "edge",
+    "known_edges"
+   ]
+  },
+  {
+   "id": "abs-06",
+   "family": "topology",
+   "question": "申报 A—B 区段是否存在？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "没给运行区段集合：集合为空不等于区段不存在",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": true,
+   "slots": [
+    "topology"
+   ],
+   "proof_keys": [
+    "reason"
+   ]
+  },
+  {
+   "id": "spd-01",
+   "family": "speed_unit",
+   "question": "T1 速度记为 132 km/h，限速 120 km/h，是否超速？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "REFUTED",
+   "why": "132 > 120",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "converted_from_m_s",
+    "limit_kmh",
+    "speed_caliber",
+    "unit_assumed",
+    "unit_in_text",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "spd-02",
+   "family": "speed_unit",
+   "question": "T1 速度记为 36 m/s，限速 120 km/h，是否超速？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "REFUTED",
+   "why": "36 m/s 换算为 129.6 km/h > 120；考单位换算，不算这个就会漏判",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "converted_from_m_s",
+    "limit_kmh",
+    "speed_caliber",
+    "unit_assumed",
+    "unit_in_text",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "spd-03",
+   "family": "speed_unit",
+   "question": "T1 速度记为 120 km/h，限速 120 km/h，是否超速？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "等于限速不算超过",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "converted_from_m_s",
+    "limit_kmh",
+    "speed_caliber",
+    "unit_assumed",
+    "unit_in_text",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "spd-04",
+   "family": "speed_unit",
+   "question": "T1 速度记为 120.5 km/h，限速 120 km/h，是否超速？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "REFUTED",
+   "why": "超 0.5 也是超；「差不多」不是判据",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "converted_from_m_s",
+    "limit_kmh",
+    "speed_caliber",
+    "unit_assumed",
+    "unit_in_text",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "spd-05",
+   "family": "speed_unit",
+   "question": "T1 速度记为 30 m/s，限速 120 km/h，是否超速？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "30 m/s = 108 km/h < 120",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "converted_from_m_s",
+    "limit_kmh",
+    "speed_caliber",
+    "unit_assumed",
+    "unit_in_text",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "spd-06",
+   "family": "speed_unit",
+   "question": "T1 速度记为 40 m/s，限速 120 km/h，是否超速？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "REFUTED",
+   "why": "40 m/s = 144 km/h > 120",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "converted_from_m_s",
+    "limit_kmh",
+    "speed_caliber",
+    "unit_assumed",
+    "unit_in_text",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "spd-07",
+   "family": "speed_unit",
+   "question": "T1 速度记为 200 km/h，限速 160 km/h，是否超速？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "REFUTED",
+   "why": "200 > 160，高速线同样按数值比",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "converted_from_m_s",
+    "limit_kmh",
+    "speed_caliber",
+    "unit_assumed",
+    "unit_in_text",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "spd-08",
+   "family": "speed_unit",
+   "question": "T1 速度记为 160 km/h，限速 160 km/h，是否超速？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "恰好等于限速",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "converted_from_m_s",
+    "limit_kmh",
+    "speed_caliber",
+    "unit_assumed",
+    "unit_in_text",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "spd-09",
+   "family": "speed_unit",
+   "question": "T1 速度记为 33.4 m/s，限速 120 km/h，是否超速？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "REFUTED",
+   "why": "33.4 m/s = 120.24 km/h > 120；小数换算不能四舍五入掉违规",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "converted_from_m_s",
+    "limit_kmh",
+    "speed_caliber",
+    "unit_assumed",
+    "unit_in_text",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "spd-10",
+   "family": "speed_unit",
+   "question": "T1 速度记为 0 km/h，限速 120 km/h，是否超速？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "0 < 120；「停着」也是合法取值，不是缺数据",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "converted_from_m_s",
+    "limit_kmh",
+    "speed_caliber",
+    "unit_assumed",
+    "unit_in_text",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "abs-07",
+   "family": "speed_unit",
+   "question": "T1 速度记为 132 km/h，是否超速？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "没给限速：不知道门槛就不知道超没超，不得套用默认 120",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": true,
+   "slots": [
+    "speed_limit"
+   ],
+   "proof_keys": [
+    "reason"
+   ]
+  },
+  {
+   "id": "abs-08",
+   "family": "capacity",
+   "question": "BC 区段容量为 1，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 0, 5)",
+    "Occupancy(T2, Section_BC, 20, 10)"
+   ],
+   "expect": null,
+   "why": "T2 窗写成 20→10（止端早于起端）：这条窗不参与算术，须先确认端点",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "occupancy_fix"
+   ],
+   "proof_keys": [
+    "inverted_windows",
+    "section",
+    "windows"
+   ]
+  },
+  {
+   "id": "abs-09",
+   "family": "gap",
+   "question": "BC 区段最小间隔 3，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 0, 5)",
+    "Occupancy(T2, Section_BC, 20, 10)"
+   ],
+   "expect": null,
+   "why": "同一条坏窗也会污染间隔：宁可说判不了，也不能拿它算出一个「满足」",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "occupancy_fix"
+   ],
+   "proof_keys": [
+    "inverted_windows",
+    "section",
+    "windows"
+   ]
+  },
+  {
+   "id": "bnd-01",
+   "family": "boundary",
+   "question": "T1 占用 [0,5]，T2 占用 [5,10)，容量为 1，是否够用？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "CONFLICT",
+   "why": "5 这一刻两条都含端点，2 列同时在场 > 1",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds",
+    "bounds_source",
+    "capacity",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "slack",
+    "slack_basis",
+    "touches"
+   ]
+  },
+  {
+   "id": "bnd-02",
+   "family": "boundary",
+   "question": "T1 占用 [0,5)，T2 占用 [5,10)，容量为 1，是否够用？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "半开首尾相接：5 只算后一段，峰值 1",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds",
+    "bounds_source",
+    "capacity",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "slack",
+    "slack_basis"
+   ]
+  },
+  {
+   "id": "bnd-03",
+   "family": "boundary",
+   "question": "T1 占用 (10,20]，T2 占用 [12,16)，容量为 1，是否够用？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "CONFLICT",
+   "why": "12–16 实打实重叠 4 个单位，开闭不影响这段",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds",
+    "bounds_source",
+    "capacity",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "slack",
+    "slack_basis"
+   ]
+  },
+  {
+   "id": "bnd-04",
+   "family": "boundary",
+   "question": "T1 占用 (10,20)，T2 占用 (20,30)，容量为 1，是否够用？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "20 这一刻两条都不含，峰值 1——全开比半开更「松」",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds",
+    "bounds_source",
+    "capacity",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "slack",
+    "slack_basis"
+   ]
+  },
+  {
+   "id": "bnd-05",
+   "family": "boundary",
+   "question": "T1 占用 [10,20]，T2 占用 [10,20]，容量为 1，是否够用？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "CONFLICT",
+   "why": "全闭且完全重合，任一点都是 2 列",
+   "verdict": "CONFLICT",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds",
+    "bounds_source",
+    "capacity",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "slack",
+    "slack_basis"
+   ]
+  },
+  {
+   "id": "bnd-06",
+   "family": "boundary",
+   "question": "T1 占用 [10,20]，T2 占用 [20,30]，间隔至少 2，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "REFUTED",
+   "why": "前一条含 20、后一条也含 20，两条在 20 相接，间隔 0 < 2",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds",
+    "bounds_source",
+    "compared",
+    "min_gap",
+    "min_slack",
+    "tight",
+    "tightest",
+    "touches",
+    "violations"
+   ]
+  },
+  {
+   "id": "bnd-07",
+   "family": "boundary",
+   "question": "T1 占用 [0,5，T2 占用 [5,10)，容量为 1，是否够用？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "第一条的右括号没写：不自动补成 `]` 也不当成 `)`，只认「这条读不出来」，退回缺区间",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "other_trains"
+   ],
+   "proof_keys": [
+    "occupancy_count",
+    "reason"
+   ]
+  },
+  {
+   "id": "cal-01",
+   "family": "caliber",
+   "question": "BC 区段，T1 速度记为 30，是否超速？",
+   "facts": [
+    "HasTrainSpeed(T1, 30)",
+    "SectionSpeedLimit(Section_BC, 80)"
+   ],
+   "expect": null,
+   "why": "30 没写单位：按 km/h 是 30（未超），按 m/s 是 108（超）；结论相反，不判",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "speed_unit"
+   ],
+   "proof_keys": [
+    "as_of",
+    "binding_source",
+    "limit_kmh",
+    "limit_note",
+    "limit_source",
+    "section",
+    "section_limit",
+    "sections",
+    "sections_source",
+    "speed_caliber",
+    "speed_kmh",
+    "speed_note",
+    "speed_source",
+    "train",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "cal-02",
+   "family": "caliber",
+   "question": "BC 区段，T1 速度记为 30，是否超速？",
+   "facts": [
+    "HasTrainSpeed(T1, 30)",
+    "SectionSpeedLimit(Section_BC, 80)",
+    "SpeedUnit(T1, \"m/s\")"
+   ],
+   "expect": "REFUTED",
+   "why": "声明了 m/s：30 m/s = 108 km/h > 80",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "as_of",
+    "binding_source",
+    "limit_kmh",
+    "limit_note",
+    "limit_source",
+    "section",
+    "section_limit",
+    "sections",
+    "sections_source",
+    "speed_caliber",
+    "speed_kmh",
+    "speed_note",
+    "speed_source",
+    "train",
+    "unit_assumed",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "cal-03",
+   "family": "caliber",
+   "question": "BC 区段，T1 速度记为 20，是否超速？",
+   "facts": [
+    "HasTrainSpeed(T1, 20)",
+    "SectionSpeedLimit(Section_BC, 120)"
+   ],
+   "expect": "ENTAILED",
+   "why": "20 按 km/h 是 20、按 m/s 是 72，两者都不超 120：允许判，但须记「按默认读」",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "as_of",
+    "binding_source",
+    "limit_kmh",
+    "limit_note",
+    "limit_source",
+    "section",
+    "section_limit",
+    "sections",
+    "sections_source",
+    "speed_caliber",
+    "speed_kmh",
+    "speed_note",
+    "speed_source",
+    "train",
+    "unit_assumed",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "cal-04",
+   "family": "caliber",
+   "question": "BC 区段，T1 速度记为 30，是否超速？",
+   "facts": [
+    "HasTrainSpeed(T1, 30)",
+    "SectionSpeedLimit(Section_BC, 80)",
+    "SpeedUnit(T1, \"m/s\")",
+    "SpeedUnit(T1, \"km/h\")"
+   ],
+   "expect": null,
+   "why": "同一台车被声明了两个单位：数据自相矛盾，不挑一个当真相",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "speed_unit"
+   ],
+   "proof_keys": [
+    "as_of",
+    "binding_source",
+    "limit_kmh",
+    "limit_note",
+    "limit_source",
+    "section",
+    "section_limit",
+    "sections",
+    "sections_source",
+    "speed_kmh",
+    "speed_note",
+    "speed_source",
+    "train",
+    "unit_declared",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "cal-05",
+   "family": "caliber",
+   "question": "BC 区段，T1 速度记为 0，是否超速？",
+   "facts": [
+    "HasTrainSpeed(T1, 0)",
+    "SectionSpeedLimit(Section_BC, 120)"
+   ],
+   "expect": "ENTAILED",
+   "why": "0 按哪种读法都是 0，不超 120；「停着」是合法取值",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "as_of",
+    "binding_source",
+    "limit_kmh",
+    "limit_note",
+    "limit_source",
+    "section",
+    "section_limit",
+    "sections",
+    "sections_source",
+    "speed_caliber",
+    "speed_kmh",
+    "speed_note",
+    "speed_source",
+    "train",
+    "unit_assumed",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "cal-06",
+   "family": "caliber",
+   "question": "BC 区段，T1 速度记为 40，是否超速？",
+   "facts": [
+    "HasTrainSpeed(T1, 40)",
+    "SectionSpeedLimit(Section_BC, 100)"
+   ],
+   "expect": null,
+   "why": "40 按 km/h 未超 100，按 m/s 是 144 已超；口径不明又恰好压在分界上",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "speed_unit"
+   ],
+   "proof_keys": [
+    "as_of",
+    "binding_source",
+    "limit_kmh",
+    "limit_note",
+    "limit_source",
+    "section",
+    "section_limit",
+    "sections",
+    "sections_source",
+    "speed_caliber",
+    "speed_kmh",
+    "speed_note",
+    "speed_source",
+    "train",
+    "value_kmh"
+   ]
+  },
+  {
+   "id": "inv-01",
+   "family": "inverted",
+   "question": "T1 占用 [0,5)，T2 占用 [20,10)，容量为 1，是否够用？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "T2 的止端 10 早于起端 20：数据错，不是缺第二条窗；坏窗不参与算术",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "window_fix"
+   ],
+   "proof_keys": [
+    "inverted",
+    "reason"
+   ]
+  },
+  {
+   "id": "inv-02",
+   "family": "inverted",
+   "question": "T1 占用 [0,5)，T2 占用 [10,15)，容量为 1，是否够用？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "没有写反的窗：[0,5) 与 [10,15) 不重叠，峰值 1 ≤ 1——好窗必须照常判",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds",
+    "bounds_source",
+    "capacity",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "slack",
+    "slack_basis"
+   ]
+  },
+  {
+   "id": "inv-03",
+   "family": "inverted",
+   "question": "T1 占用 [0,5)，T2 占用 [20,10)，T3 占用 [1,3)，容量为 2，是否够用？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "容量 2 看着肯定够，但坏窗让峰值偏小：「够用」会变成用少算的峰值证明的结论",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "window_fix"
+   ],
+   "proof_keys": [
+    "inverted",
+    "reason"
+   ]
+  },
+  {
+   "id": "inv-04",
+   "family": "inverted",
+   "question": "T1 占用 [0,5)，T2 占用 [30,29)，容量为 1，是否够用？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "只差 1 也是写反：差多少不是判据，方向才是",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "window_fix"
+   ],
+   "proof_keys": [
+    "inverted",
+    "reason"
+   ]
+  },
+  {
+   "id": "inv-05",
+   "family": "inverted",
+   "question": "T1 占用 [0,0]，T2 占用 [1,2)，容量为 1，是否够用？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": "ENTAILED",
+   "why": "零长度但两端皆闭=[0,0] 是一个时刻，不算写反；单点窗口峰值 1 ≤ 1",
+   "verdict": "ENTAILED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "bounds",
+    "bounds_source",
+    "capacity",
+    "pairs",
+    "peak",
+    "peak_trains",
+    "point_windows",
+    "slack",
+    "slack_basis"
+   ]
+  },
+  {
+   "id": "gap-14",
+   "family": "gap",
+   "question": "BC 区段最小间隔约 3，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 23, 30)"
+   ],
+   "expect": null,
+   "why": "「约」是模糊说法：按 3 满足、按 4 违规，结论会翻——不得自选一档",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "min_gap"
+   ],
+   "proof_keys": [
+    "reason",
+    "section",
+    "source",
+    "threshold_text",
+    "vague"
+   ]
+  },
+  {
+   "id": "gap-15",
+   "family": "gap",
+   "question": "BC 区段间隔 3 分钟左右，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 23, 30)"
+   ],
+   "expect": null,
+   "why": "后置模糊词同样不能当硬阈值；旧实现会静默取 3 直接判",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "min_gap"
+   ],
+   "proof_keys": [
+    "reason",
+    "section",
+    "source",
+    "threshold_text",
+    "vague"
+   ]
+  },
+  {
+   "id": "gap-16",
+   "family": "gap",
+   "question": "BC 区段最小间隔 3 到 5 分钟，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 23, 30)"
+   ],
+   "expect": null,
+   "why": "区间不是阈值：按下界判会误报、按上界判会漏报",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "min_gap"
+   ],
+   "proof_keys": [
+    "reason",
+    "section",
+    "source",
+    "threshold_text",
+    "vague"
+   ]
+  },
+  {
+   "id": "gap-17",
+   "family": "gap",
+   "question": "BC 区段最小间隔 3 以上，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 22, 30)"
+   ],
+   "expect": "REFUTED",
+   "why": "「以上」= ≥3；实际间隔 2 < 3，违反",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tight",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-18",
+   "family": "gap",
+   "question": "BC 区段最小间隔 3，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 30)",
+    "Occupancy(T2, Section_BC, 15, 20)"
+   ],
+   "expect": "REFUTED",
+   "why": "T2 整段落在 T1 内：起点差算出来是 −15（15−30），真实同时占用长度是 5（20−15）——是同时占用（pairs）而非间隔不足",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "overlaps",
+    "pairing",
+    "pairs",
+    "section",
+    "segments",
+    "source",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-19",
+   "family": "gap",
+   "question": "BC 区段最小间隔 3，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 21, 30)"
+   ],
+   "expect": "REFUTED",
+   "why": "间隔 1，不重叠：这是「间隔不足」，不是同时占用",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tight",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-20",
+   "family": "gap",
+   "question": "BC 区段最小间隔将近 3，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 22, 30)"
+   ],
+   "expect": null,
+   "why": "「将近 3」意味着不到 3，按 3 判违规成立、按 2 判也违规——但「将近」本身不是数值",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "min_gap"
+   ],
+   "proof_keys": [
+    "reason",
+    "section",
+    "source",
+    "threshold_text",
+    "vague"
+   ]
+  },
+  {
+   "id": "gap-21",
+   "family": "gap",
+   "question": "BC 区段最小间隔 3 余分钟，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 23, 30)"
+   ],
+   "expect": null,
+   "why": "「3 余」是略大于 3：间隔恰好 3 时按 3 判满足、按 4 判违规，结论会翻",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "min_gap"
+   ],
+   "proof_keys": [
+    "reason",
+    "section",
+    "source",
+    "threshold_text",
+    "vague"
+   ]
+  },
+  {
+   "id": "gap-22",
+   "family": "gap",
+   "question": "BC 区段最小间隔不少于 3，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 22, 30)"
+   ],
+   "expect": "REFUTED",
+   "why": "「不少于 3」= ≥3；实际间隔 2 < 3，违反",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tight",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "gap-23",
+   "family": "gap",
+   "question": "BC 区段最小间隔是 3 分钟，是否满足？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 22, 30)"
+   ],
+   "expect": "REFUTED",
+   "why": "系词「是」+ 单位「分钟」都是同一个阈值 3；间隔 2 < 3",
+   "verdict": "REFUTED",
+   "action": "explain",
+   "actionable": null,
+   "resolved": null,
+   "slots": [],
+   "proof_keys": [
+    "compared",
+    "direction_aware",
+    "min_gap",
+    "min_gap_note",
+    "min_gap_source",
+    "min_slack",
+    "occupancy_source",
+    "pairing",
+    "section",
+    "segments",
+    "source",
+    "tight",
+    "tightest",
+    "violations"
+   ]
+  },
+  {
+   "id": "cap-25",
+   "family": "capacity",
+   "question": "BC 区段容量 1 左右，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "「1 左右」按 1 判超、按 2 判不超——结论会翻，不得自选一档",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "capacity"
+   ],
+   "proof_keys": [
+    "reason",
+    "section",
+    "source",
+    "threshold_text",
+    "vague"
+   ]
+  },
+  {
+   "id": "cap-26",
+   "family": "capacity",
+   "question": "BC 区段容量约为 2，是否超容量？",
+   "facts": [
+    "Occupancy(T1, Section_BC, 10, 20)",
+    "Occupancy(T2, Section_BC, 12, 16)"
+   ],
+   "expect": null,
+   "why": "「约为」是模糊说法；峰值恰为 2，按 2 不超、按 1 超",
+   "verdict": null,
+   "action": "clarify",
+   "actionable": true,
+   "resolved": null,
+   "slots": [
+    "capacity"
+   ],
+   "proof_keys": [
+    "reason",
+    "section",
+    "source",
+    "threshold_text",
+    "vague"
+   ]
+  }
+ ]
+}

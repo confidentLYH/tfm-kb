@@ -1,0 +1,227 @@
+{
+ "_doc": "本地谓词 → T/ITS 0293.1 的对齐台账（N23）。每条必须有出处行号；absent 表示标准里确实没有对应谓词，不得凭空编一个。",
+ "_source": "docs/_sources/T_ITS 0293.1-2025 自主式交通系统 交通语义表示语言 第1部分：通用定义.txt",
+ "_verdicts": {
+  "same": "同名同元数，已对齐",
+  "rename": "标准有等价谓词，本地换个名字即可对齐（主体与元数一致）",
+  "partial": "标准有相关谓词，但主体或语义不完全一致，改名需要同时改语义",
+  "absent": "标准无对应谓词，属本地自造"
+ },
+ "_applied": [
+  {
+   "local_before": "IsSection",
+   "local_after": "IsTrackSegment",
+   "unit": "N24",
+   "decision": "D-32",
+   "where": "bench/gate_runner.py 的 SRC_KNOWN、tests/test_n3_view.py 的 SRC",
+   "why": "0293.1 L768 的术语是 IsTrackSegment；本地类名 Section 由编译器自动生成 IsSection/1，改名即对齐",
+   "unchanged": "实体常量 Section_BC / Section_XY 不改（题面数据标识，不是本体词）"
+  },
+  {
+   "local_before": "Speed",
+   "local_after": "HasTrainSpeed",
+   "unit": "N25",
+   "decision": "D-33",
+   "where": "bench/gate_runner.py、bench/property_runner.py、tests/test_gate.py、tests/test_n3_view.py、tests/test_theory.py（46 处）",
+   "why": "同一概念的两个名字：编译层产 HasTrainSpeed、夹具规则写 Speed。规则头与编译产物对不上就静默不触发（D-20 同类）。合并为编译层已用的标准名",
+   "unchanged": "实体名与题面文本不改；台账条目从 2 条并为 1 条（17→16）"
+  },
+  {
+   "local_before": "Limit（区段主体）",
+   "local_after": "HasSpeedLimit",
+   "unit": "N26",
+   "decision": "D-34",
+   "where": "bench/gate_runner.py 的 SRC_SPEED/SRC_COMPLIANT 与两个夹具事实、tests/test_gate.py、tests/test_n3_view.py、tests/test_chain.py、examples/01_compile_rail.py（原第三种名字 HasLimit 一并消除）",
+   "why": "同一名字 Limit 同时被当成“区段限速”和“列车限速”用，主体不同。标准只定义位置级 HasSpeedLimit（0293.1 §6.3.3 L442），故区段级改用它，列车级保留 Limit",
+   "unchanged": "列车级 Limit(Train, 值) 保留（编译器、n6_scenarios、property_runner、test_theory、examples/03 本就是这个用法）"
+  },
+  {
+   "n": "N26(D-34)-2",
+   "date": "2026-12-19",
+   "local_before": "HasSpeedLimit(Section_BC,120)（N26 中途曾一度采用）",
+   "local_after": "SectionSpeedLimit(Section_BC,120)",
+   "reason": "核原文发现 HasSpeedLimit 在 §5.4 道路交通管控（L442），不在轨道 §6 范围；用它命名轨道区段属跨域借名，会污染对齐口径。轨道侧无位置级限速谓词，应记 absent",
+   "files": [
+    "bench/gate_runner.py",
+    "tests/test_chain.py",
+    "tests/test_gate.py",
+    "tests/test_n3_view.py",
+    "examples/01_compile_rail.py",
+    "bench/standards/alignment.json"
+   ],
+   "side_effect": "N23 台账把 Limit 的条款写成 6.3.3 且指向 L442，实为 §5.4；本轮一并更正"
+  }
+ ],
+ "entries": [
+  {
+   "local": "HasTrainSpeed",
+   "arity": 2,
+   "standard": "HasTrainSpeed",
+   "verdict": "same",
+   "clause": "6.2",
+   "line": 506,
+   "evidence": "HasTrainSpeed(x,speed)，表示列车x的速度是speed",
+   "note": "编译层与夹具都在用；N25（D-33）把夹具里的同义名 Speed 合并到本条，旧名已全库清除"
+  },
+  {
+   "local": "IsTrack",
+   "arity": 1,
+   "standard": "IsTrack",
+   "verdict": "same",
+   "clause": "6.3",
+   "line": 554,
+   "evidence": "IsTrack(z)，表示个体z是轨道",
+   "note": "同名词，元数一致"
+  },
+  {
+   "local": "IsTrain",
+   "arity": 1,
+   "standard": "IsTrain",
+   "verdict": "same",
+   "clause": "6.2",
+   "line": 500,
+   "evidence": "IsTrain(x)，表示个体x是列车",
+   "note": "同名词，元数一致"
+  },
+  {
+   "local": "IsTrackSegment",
+   "arity": 1,
+   "standard": "IsTrackSegment",
+   "verdict": "same",
+   "clause": "场景术语",
+   "line": 768,
+   "evidence": "IsTrackSegment(x)：表示x 为轨道区段",
+   "note": "N24（D-32）已改名对齐：类名 Section→TrackSegment，编译器自动生成的类别谓词随之变为 IsTrackSegment/1。注意标准系列自身不一致——0293.4 L714 写的是 IsSection(y)，本地此前跟的是那一处"
+  },
+  {
+   "local": "SectionSpeedLimit",
+   "arity": 2,
+   "standard": null,
+   "verdict": "absent",
+   "clause": "§6",
+   "line": 469,
+   "evidence": "轨道交通部分（§6，L469–595）无位置级限速谓词；只有 L506 的 HasTrainSpeed(x,speed)",
+   "note": "N26（D-34）定名：区段级限速为本地扩展。**不复用 HasSpeedLimit**——那一词属 §5.4 道路交通管控（L442），拿来给轨道区段命名属跨域借名"
+  },
+  {
+   "local": "Limit",
+   "arity": 2,
+   "standard": null,
+   "verdict": "absent",
+   "clause": "-",
+   "line": null,
+   "evidence": "标准只有位置级 HasSpeedLimit，没有“列车级临时限速”谓词",
+   "note": "N26（D-34）收窄为列车级临时限速：编译器在题面只给列车、未给位置时产 `Limit(Train, 值)`。与 HasSpeedLimit 分工明确，不再共用同名"
+  },
+  {
+   "local": "Rain",
+   "arity": 1,
+   "standard": "HasWeatherWarning",
+   "verdict": "partial",
+   "clause": "6.4",
+   "line": 698,
+   "evidence": "HasWeatherWarning(x, warning)，表示在位置x发布的天气预警为warning",
+   "note": "标准只有“天气预警”，没有“降雨”事实；雨≠预警，属更窄的场景事实"
+  },
+  {
+   "local": "Occupancy",
+   "arity": 4,
+   "standard": null,
+   "verdict": "absent",
+   "clause": "-",
+   "line": null,
+   "evidence": "标准只在场景描述里提到“轨道区段的占用状态”（L756），没有对应谓词",
+   "note": "N12 起作为占用窗的承载谓词，标准无对应，属本地自造"
+  },
+  {
+   "local": "Occupies",
+   "arity": 2,
+   "standard": null,
+   "verdict": "absent",
+   "clause": "-",
+   "line": null,
+   "evidence": "同上，无谓词定义",
+   "note": "时点态占用；标准无对应"
+  },
+  {
+   "local": "MustStop",
+   "arity": 1,
+   "standard": null,
+   "verdict": "absent",
+   "clause": "-",
+   "line": null,
+   "evidence": "标准只在场景叙述里出现“指令列车B在进路前停车等待”（L758），无谓词",
+   "note": "本地自造，靠规则 R2 生成"
+  },
+  {
+   "local": "Permit",
+   "arity": 1,
+   "standard": null,
+   "verdict": "absent",
+   "clause": "-",
+   "line": null,
+   "evidence": "标准全文无 Permit/Allowed 类谓词",
+   "note": "本地自造；夹具里是 Permit(Train) 的一元许可"
+  },
+  {
+   "local": "Compliant",
+   "arity": 1,
+   "standard": null,
+   "verdict": "absent",
+   "clause": "-",
+   "line": null,
+   "evidence": "标准无“合规”谓词",
+   "note": "本地自造，属结论谓词（由规则推导）"
+  },
+  {
+   "local": "SectionClosed",
+   "arity": 1,
+   "standard": null,
+   "verdict": "absent",
+   "clause": "-",
+   "line": null,
+   "evidence": "标准有 HasRoadStatus（道路状态，含封闭），但无轨道区段封闭谓词",
+   "note": "可考虑映射到 HasRoadStatus，但主体是道路不是轨道，暂记 absent"
+  },
+  {
+   "local": "SectionState",
+   "arity": 2,
+   "standard": null,
+   "verdict": "absent",
+   "clause": "-",
+   "line": null,
+   "evidence": "标准无区段状态谓词；仅有散文“占用状态”",
+   "note": "编译层用 SectionState(sec,\"occupied\") 表达占用，标准无对应"
+  },
+  {
+   "local": "State",
+   "arity": 2,
+   "standard": null,
+   "verdict": "absent",
+   "clause": "-",
+   "line": null,
+   "evidence": "标准无通用 State 谓词（各领域用 HasXxxStatus）",
+   "note": "本地通用状态谓词，与标准的分领域命名风格冲突"
+  },
+  {
+   "local": "SpeedWarning",
+   "arity": 1,
+   "standard": null,
+   "verdict": "absent",
+   "clause": "-",
+   "line": null,
+   "evidence": "标准无超速告警谓词",
+   "note": "本地结论谓词，由规则 R1 生成"
+  },
+  {
+   "local": "WorkZone",
+   "arity": 2,
+   "standard": null,
+   "verdict": "absent",
+   "clause": "-",
+   "line": null,
+   "evidence": "标准无施工区谓词（有 IsRailTrafficIncidentArea 指事故区域，不是施工）",
+   "note": "本地自造；夹具里是 WorkZone(Section_BC, 60)，即区段的施工限速，标准无对应"
+  }
+ ]
+}

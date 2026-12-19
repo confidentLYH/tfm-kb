@@ -1,0 +1,27 @@
+# 运行产物
+outputs/
+*.log
+
+# 数据（原始资料体积大，不入版本库；保留目录结构与说明）
+data/raw/*
+data/derived/*
+!data/raw/README.md
+!data/derived/README.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.hypothesis/
+
+# 编辑器/系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 审计用原文抽取件（体积大、可重新生成；若需随仓库留档，删掉本行）
+# docs/_sources/

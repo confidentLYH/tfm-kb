@@ -1,0 +1,2725 @@
+{
+  "schema": 5,
+  "n_cases": 116,
+  "metrics": {
+    "n_total": 116,
+    "n_answerable": 82,
+    "n_unanswerable": 34,
+    "judge_accuracy": 1.0,
+    "refusal_accuracy": 1.0,
+    "hallucination_rate": 0.0,
+    "evidence_completeness": 1.0,
+    "clarify_actionable_rate": 1.0,
+    "resolved_after_supply_rate": 1.0,
+    "n_suppliable": 11
+  },
+  "by_family": {
+    "boundary": {
+      "n_answerable": 6,
+      "n_unanswerable": 1,
+      "judge_accuracy": 1.0,
+      "refusal_accuracy": 1.0,
+      "hallucination_rate": 0.0,
+      "evidence_completeness": 1.0,
+      "clarify_actionable_rate": 1.0,
+      "resolved_after_supply_rate": null
+    },
+    "caliber": {
+      "n_answerable": 3,
+      "n_unanswerable": 3,
+      "judge_accuracy": 1.0,
+      "refusal_accuracy": 1.0,
+      "hallucination_rate": 0.0,
+      "evidence_completeness": 1.0,
+      "clarify_actionable_rate": 1.0,
+      "resolved_after_supply_rate": null
+    },
+    "capacity": {
+      "n_answerable": 36,
+      "n_unanswerable": 16,
+      "judge_accuracy": 1.0,
+      "refusal_accuracy": 1.0,
+      "hallucination_rate": 0.0,
+      "evidence_completeness": 1.0,
+      "clarify_actionable_rate": 1.0,
+      "resolved_after_supply_rate": 1.0
+    },
+    "gap": {
+      "n_answerable": 20,
+      "n_unanswerable": 9,
+      "judge_accuracy": 1.0,
+      "refusal_accuracy": 1.0,
+      "hallucination_rate": 0.0,
+      "evidence_completeness": 1.0,
+      "clarify_actionable_rate": 1.0,
+      "resolved_after_supply_rate": 1.0
+    },
+    "inverted": {
+      "n_answerable": 2,
+      "n_unanswerable": 3,
+      "judge_accuracy": 1.0,
+      "refusal_accuracy": 1.0,
+      "hallucination_rate": 0.0,
+      "evidence_completeness": 1.0,
+      "clarify_actionable_rate": 1.0,
+      "resolved_after_supply_rate": null
+    },
+    "speed_unit": {
+      "n_answerable": 10,
+      "n_unanswerable": 1,
+      "judge_accuracy": 1.0,
+      "refusal_accuracy": 1.0,
+      "hallucination_rate": 0.0,
+      "evidence_completeness": 1.0,
+      "clarify_actionable_rate": 1.0,
+      "resolved_after_supply_rate": 1.0
+    },
+    "topology": {
+      "n_answerable": 5,
+      "n_unanswerable": 1,
+      "judge_accuracy": 1.0,
+      "refusal_accuracy": 1.0,
+      "hallucination_rate": 0.0,
+      "evidence_completeness": 1.0,
+      "clarify_actionable_rate": 1.0,
+      "resolved_after_supply_rate": 1.0
+    }
+  },
+  "rows": [
+    {
+      "id": "cap-01",
+      "family": "capacity",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-02",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-03",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-06",
+      "family": "capacity",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-07",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-08",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-09",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-10",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-11",
+      "family": "capacity",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-12",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-13",
+      "family": "capacity",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-14",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-15",
+      "family": "capacity",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-21",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-04",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "as_of",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "count",
+        "coverage",
+        "occupied_by",
+        "peak",
+        "section",
+        "slack",
+        "source",
+        "windows_considered"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-05",
+      "family": "capacity",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "as_of",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "count",
+        "coverage",
+        "occupied_by",
+        "peak",
+        "section",
+        "slack",
+        "source",
+        "windows_considered"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-16",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "as_of",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "count",
+        "coverage",
+        "occupied_by",
+        "peak",
+        "section",
+        "slack",
+        "source",
+        "windows_considered"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-17",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "as_of",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "count",
+        "coverage",
+        "occupied_by",
+        "peak",
+        "section",
+        "slack",
+        "source",
+        "windows_considered"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-18",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "as_of",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "count",
+        "coverage",
+        "occupied_by",
+        "peak",
+        "section",
+        "slack",
+        "source",
+        "windows_considered"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-19",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "as_of",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "count",
+        "coverage",
+        "occupied_by",
+        "peak",
+        "section",
+        "slack",
+        "source",
+        "windows_considered"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-20",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "as_of",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "count",
+        "coverage",
+        "occupied_by",
+        "peak",
+        "section",
+        "slack",
+        "source",
+        "windows_considered"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-cap-01",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "assumption",
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "pairs_by_direction",
+        "peak",
+        "peak_by_direction",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source",
+        "train_peak_by_direction"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-cap-02",
+      "family": "capacity",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "assumption",
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "occupancy_source",
+        "pairs",
+        "pairs_by_direction",
+        "peak",
+        "peak_by_direction",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source",
+        "train_peak_by_direction"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-cap-03",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "malformed_direction",
+        "missing_direction",
+        "occupancy_source",
+        "section",
+        "segments",
+        "source"
+      ],
+      "actionable": true,
+      "slots": [
+        "direction"
+      ],
+      "resolved": true
+    },
+    {
+      "id": "dir-cap-04",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "malformed_direction",
+        "missing_direction",
+        "occupancy_source",
+        "section",
+        "segments",
+        "source"
+      ],
+      "actionable": true,
+      "slots": [
+        "direction"
+      ],
+      "resolved": true
+    },
+    {
+      "id": "dir-neg-01",
+      "family": "capacity",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "direction_scope",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-neg-02",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "direction_scope",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-neg-03",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "question",
+        "reason",
+        "scope",
+        "section"
+      ],
+      "actionable": true,
+      "slots": [
+        "direction_scope"
+      ],
+      "resolved": true
+    },
+    {
+      "id": "dir-neg-04",
+      "family": "capacity",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "direction_scope",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-01",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-02",
+      "family": "capacity",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-03",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "direction_filter",
+        "missing_direction",
+        "question",
+        "reason",
+        "section"
+      ],
+      "actionable": true,
+      "slots": [
+        "direction"
+      ],
+      "resolved": true
+    },
+    {
+      "id": "dir-flt-04",
+      "family": "gap",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-05",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-06",
+      "family": "capacity",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-07",
+      "family": "gap",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-08",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "question",
+        "reason",
+        "section"
+      ],
+      "actionable": true,
+      "slots": [
+        "direction_filter"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "dir-neg-05",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "question",
+        "reason",
+        "scope",
+        "section"
+      ],
+      "actionable": true,
+      "slots": [
+        "direction_scope"
+      ],
+      "resolved": true
+    },
+    {
+      "id": "dir-flt-09",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-10",
+      "family": "capacity",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-11",
+      "family": "gap",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-12",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "direction_filter_hint",
+        "direction_filter_unclear",
+        "question",
+        "reason",
+        "section"
+      ],
+      "actionable": true,
+      "slots": [
+        "direction_filter"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-13",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-14",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-15",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-16",
+      "family": "capacity",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds_source",
+        "capacity",
+        "capacity_note",
+        "capacity_source",
+        "direction_aware",
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "occupancy_source",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "section",
+        "segments",
+        "slack",
+        "slack_basis",
+        "source"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "dir-flt-17",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "direction_filter",
+        "direction_filter_via",
+        "excluded_trains",
+        "kept_trains",
+        "occupancy_count",
+        "section",
+        "windows"
+      ],
+      "actionable": true,
+      "slots": [
+        "other_trains"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "abs-01",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "reason"
+      ],
+      "actionable": true,
+      "slots": [
+        "capacity"
+      ],
+      "resolved": true
+    },
+    {
+      "id": "abs-02",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "open_end_windows",
+        "section",
+        "windows"
+      ],
+      "actionable": true,
+      "slots": [
+        "occupancy_end"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "abs-03",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "occupancy_count",
+        "reason"
+      ],
+      "actionable": true,
+      "slots": [
+        "window_fix"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "cap-22",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "occupancy_count",
+        "section",
+        "windows"
+      ],
+      "actionable": true,
+      "slots": [
+        "other_trains"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "cap-23",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "reason"
+      ],
+      "actionable": true,
+      "slots": [
+        "capacity"
+      ],
+      "resolved": true
+    },
+    {
+      "id": "gap-01",
+      "family": "gap",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "overlaps",
+        "pairing",
+        "pairs",
+        "section",
+        "segments",
+        "source",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-02",
+      "family": "gap",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-03",
+      "family": "gap",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-04",
+      "family": "gap",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-05",
+      "family": "gap",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tight",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-06",
+      "family": "gap",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-07",
+      "family": "gap",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tight",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-08",
+      "family": "gap",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-09",
+      "family": "gap",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tight",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-10",
+      "family": "gap",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "as_of",
+        "as_of_scope",
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-11",
+      "family": "gap",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "as_of",
+        "as_of_scope",
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "overlaps",
+        "pairing",
+        "pairs",
+        "section",
+        "segments",
+        "source",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-12",
+      "family": "gap",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tight",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "abs-04",
+      "family": "gap",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "reason"
+      ],
+      "actionable": true,
+      "slots": [
+        "min_gap"
+      ],
+      "resolved": true
+    },
+    {
+      "id": "gap-13",
+      "family": "gap",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "occupancy_count",
+        "section",
+        "windows"
+      ],
+      "actionable": true,
+      "slots": [
+        "other_trains"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "abs-05",
+      "family": "gap",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "reason"
+      ],
+      "actionable": true,
+      "slots": [
+        "min_gap"
+      ],
+      "resolved": true
+    },
+    {
+      "id": "top-01",
+      "family": "topology",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "edge",
+        "known_edges"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "top-02",
+      "family": "topology",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "edge",
+        "known_edges"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "top-03",
+      "family": "topology",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "edge",
+        "known_edges"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "top-04",
+      "family": "topology",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "edge",
+        "known_edges"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "top-05",
+      "family": "topology",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "edge",
+        "known_edges"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "abs-06",
+      "family": "topology",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "reason"
+      ],
+      "actionable": true,
+      "slots": [
+        "topology"
+      ],
+      "resolved": true
+    },
+    {
+      "id": "spd-01",
+      "family": "speed_unit",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "converted_from_m_s",
+        "limit_kmh",
+        "speed_caliber",
+        "unit_assumed",
+        "unit_in_text",
+        "value_kmh"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "spd-02",
+      "family": "speed_unit",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "converted_from_m_s",
+        "limit_kmh",
+        "speed_caliber",
+        "unit_assumed",
+        "unit_in_text",
+        "value_kmh"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "spd-03",
+      "family": "speed_unit",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "converted_from_m_s",
+        "limit_kmh",
+        "speed_caliber",
+        "unit_assumed",
+        "unit_in_text",
+        "value_kmh"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "spd-04",
+      "family": "speed_unit",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "converted_from_m_s",
+        "limit_kmh",
+        "speed_caliber",
+        "unit_assumed",
+        "unit_in_text",
+        "value_kmh"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "spd-05",
+      "family": "speed_unit",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "converted_from_m_s",
+        "limit_kmh",
+        "speed_caliber",
+        "unit_assumed",
+        "unit_in_text",
+        "value_kmh"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "spd-06",
+      "family": "speed_unit",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "converted_from_m_s",
+        "limit_kmh",
+        "speed_caliber",
+        "unit_assumed",
+        "unit_in_text",
+        "value_kmh"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "spd-07",
+      "family": "speed_unit",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "converted_from_m_s",
+        "limit_kmh",
+        "speed_caliber",
+        "unit_assumed",
+        "unit_in_text",
+        "value_kmh"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "spd-08",
+      "family": "speed_unit",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "converted_from_m_s",
+        "limit_kmh",
+        "speed_caliber",
+        "unit_assumed",
+        "unit_in_text",
+        "value_kmh"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "spd-09",
+      "family": "speed_unit",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "converted_from_m_s",
+        "limit_kmh",
+        "speed_caliber",
+        "unit_assumed",
+        "unit_in_text",
+        "value_kmh"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "spd-10",
+      "family": "speed_unit",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "converted_from_m_s",
+        "limit_kmh",
+        "speed_caliber",
+        "unit_assumed",
+        "unit_in_text",
+        "value_kmh"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "abs-07",
+      "family": "speed_unit",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "reason"
+      ],
+      "actionable": true,
+      "slots": [
+        "speed_limit"
+      ],
+      "resolved": true
+    },
+    {
+      "id": "abs-08",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "inverted_windows",
+        "section",
+        "windows"
+      ],
+      "actionable": true,
+      "slots": [
+        "occupancy_fix"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "abs-09",
+      "family": "gap",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "inverted_windows",
+        "section",
+        "windows"
+      ],
+      "actionable": true,
+      "slots": [
+        "occupancy_fix"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "bnd-01",
+      "family": "boundary",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "bounds",
+        "bounds_source",
+        "capacity",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "slack",
+        "slack_basis",
+        "touches"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "bnd-02",
+      "family": "boundary",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds",
+        "bounds_source",
+        "capacity",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "slack",
+        "slack_basis"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "bnd-03",
+      "family": "boundary",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "bounds",
+        "bounds_source",
+        "capacity",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "slack",
+        "slack_basis"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "bnd-04",
+      "family": "boundary",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds",
+        "bounds_source",
+        "capacity",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "slack",
+        "slack_basis"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "bnd-05",
+      "family": "boundary",
+      "expect": "CONFLICT",
+      "verdict": "CONFLICT",
+      "action": "explain",
+      "proof_keys": [
+        "bounds",
+        "bounds_source",
+        "capacity",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "slack",
+        "slack_basis"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "bnd-06",
+      "family": "boundary",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds",
+        "bounds_source",
+        "compared",
+        "min_gap",
+        "min_slack",
+        "tight",
+        "tightest",
+        "touches",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "bnd-07",
+      "family": "boundary",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "occupancy_count",
+        "reason"
+      ],
+      "actionable": true,
+      "slots": [
+        "other_trains"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "cal-01",
+      "family": "caliber",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "as_of",
+        "binding_source",
+        "limit_kmh",
+        "limit_note",
+        "limit_source",
+        "section",
+        "section_limit",
+        "sections",
+        "sections_source",
+        "speed_caliber",
+        "speed_kmh",
+        "speed_note",
+        "speed_source",
+        "train",
+        "value_kmh"
+      ],
+      "actionable": true,
+      "slots": [
+        "speed_unit"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "cal-02",
+      "family": "caliber",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "as_of",
+        "binding_source",
+        "limit_kmh",
+        "limit_note",
+        "limit_source",
+        "section",
+        "section_limit",
+        "sections",
+        "sections_source",
+        "speed_caliber",
+        "speed_kmh",
+        "speed_note",
+        "speed_source",
+        "train",
+        "unit_assumed",
+        "value_kmh"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cal-03",
+      "family": "caliber",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "as_of",
+        "binding_source",
+        "limit_kmh",
+        "limit_note",
+        "limit_source",
+        "section",
+        "section_limit",
+        "sections",
+        "sections_source",
+        "speed_caliber",
+        "speed_kmh",
+        "speed_note",
+        "speed_source",
+        "train",
+        "unit_assumed",
+        "value_kmh"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cal-04",
+      "family": "caliber",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "as_of",
+        "binding_source",
+        "limit_kmh",
+        "limit_note",
+        "limit_source",
+        "section",
+        "section_limit",
+        "sections",
+        "sections_source",
+        "speed_kmh",
+        "speed_note",
+        "speed_source",
+        "train",
+        "unit_declared",
+        "value_kmh"
+      ],
+      "actionable": true,
+      "slots": [
+        "speed_unit"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "cal-05",
+      "family": "caliber",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "as_of",
+        "binding_source",
+        "limit_kmh",
+        "limit_note",
+        "limit_source",
+        "section",
+        "section_limit",
+        "sections",
+        "sections_source",
+        "speed_caliber",
+        "speed_kmh",
+        "speed_note",
+        "speed_source",
+        "train",
+        "unit_assumed",
+        "value_kmh"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cal-06",
+      "family": "caliber",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "as_of",
+        "binding_source",
+        "limit_kmh",
+        "limit_note",
+        "limit_source",
+        "section",
+        "section_limit",
+        "sections",
+        "sections_source",
+        "speed_caliber",
+        "speed_kmh",
+        "speed_note",
+        "speed_source",
+        "train",
+        "value_kmh"
+      ],
+      "actionable": true,
+      "slots": [
+        "speed_unit"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "inv-01",
+      "family": "inverted",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "inverted",
+        "reason"
+      ],
+      "actionable": true,
+      "slots": [
+        "window_fix"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "inv-02",
+      "family": "inverted",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds",
+        "bounds_source",
+        "capacity",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "slack",
+        "slack_basis"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "inv-03",
+      "family": "inverted",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "inverted",
+        "reason"
+      ],
+      "actionable": true,
+      "slots": [
+        "window_fix"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "inv-04",
+      "family": "inverted",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "inverted",
+        "reason"
+      ],
+      "actionable": true,
+      "slots": [
+        "window_fix"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "inv-05",
+      "family": "inverted",
+      "expect": "ENTAILED",
+      "verdict": "ENTAILED",
+      "action": "explain",
+      "proof_keys": [
+        "bounds",
+        "bounds_source",
+        "capacity",
+        "pairs",
+        "peak",
+        "peak_trains",
+        "point_windows",
+        "slack",
+        "slack_basis"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-14",
+      "family": "gap",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "reason",
+        "section",
+        "source",
+        "threshold_text",
+        "vague"
+      ],
+      "actionable": true,
+      "slots": [
+        "min_gap"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "gap-15",
+      "family": "gap",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "reason",
+        "section",
+        "source",
+        "threshold_text",
+        "vague"
+      ],
+      "actionable": true,
+      "slots": [
+        "min_gap"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "gap-16",
+      "family": "gap",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "reason",
+        "section",
+        "source",
+        "threshold_text",
+        "vague"
+      ],
+      "actionable": true,
+      "slots": [
+        "min_gap"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "gap-17",
+      "family": "gap",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tight",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-18",
+      "family": "gap",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "overlaps",
+        "pairing",
+        "pairs",
+        "section",
+        "segments",
+        "source",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-19",
+      "family": "gap",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tight",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-20",
+      "family": "gap",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "reason",
+        "section",
+        "source",
+        "threshold_text",
+        "vague"
+      ],
+      "actionable": true,
+      "slots": [
+        "min_gap"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "gap-21",
+      "family": "gap",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "reason",
+        "section",
+        "source",
+        "threshold_text",
+        "vague"
+      ],
+      "actionable": true,
+      "slots": [
+        "min_gap"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "gap-22",
+      "family": "gap",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tight",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "gap-23",
+      "family": "gap",
+      "expect": "REFUTED",
+      "verdict": "REFUTED",
+      "action": "explain",
+      "proof_keys": [
+        "compared",
+        "direction_aware",
+        "min_gap",
+        "min_gap_note",
+        "min_gap_source",
+        "min_slack",
+        "occupancy_source",
+        "pairing",
+        "section",
+        "segments",
+        "source",
+        "tight",
+        "tightest",
+        "violations"
+      ],
+      "actionable": null,
+      "slots": [],
+      "resolved": null
+    },
+    {
+      "id": "cap-25",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "reason",
+        "section",
+        "source",
+        "threshold_text",
+        "vague"
+      ],
+      "actionable": true,
+      "slots": [
+        "capacity"
+      ],
+      "resolved": null
+    },
+    {
+      "id": "cap-26",
+      "family": "capacity",
+      "expect": null,
+      "verdict": null,
+      "action": "clarify",
+      "proof_keys": [
+        "reason",
+        "section",
+        "source",
+        "threshold_text",
+        "vague"
+      ],
+      "actionable": true,
+      "slots": [
+        "capacity"
+      ],
+      "resolved": null
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+ "schema": "tfm-web/1",
+ "generated_at": "2026-12-19T21:27:49+08:00",
+ "entry": "index.html",
+ "files": {
+  "meta": {
+   "path": "data/meta.json",
+   "bytes": 27858,
+   "rows": 1,
+   "sha256": "dc5e2c2fa5f950927b3ba46eee321dff25ea2584ade1fcfb9accf26b734dd4fd"
+  },
+  "standards": {
+   "path": "data/standards.json",
+   "bytes": 19901,
+   "rows": 53,
+   "sha256": "b83df5a31dd210080cb224db2ed7bfcabc7db5f4579223e20f41d0b8389cfc1d"
+  },
+  "knowledge": {
+   "path": "data/knowledge.json",
+   "bytes": 22273,
+   "rows": 64,
+   "sha256": "e299db5ecf25120d6d606a2a16377f01c4879fa71258881c4f9195dee5274ba3"
+  },
+  "bench": {
+   "path": "data/bench.json",
+   "bytes": 83149,
+   "rows": 116,
+   "sha256": "ea6570ee1b104166f7c89959971ea48f33f4c2c2228dd7ae975d26efe2ae58b2"
+  },
+  "samples": {
+   "path": "data/samples.json",
+   "bytes": 43714,
+   "rows": 90,
+   "sha256": "f732d610054b2e00f3c44f4f3de092c45aa4507ebc85809884b1263f14eda060"
+  }
+ }
+}
