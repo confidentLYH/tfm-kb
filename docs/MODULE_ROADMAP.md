@@ -361,6 +361,7 @@ W34–W37   P8  实验
 | N71 | 库空那一格收一批窗（D-86）：探针实测「补一条原地打转 / 补两条碰巧走文本路径且不记账 / 区段名当车次拼出假话」。按 `source` 分流——窗该在库 → 补事实（1..8 条、全合法才注入、同车两遍拒收、不改题面、会话内有效），窗在题面 → 仍改句子。窗语法抽成 `llm/winparse.py` 与 `occupancy` 共用；`supply_windows` 落在 `llm/win_supply.py`。顺带修 `_merge_window` 后重判丢叠加层、「还有别的车吗」回窗被当「有」。测试 2580 | §20.6 | M11/K6 | 已完成 |
 | N72 | 知识外显与云端托管（D-87）：`tools/export_web.py` 导出 `web/data/{meta,standards,knowledge,bench,samples}.json` + `manifest.json`（逐份 sha256），并生成单文件 `web/index.html`（六页签、数据内联、双击即开）；`client/tfm_client.py` 是纯标准库薄客户端（拉表 → 校验 → 检索，判定交本地 `tfm`）。谓词视图把 13 个本地扩展标「标准无对应」。坑：`write_text` 在 Windows 翻 `\r\n` 导致 sha256 对不上 → 改 `write_bytes`；`by_family` 缺总数 → 导出补 `n`。测试仍 2580、示例仍 48 | §21.9 | M12/M9 | 已完成 |
 | N73 | 问法归一（D-88）：新增 `tfm.nlu`（`lexicon`/`utterance`/`retry`）**只归一不推理**——`read()` 读槽位（题类/区段/窗/阈值/单位），`canonical()` 拼规范句交原管线重判；插入点是 `answer()` → `_answer_once()` + 薄包装（`paraphrase=True`），`explain` 不进 NLU。四道闸必须不归一：`vague`/`direction_sensitive`/`has_time`/`broken_window`（首次全量 `refusal_accuracy` 1.0→0.6471 的 12 题回归换来的）；单位没写不补；只有 `signature` 才改写文案。探针 24 条 13 条改善；116 题零变化。测试 2580→2606、示例 48→49 | §22.10 | M13/M8 | 已完成 |
+| N74 | 应答模式层与术语表（D-89）：截图「交通是什么」被判「没读准」——问题是出口只有一条，不是词表小。新增 `src/tfm/modes/`（`terms` 查表 / `router` 判模式 / `define` 出正文）+ `data/terms/terms.jsonl` 49 条（42 条标准逐字对齐 + 7 条项目定义）；答案三级 A 原文照抄 / P 项目定义自曝 / D 没收录；带数字一律进判定、只做全等与后缀匹配、未收录不现编；契约 1.1→1.2（`mode`/`grade`）。116 题六指标零变化。测试 2606→2624，示例 49→50 |
 | 条件 | P6 仿真 / P7 平台 | 已排除 | P6/P7 | G2 后议（P7 降为审计日志查看器） |
 
 ### 9.2 三个门槛（替代原 §2 的 Q1–Q6 之外新增的科研门槛）

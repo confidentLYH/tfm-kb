@@ -148,6 +148,12 @@ class Answer:
     #: N46（D-59）：澄清时"要问哪几格"。`detail` 只覆盖 `route=check`（D-43），
     #: 而编译路径的澄清同样需要给出槽位——两者走不同字段，谁也不冒充谁。
     slots: tuple[dict, ...] = ()
+    #: N74（D-89）：应答模式与答案等级。以前只有一种模式（判定），所以这两个字段
+    #: 隐含在 `route` 里；现在释义题也走 `answer()`，必须显式标出「这是哪一类回答、
+    #: 可信到什么程度」，否则前端无法把"引文"和"判定"分开显示。
+    #: mode ∈ definition / judgement；grade ∈ A 可核对｜B 可复算｜C 可校准｜D 只说缺口｜P 项目定义。
+    mode: str | None = None
+    grade: str | None = None
 
     @property
     def ok(self) -> bool:
@@ -757,7 +763,16 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
     把人话读成"在问哪一类题"：有把握就拼成规范句重判一次（判定逻辑一字不动），
     没把握就说清"你在问什么、还缺什么、可以怎么说"。已经给出结论的路径不经过这里，
     所以 116 题的行为不变（`paraphrase=False` 可关掉，用于对照）。
+
+    N74 / D-89：先分"这是哪一类问题"。释义题（`X 是什么`）不进判定管线——
+    以前它们掉进判定器兜底，被说成"我没读准"。
     """
+    from ..modes import answer_definition as _define
+
+    defined = _define(text)
+    if defined is not None:
+        return defined
+
     res = _answer_once(text, store=store, rules=rules, ontology=ontology,
                        as_of=as_of, agent=agent, allow_repair=allow_repair)
     if not paraphrase:

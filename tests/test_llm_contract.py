@@ -37,9 +37,11 @@ Q_GAP = "BC 区段最小间隔 3，还剩多少余量？"
 def test_payload_shape_is_stable():
     d = ask_json(Q_SPARE, store=_store(*TWO))
     # N38（D-47）：1.0 → 1.1，新增 `clarify`（缺哪些槽位）。字段集合是契约，改动必须升版本号。
+    # N74（D-89）：1.1 → 1.2，新增 `mode`（应答模式）与 `grade`（答案等级）。
     assert set(d) == {"schema_version", "question", "action", "verdict", "answer",
-                      "check", "codes", "clarify", "caveats", "route", "trace"}
-    assert d["schema_version"] == SCHEMA_VERSION == "1.1"
+                      "check", "codes", "clarify", "caveats", "route", "trace",
+                      "mode", "grade"}
+    assert d["schema_version"] == SCHEMA_VERSION == "1.2"
 
 
 def test_clarify_is_none_when_not_asking():

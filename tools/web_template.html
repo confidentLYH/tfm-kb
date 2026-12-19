@@ -151,7 +151,7 @@ pre .k{color:#8fb8f5}
 /* ---------- 数据（导出时内联） ---------- */
 var DATA = window.__TFM_DATA__;
 var meta = DATA.meta, clauses = DATA.standards, know = DATA.knowledge,
-    bench = DATA.bench, samples = DATA.samples;
+    bench = DATA.bench, samples = DATA.samples, trm = DATA.terms;
 
 var FAM_CN = {capacity:"容量", gap:"间隔", speed_unit:"速度口径", boundary:"边界",
   topology:"拓扑", caliber:"口径", inverted:"逆序窗"};
@@ -176,7 +176,7 @@ document.getElementById("hGen").textContent = (meta.generated_at||"").replace("T
 
 /* ---------- 标签 ---------- */
 var TABS = [
-  ["home","概览"],["std","条款库"],["pred","谓词与对齐"],
+  ["home","概览"],["terms","术语表"],["std","条款库"],["pred","谓词与对齐"],
   ["bench","题库"],["samples","样本集"],["arch","云端架构"],["help","使用指南"]
 ];
 var state = {tab:"home", q:"", fam:"", verdict:"", al:"", task:""};
@@ -215,6 +215,7 @@ function viewHome(){
   return '<h2 class="sec">这块"模型"里存了什么</h2>'+
     '<div class="grid kpis">'+
       kpi(c.clauses,"条","标准条款", "info")+
+      kpi(c.terms,"条","术语（可释义）", "info")+
       kpi(c.predicates,"个","谓词", "info")+
       kpi(c.cases,"题","可验证题库","ok")+
       kpi(c.samples,"条","冻结样本","ok")+
@@ -255,6 +256,47 @@ function viewHome(){
 function kpi(v,unit,label,cls){
   return '<div class="card kpi '+(cls||"")+'"><div class="n">'+esc(v)+
     '<span class="u">'+esc(unit)+'</span></div><div class="l">'+esc(label)+'</div></div>';
+}
+
+/* ---------- 视图：术语表（N74） ---------- */
+function termRows(){
+  var q = state.q.trim().toLowerCase();
+  var items = (trm && trm.items) || [];
+  var rows = items.filter(function(t){
+    if(!q) return true;
+    return [t.term,(t.aliases||[]).join(" "),t.def,t.ref,t.quote,t.pred]
+      .join(" ").toLowerCase().indexOf(q) >= 0;
+  });
+  var body = rows.map(function(t){
+    var clause = t.kind === "clause";
+    return '<details class="row"><summary>'+
+      '<span class="sid">'+ (clause ? "A" : "P") +'</span>'+
+      '<span class="qt"><b>'+esc(t.term)+'</b>'+
+        ((t.aliases||[]).length? '<span style="color:var(--tx3)"> · ' + esc(t.aliases.join(" / ")) + '</span>' : '')+
+        '<span style="color:var(--tx2)"> — ' + esc(t.def) + '</span></span>'+
+      (clause ? badge((t.ref||"") + (t.line?" 行 "+t.line:""), "info")
+              : badge("项目定义", "warn"))+
+      '</summary><div class="body"><dl class="kv">'+
+      '<dt>定义</dt><dd>'+esc(t.def)+'</dd>'+
+      '<dt>来源</dt><dd>'+esc(clause ? (t.ref + "（第 " + t.line + " 行）") : "本系统的操作性定义，不是标准条文")+'</dd>'+
+      '<dt>原文</dt><dd class="mono" style="font-size:12.5px">'+esc(t.quote||"—")+'</dd>'+
+      (t.pred? '<dt>谓词</dt><dd class="mono">'+esc(t.pred)+'</dd>' : '')+
+      (t.note? '<dt>补充</dt><dd>'+esc(t.note)+'</dd>' : '')+
+      '</dl></div></details>';
+  }).join("");
+  return '<div class="cnt">'+rows.length+' / '+items.length+' 条</div>'+(body||'<div class="card">没有匹配</div>');
+}
+function viewTerms(){
+  var clause = (trm && trm.n_clause) || 0, proj = (trm && trm.n_project) || 0;
+  return '<h2 class="sec">术语表 · 它能回答「X 是什么」的范围就是这张表</h2>'+
+    '<div class="card" style="color:var(--tx2)">'+
+      '共 <b style="color:var(--tx)">'+((trm&&trm.n)||0)+'</b> 条：<b style="color:var(--tx)">'+clause+'</b> 条取自 T/ITS 0293.1（6.1–6.4 与附录 B，'+
+      '<span class="b ok">A</span> 级，可核对原句与行号），<b style="color:var(--tx)">'+proj+'</b> 条是本系统的操作性定义（'+
+      '<span class="b warn">P</span> 级，<b>不是标准条文</b>）。<br>'+
+      '表里没有的，系统会说「没收录」，不会现编一条——编的定义比拒答坏，因为你会拿它去引用。'+
+    '</div>'+
+    '<div class="tools"><input type="search" id="q" placeholder="搜术语 / 别名 / 定义 / 谓词，例如 道岔、Occupancy、占用窗" value="'+esc(state.q)+'">'+
+    '<span class="cnt">A = 标准原文，P = 项目定义</span></div><div id="list">'+termRows()+'</div>';
 }
 
 /* ---------- 视图：条款库 ---------- */
@@ -590,7 +632,7 @@ function viewHelp(){
 /* ---------- 渲染与事件 ---------- */
 function render(){
   renderTabs();
-  var html = {home:viewHome, std:viewStd, pred:viewPred, bench:viewBench, samples:viewSamples, arch:viewArch, help:viewHelp}[state.tab]();
+  var html = {home:viewHome, terms:viewTerms, std:viewStd, pred:viewPred, bench:viewBench, samples:viewSamples, arch:viewArch, help:viewHelp}[state.tab]();
   view.innerHTML = html;
   bind();
 }
@@ -614,6 +656,7 @@ function bind(){
   });
 }
 function refreshLists(){
+  if(state.tab==="terms"){ var t=view.querySelector("#list"); if(t) t.innerHTML=termRows(); }
   if(state.tab==="std"){ var l=view.querySelector("#list"); if(l) l.innerHTML=clauseList(); }
   if(state.tab==="pred"){ var a=view.querySelector("#list"), b=view.querySelector("#list2");
     if(a) a.innerHTML=predList(); if(b) b.innerHTML=alignRows(); }

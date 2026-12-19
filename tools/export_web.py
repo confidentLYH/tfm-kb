@@ -131,6 +131,32 @@ def bench() -> dict:
     }
 
 
+def terms() -> dict:
+    """术语表（N74 / D-89）：49 条，来源分 clause / project 两种。
+
+    这一份是「释义模式」的全部底料——界面上能查到什么，取决于这张表里有什么，
+    所以它必须和 `data/terms/terms.jsonl` 逐字一致，不能在这里加工。
+    """
+    rows = _read_jsonl(ROOT / "data" / "terms" / "terms.jsonl")
+    items = []
+    for r in rows:
+        src = r.get("source") or {}
+        items.append({
+            "term": r.get("term"),
+            "aliases": r.get("aliases") or [],
+            "def": r.get("def"),
+            "kind": src.get("kind"),
+            "ref": src.get("ref"),
+            "line": src.get("line"),
+            "quote": src.get("quote"),
+            "pred": r.get("pred"),
+            "note": r.get("note"),
+        })
+    n_clause = sum(1 for i in items if i["kind"] == "clause")
+    return {"n": len(items), "n_clause": n_clause,
+            "n_project": len(items) - n_clause, "items": items}
+
+
 def samples() -> dict:
     inp = _read_jsonl(ROOT / "bench" / "samples" / "input.jsonl")
     gold = {g["sample_id"]: g for g in _read_jsonl(ROOT / "bench" / "samples" / "gold.jsonl")}
@@ -254,8 +280,10 @@ def main() -> int:
     know = knowledge(clauses)
     bch = bench()
     smp = samples()
+    trm = terms()
     lim = limits()
     mt = meta(clauses, know, bch, smp, lim)
+    mt["counts"]["terms"] = trm["n"]
 
     files = {
         "meta": write_json("meta.json", mt),
@@ -263,6 +291,7 @@ def main() -> int:
         "knowledge": write_json("knowledge.json", know),
         "bench": write_json("bench.json", bch),
         "samples": write_json("samples.json", smp),
+        "terms": write_json("terms.json", trm),
     }
     manifest = {
         "schema": SCHEMA,

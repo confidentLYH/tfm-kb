@@ -36,7 +36,8 @@ from typing import Any
 from ..explain.answer import answer as _answer
 
 #: 契约版本。字段增删必须升版本号，上游据此判断能否解析。
-SCHEMA_VERSION = "1.1"
+#: 1.2（N74 / D-89）：新增 `mode` / `grade`——回答不再只有"判定"一种。
+SCHEMA_VERSION = "1.2"
 
 #: 工具名（function calling 用）
 TOOL_NAME = "tfm_check"
@@ -168,6 +169,15 @@ def caveats_of(ans) -> list[str]:
     nlu = (getattr(ans, "detail", None) or {}).get("nlu") or {}
     if nlu.get("canonical"):
         add(f"已按同义说法归一后判定：{nlu['canonical']}")
+    # N74（D-89）：等级不是装饰。P 级必须说清"这不是条文"，否则用户会把它当标准；
+    # D 级必须说清"没有这条"，否则"没收录"会被读成"没有这个概念"。
+    grade = getattr(ans, "grade", None)
+    if grade == "P":
+        add("这是本系统的操作性定义（P 级），不是标准条文——引用前请对照原文")
+    if grade == "A" and getattr(ans, "mode", None) == "definition":
+        add("本条照抄标准原句，未作改写；条款号与行号可回溯")
+    if grade == "D" and getattr(ans, "mode", None) == "definition":
+        add("本条未收录：这是「库里没有」，不是「这个概念不存在」")
     return out
 
 
@@ -185,6 +195,8 @@ def ask_json(question: str, *, store=None, **kwargs) -> dict:
         "clarify": clarify_of(ans),
         "caveats": caveats_of(ans),
         "route": ans.route,
+        "mode": getattr(ans, "mode", None),
+        "grade": getattr(ans, "grade", None),
         "trace": list(ans.trace),
     })
 
