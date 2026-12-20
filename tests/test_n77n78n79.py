@@ -106,6 +106,12 @@ class TestHandoffPayload:
         for bad in ("保证", "一定能", "肯定能", "必然解决", "包解决"):
             assert bad not in blob
 
+    def test_回述取最有信息量的词(self):
+        """「明天早高峰会不会堵」不许回述成「「明天」这件事我不做」——那像在拒绝日期。"""
+        text = answer("明天早高峰会不会堵").text
+        assert text.startswith("「会不会堵」"), text.splitlines()[0]
+        assert answer("帮我排个运行图").text.startswith("「排个运行图」")
+
     def test_正文包含四要素(self):
         text = answer("明天早高峰会不会堵").text
         for key in ("缺什么", "从哪来", "为什么", "我能答"):

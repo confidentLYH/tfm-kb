@@ -96,10 +96,16 @@ def family_of(text: str) -> str | None:
 
 
 def cue_of(text: str, kind: str) -> str:
-    """命中的那个词（回述用）。用户看到自己的词被念出来，才知道我没读错。"""
+    """命中的那个词（回述用）。用户看到自己的词被念出来，才知道我没读错。
+
+    取**最长**的那个命中词，不取最先出现的：「明天早高峰会不会堵」里位置最靠前的是
+    「明天」，念回去变成「「明天」这件事我不做」——读着像在拒绝日期，而不是在拒绝预测。
+    """
     t = text or ""
-    hits = [(t.find(c), c) for c in FAMILIES[kind]["cues"] if c in t]
-    return min(hits)[1] if hits else FAMILIES[kind]["cn"]
+    hits = [c for c in FAMILIES[kind]["cues"] if c in t]
+    if not hits:
+        return FAMILIES[kind]["cn"]
+    return max(hits, key=lambda c: (len(c), -t.find(c)))
 
 
 def looks_handoff(text: str) -> bool:
