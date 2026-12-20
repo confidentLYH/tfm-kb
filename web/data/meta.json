@@ -2,14 +2,14 @@
  "schema": "tfm-web/1",
  "project": "基于TSRL的交通领域大模型",
  "version": "0.1.0",
- "generated_at": "2026-12-20T15:29:38+08:00",
+ "generated_at": "2026-12-20T17:09:35+08:00",
  "counts": {
   "clauses": 53,
   "predicates": 64,
   "alignment": 17,
   "cases": 116,
   "samples": 90,
-  "limits": 87,
+  "limits": 88,
   "terms": 80,
   "handoff": 10
  },
@@ -456,7 +456,7 @@
   },
   {
    "n": 85,
-   "text": "N99 网页纠正机制只覆盖已列出的误操作：空提交/纯空格有可见提示；发送中按钮禁用并保留输入（点击被禁用按钮不会弹提示，按 Enter 才会显示「上一条还在发送中…」）；新会话通过 `askGen`+`AbortController` 丢弃旧响应；「接着问」芯片自动发送；后端 `section` 槽位只收区段短答、连拒两次放行；`_merge_window` 一次补多条窗逐车替换。仍遗留：90 人主流程原始记录跑在 N98 服务上未重跑；L12 国标问题误路由、L05/O21 统计类、O22 API、O07 JSON、O16 使用指南等 NLU 边界未修；M14 删除列车后只按 `other_trains` 一格处理。详见 `docs/N99_DESIGN.md`、`docs/TRIAL_ROUND9_USERS.md`。",
+   "text": "N99 网页纠正机制只覆盖已列出的误操作：空提交/纯空格有可见提示；发送中按钮禁用并保留输入（N102 起另有可点击的等待按钮，点击即显示「上一条还在发送中…」）；新会话通过 `askGen`+`AbortController` 丢弃旧响应；「接着问」芯片自动发送；后端 `section` 槽位只收区段短答、连拒两次放行；`_merge_window` 一次补多条窗逐车替换。仍遗留：90 人主流程原始记录跑在 N98 服务上未重跑；L12 国标问法误路由仍留（统计/API/JSON/使用指南等其余长尾已在 N100 补出口，见第 86–88 条）；M14 删除列车后只按 `other_trains` 一格处理。详见 `docs/N99_DESIGN.md`、`docs/TRIAL_ROUND9_USERS.md`。",
    "done": false
   },
   {
@@ -467,6 +467,11 @@
   {
    "n": 87,
    "text": "N101 英文对齐仍靠登记触发词，且英文 handoff 词表独立维护：英文元信息/转交覆盖本轮实测问句与近义说法，未收录说法仍回 `en_unsupported`；`meta_en._HANDOFF_EN` 与中文 `handoff.FAMILIES` 仅由测试保证族集合一致，触发词不等价无法机械断言；`meta_en.py` 已 765 行接近 800 行护栏，继续扩英文元信息前需先拆分。",
+   "done": false
+  },
+  {
+   "n": 88,
+   "text": "N102 会话边界仍是进程内惰性清理，HTTP 不做请求取消：TTL 默认 1800 秒、上限 200 个会话，只在请求或 `/api/health` 时 `_prune`，无后台定时线程；停进程即清、不持久化、不跨进程共享；客户端 AbortController/新会话只丢前端旧响应，服务端旧请求仍可能算完；`/api/health` 与 `/api/ask` 仍无鉴权；`too_large` 之外的极端畸形请求边界未穷举。",
    "done": false
   }
  ],

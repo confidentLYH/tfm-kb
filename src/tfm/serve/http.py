@@ -14,7 +14,9 @@
 
 边界：
     - 只绑 127.0.0.1（默认），不对外网开放；没有鉴权（本机单用户）。
-    - 会话在进程内存里（SessionStore），停进程即清；没有落盘、没有 TTL。
+    - 会话在进程内存里（SessionStore），停进程即清；N102 起默认闲置 30 分钟过期、
+      最多保留 200 个会话（超出按最久未使用淘汰），过期后同一 id 从第 1 轮重新开始并在
+      `session.reset` 里一次性说明原因。
     - 一次请求体上限 64 KB；超了回 413 + `too_large`，不读 body 直接关连接。
     - 响应外层形状与 JSONL 批处理一致（`{id, ok, response?, error?}`，带 session 时多
       `session` 壳），所以网页和批处理读的是同一种 JSON。
@@ -30,7 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .handler import handle
-from .session import SessionStore
+from .session import DEFAULT_MAX_SESSIONS, DEFAULT_TTL_SECONDS, SessionStore
 
 MAX_BODY = 64 * 1024
 DEFAULT_HOST = "127.0.0.1"
@@ -81,8 +83,10 @@ def _make_handler(store: SessionStore, lock: threading.Lock, index_path: Path | 
         def do_GET(self):
             path = self.path.split("?", 1)[0]
             if path == "/api/health":
+                with lock:
+                    policy = store.stats()
                 self._json(200, {"ok": True, "service": "tfm-local", "sessions": True,
-                                 "ask": "/api/ask"})
+                                 "ask": "/api/ask", "session_policy": policy})
                 return
             if path in ("/", "/index.html"):
                 if index_path is not None and index_path.is_file():
@@ -166,10 +170,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--host", default=DEFAULT_HOST)
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     ap.add_argument("--no-page", action="store_true", help="只提供 /api/*，不托管 web/index.html")
+    ap.add_argument("--session-ttl", type=int, default=DEFAULT_TTL_SECONDS,
+                    help=f"会话空闲过期秒数（默认 {DEFAULT_TTL_SECONDS}；0 表示不过期）")
+    ap.add_argument("--max-sessions", type=int, default=DEFAULT_MAX_SESSIONS,
+                    help=f"进程内最多保留会话数（默认 {DEFAULT_MAX_SESSIONS}，超出按最久未使用淘汰）")
     args = ap.parse_args(argv)
     try:
-        server = make_server(args.host, args.port, page=not args.no_page)
-    except OSError as exc:
+        sessions = SessionStore(max_sessions=args.max_sessions, ttl_seconds=args.session_ttl)
+        server = make_server(args.host, args.port, page=not args.no_page, sessions=sessions)
+    except (OSError, ValueError) as exc:
         print(f"[tfm-local] 起不来（{args.host}:{args.port}）：{exc}\n"
               f"            端口被占用时换一个：python -m tfm.serve.http --port 8766",
               flush=True)

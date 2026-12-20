@@ -28,6 +28,8 @@ N82/N83 把「追问承接」和「补一格」做进了 `tools/ask.py` 的交�
 
 from __future__ import annotations
 
+import time
+
 from ..explain import answer as _answer
 from ..llm.contract import SCHEMA_VERSION, ask_json
 from ..llm.dialog import ClarifySession, SupplyRejected
@@ -35,6 +37,11 @@ from ..nlu import followup as _followup
 from ..nlu import need as _need
 from ..modes.lang import is_english
 from ..modes.clarify_en import EnglishClarify
+
+#: N102：会话空闲多久后过期（秒）；0 或 None 表示不过期。
+DEFAULT_TTL_SECONDS = 30 * 60
+#: N102：进程内最多保留的会话数；超出按最久未使用淘汰。
+DEFAULT_MAX_SESSIONS = 200
 
 #: 与 `tools/ask.py` 同一组放弃词。
 _CANCEL = ("取消", "算了", "不补了", "不答了", "/cancel")
@@ -96,6 +103,7 @@ class _Session:
         self.last_response = None   # 上一轮的响应（「为什么」复述用）
         self.rejects = 0
         self.store = None           # 首行带了 facts 就记下来，后续行不带也沿用
+        self.reset_reason = None    # N102：expired / capacity，首个信封里一次性带出
 
     # -- 各步 ----------------------------------------------------------
     def _envelope(self, req, resp, followed=None, question=None) -> dict:
@@ -111,7 +119,7 @@ class _Session:
             missing = list((box.get("inputs") or {}).get("missing") or [])
             if missing:
                 waiting = str(missing[0])
-        return {
+        env = {
             "id": req.id, "ok": True, "response": resp,
             "session": {"id": self.sid, "turn": self.turn, "waiting": waiting,
                         "followed": followed, "question": question or resp.get("question"),
@@ -119,6 +127,10 @@ class _Session:
                         # 给界面决定要不要提示追问用的；不是判定，也不改 response 的 15 个字段。
                         "followable": self.last is not None},
         }
+        if self.reset_reason:
+            env["session"]["reset"] = self.reset_reason
+            self.reset_reason = None
+        return env
 
     def _supply(self, req, store) -> dict | None:
         """上一轮在等补一格：先当补充喂进去。返回 None 表示改走新问题。"""
@@ -233,21 +245,84 @@ class _Session:
 
 
 class SessionStore:
-    """`session` 字段 → 会话对象。给 `handler.handle(..., sessions=…)` 用。"""
+    """`session` 字段 → 会话对象。给 `handler.handle(..., sessions=…)` 用。
 
-    def __init__(self):
+    N102：进程内会话有两条边界——空闲超过 `ttl_seconds`（默认 30 分钟）过期；
+    总数超过 `max_sessions`（默认 200）按最久未使用淘汰。被过期/淘汰的会话下次
+    再用同一 id 时从第 1 轮重新开始，并在首个 `session` 壳里一次性带 `reset`
+    （`expired` / `capacity`），不会把旧状态接回来。
+    """
+
+    def __init__(self, max_sessions: int = DEFAULT_MAX_SESSIONS,
+                 ttl_seconds: int | None = DEFAULT_TTL_SECONDS, clock=None):
+        if max_sessions < 1:
+            raise ValueError("max_sessions must be >= 1")
+        if ttl_seconds is not None and ttl_seconds < 0:
+            raise ValueError("ttl_seconds must be >= 0 or None")
         self._sessions: dict[str, _Session] = {}
+        self._touched: dict[str, float] = {}
+        self.max_sessions = int(max_sessions)
+        self.ttl_seconds = ttl_seconds
+        self._clock = clock or time.monotonic
+        self._reset_reasons: dict[str, str] = {}
+        self.expired_count = 0
+        self.evicted_count = 0
+
+    def _remember_reset(self, sid: str, reason: str) -> None:
+        self._reset_reasons[sid] = reason
+        # 防止长时间运行后这张「遗憾表」无限增长
+        while len(self._reset_reasons) > max(1000, 4 * self.max_sessions):
+            self._reset_reasons.pop(next(iter(self._reset_reasons)))
+
+    def _prune(self) -> None:
+        if not self.ttl_seconds:
+            return
+        now = self._clock()
+        dead = [sid for sid, t in self._touched.items() if now - t >= self.ttl_seconds]
+        for sid in dead:
+            self._sessions.pop(sid, None)
+            self._touched.pop(sid, None)
+            self.expired_count += 1
+            self._remember_reset(sid, "expired")
 
     def get(self, sid: str) -> _Session:
-        if sid not in self._sessions:
-            self._sessions[sid] = _Session(sid)
-        return self._sessions[sid]
+        sid = str(sid)
+        self._prune()
+        now = self._clock()
+        if sid in self._sessions:
+            self._touched[sid] = now
+            return self._sessions[sid]
+        reset = self._reset_reasons.pop(sid, None)
+        if len(self._sessions) >= self.max_sessions:
+            oldest = min(self._touched, key=lambda k: self._touched[k])
+            self._sessions.pop(oldest, None)
+            self._touched.pop(oldest, None)
+            self.evicted_count += 1
+            self._remember_reset(oldest, "capacity")
+        sess = _Session(sid)
+        sess.reset_reason = reset
+        self._sessions[sid] = sess
+        self._touched[sid] = now
+        return sess
 
     def step(self, req, store) -> dict:
         return self.get(str(req.session)).step(req, store)
 
     def drop(self, sid: str) -> None:
-        self._sessions.pop(str(sid), None)
+        sid = str(sid)
+        self._sessions.pop(sid, None)
+        self._touched.pop(sid, None)
+        self._reset_reasons.pop(sid, None)
+
+    def stats(self) -> dict:
+        """给 `/api/health` 与测试看的边界快照（不含任何会话内容）。"""
+        self._prune()
+        return {"active": len(self._sessions), "max_sessions": self.max_sessions,
+                "ttl_seconds": self.ttl_seconds, "expired": self.expired_count,
+                "evicted": self.evicted_count}
+
+    def __len__(self) -> int:
+        return len(self._sessions)
 
 
-__all__ = ["SessionStore"]
+__all__ = ["SessionStore", "DEFAULT_TTL_SECONDS", "DEFAULT_MAX_SESSIONS"]

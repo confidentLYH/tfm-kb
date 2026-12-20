@@ -4878,3 +4878,20 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：全量 **3218 passed / 0 failed**（3190→3218）；`check_all.ps1` `TOTAL=3218 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
 
 **遗留（如实）**：英文仍是登记触发词+模板；英文 handoff 词表独立于中文，仅靠测试保证族集合一致；`meta_en.py` 765 行接近 800 行护栏，下轮再扩应先拆分；安全/合规/可靠性只是事实说明；GitHub 远端 DNS 不可达，未 push。
+
+
+## N102
+
+**目标**：补第 9 轮试用报告 §5 的两条交互/服务端边界——会话无 TTL/上限、网页忙碌点击禁用按钮不弹提示（D-117）。
+
+**改动**：
+- `src/tfm/serve/session.py`：`SessionStore(max_sessions=200, ttl_seconds=1800, clock=None)`；空闲 `>= ttl` 过期、超出上限按 LRU 淘汰；过期/淘汰后同 id 从第 1 轮重来并一次性带 `session.reset=expired|capacity`；新增 `stats()`/`__len__`/有界遗憾表，`drop()` 同步清理；`ttl=0/None` 关闭过期，非法参数报 `ValueError`。
+- `src/tfm/serve/http.py`：`/api/health` 增 `session_policy`（锁内快照）；CLI 增 `--session-ttl`、`--max-sessions`；模块说明更新。
+- `tools/web_template.html` + 重导 `web/index.html`：保留 `askSend` 禁用守卫，新增仅忙碌时显示的可点按钮 `#askSendWait`（绑定同一 `askSend`，点击显示「上一条还在发送中…」）；响应 meta 显示 `session.reset` 的「闲置超时已过期 / 会话数达到上限被淘汰」说明。
+- `tests/test_n102.py`：新增 18 项（TTL 到点/续期/关闭/多会话、LRU、reset 一次性、drop、stats 不含内容、HTTP health/过期/容量、网页静态断言）。
+
+**复核**：1 秒 TTL 临时服务（8767）+ 真实浏览器——忙碌时点等待按钮提示「上一条还在发送中，等它回来再发（你输入的内容已保留）。」且日志只增一问一答；等 1.4 秒后再问，meta 出现「上一会话闲置超时已过期，已自动新建会话（上一轮承接已清空）。」且轮次回到第 1。8765 默认服务 `/api/health` 返回 `session_policy.ttl_seconds=1800`/`max_sessions=200`。
+
+**测试结果**：全量 **3236 passed / 0 failed**（3218→3236）；`check_all.ps1` `TOTAL=3236 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
+
+**遗留（如实）**：仍是进程内惰性清理、停进程即清；HTTP 不做请求取消/队列；`/api/health` 与 `/api/ask` 无鉴权；`too_large` 之外畸形请求边界未穷举；GitHub 远端 DNS 不可达，未 push。

@@ -733,6 +733,7 @@ function viewAsk(){
       '<div style="display:flex;gap:8px;align-items:flex-end">'+
         '<input class="ask-in" id="askQ" placeholder="输入你的问题（中文 / English），回车或点「发送」" />'+
         '<button class="btn pri" id="askSend"'+(state.askBusy?' disabled':'')+'>'+(state.askBusy?'发送中…':'发送')+'</button>'+
+        '<button class="btn pri" id="askSendWait" title="上一条还在发送中，点击查看提示" style="display:'+(state.askBusy?'':'none')+'">发送中…（点我提示）</button>'+
         '<button class="btn" id="askNew">新会话</button>'+
       '</div>'+
       '<div id="askHint" class="ask-wait" style="display:none;margin-top:6px"></div>'+
@@ -772,6 +773,9 @@ function askBusyUi(busy){
   if(!b) return;
   b.disabled = !!busy;
   b.textContent = busy ? "发送中…" : "发送";
+  b.style.display = busy ? "none" : "";
+  var w = view.querySelector("#askSendWait");
+  if(w){ w.disabled = false; w.style.display = busy ? "" : "none"; }
 }
 function askNextFor(s, r){
   var w = String((s && s.waiting) || "");
@@ -828,6 +832,8 @@ function askSend(){
       var r = out.response || {}, s = out.session || {};
       var meta = "动作 "+(r.action||"—")+"　结论 "+(r.verdict||"—")+(r.mode?"　模式 "+r.mode:"")+
                  ((r.codes && r.codes.length)?"　码 "+r.codes.join(","):"")+(s.turn?"　第 "+s.turn+" 轮":"");
+      if(s.reset === "expired") meta += "\n· 上一会话闲置超时已过期，已自动新建会话（上一轮承接已清空）。";
+      else if(s.reset === "capacity") meta += "\n· 服务端会话数达到上限，本会话已被淘汰并重新开始（上一轮承接已清空）。";
       if(s.followed) meta += "　承接 "+s.followed;
       if((r.caveats||[]).length) meta += "\n" + r.caveats.map(function(c){return "· "+c;}).join("\n");
       var wait = s.waiting ? ("〔等你补〕"+s.waiting+" —— 直接回这一格（如 T1 占用 [0,8)，T2 占用 [3,11)），或说「取消」") : "";
@@ -885,6 +891,8 @@ function bind(){
     var aq = view.querySelector("#askQ");
     var asend = view.querySelector("#askSend");
     if(asend) asend.addEventListener("click", askSend);
+    var awaitBtn = view.querySelector("#askSendWait");
+    if(awaitBtn) awaitBtn.addEventListener("click", askSend);
     if(aq) aq.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); askSend(); } });
     if(aq) aq.addEventListener("input", function(){ if(this.value.trim()) askClearHint(); });
     var anw = view.querySelector("#askNew");
