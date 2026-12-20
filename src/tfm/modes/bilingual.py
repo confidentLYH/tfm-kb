@@ -291,9 +291,8 @@ def _tr_capacity_demand(t: str):
     # 否则 `capacity 2, ... is it over capacity?` 会被 `over` 误抢成缺 demand。
     if not (has_dem or re.search(r"\b(?:veh/h|vehicles?/h|pcu/h|vph)\b", t, re.I)):
         return None
-    if not re.search(r"\b(exceed\w*|shortfall|deficit|surplus|margin|difference|compare|over|more\s+than|"
-                     r"above|by\s+how\s+much|how\s+much|gap)\b", t, re.I):
-        return None
+    # N108：只要同时给出带流量单位的 capacity 与 demand 两个值，就直接转成确定性
+    # 计算题（不再要求句尾有 compare/exceed 等比较词；「is it enough?」也认）。
     mc = re.search(rf"(?:{_CAP})\s*(?:is\s+at|is\s+of|is|of|=|:|at|equals?)?\s*"
                    r"(?:at\s+most\s+|up\s+to\s+|no\s+more\s+than\s+|maximum\s+of\s+)?(\d+(?:\.\d+)?)\s*"
                    r"(veh/h|pcu/h|trains?/h)?", t, re.I)
@@ -303,6 +302,10 @@ def _tr_capacity_demand(t: str):
         c_unit = f" {mc.group(2)}" if mc.group(2) else ""
         d_unit = f" {md.group(2)}" if md.group(2) else ""
         return f"通行能力 {mc.group(1)}{c_unit}，需求 {md.group(1)}{d_unit}，超出多少", None
+    if not re.search(r"\b(exceed\w*|shortfall|deficit|surplus|margin|difference|compare|over|more\s+than|"
+                     r"above|by\s+how\s+much|how\s+much|gap|enough|sufficient|satisfied?|meets?)\b",
+                     t, re.I):
+        return None
     if not (mc or md):
         return None  # 一个数都没给：不把概念问题硬转成计算澄清
     missing = []

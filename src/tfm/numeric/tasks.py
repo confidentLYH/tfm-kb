@@ -215,10 +215,21 @@ def _p_headway_capacity(t: str) -> NumericResult | None:
 
 
 def _p_capacity(t: str) -> NumericResult | None:
-    if "通行能力" not in t or "需求" not in t:
+    # N108：中英混写的流量口径也认——「capacity 1800 veh/h, demand 1950 veh/h」
+    # 里 capacity 不是铁路「区段容量（几列车）」。只有出现流量单位（veh/h 等）并且
+    # capacity 与 demand 同时出现时才走本分支，裸 `capacity 2` 仍归区段容量判定。
+    flow_unit = re.search(r"(?:\b(?:veh/h|vehicles?/h|pcu/h|vph)\b|辆/h|辆每小时)", t, re.I)
+    cap_word = re.search(r"(?:通行能力|capacity)", t, re.I)
+    dem_word = re.search(r"(?:需求|demand)", t, re.I)
+    zh_flow = "通行能力" in t and "需求" in t
+    if not (zh_flow or (flow_unit and cap_word and dem_word)):
         return None
-    cap = re.search(r"通行能力\s*(\d+(?:\.\d+)?)", t)
-    dem = re.search(r"需求\s*(\d+(?:\.\d+)?)", t)
+    cap = re.search(
+        r"(?:通行能力|capacity)\s*(?:is\s+at|is\s+of|is|of|=|:|：|为|是)?\s*(\d+(?:\.\d+)?)",
+        t, re.I)
+    dem = re.search(
+        r"(?:需求|demand)\s*(?:is\s+at|is\s+of|is|of|=|:|：|为|是)?\s*(\d+(?:\.\d+)?)",
+        t, re.I)
     if not (cap and dem):
         return _r("capacity_demand", "NOT_APPLICABLE", diag=("unbound",),
                   proof={"reason": "能力或需求缺失"}, note="缺参数")

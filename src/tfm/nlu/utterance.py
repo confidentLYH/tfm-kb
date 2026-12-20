@@ -263,7 +263,14 @@ class Reading:
                     "是否满足最小间隔？")
         if self.kind == "speed":
             t = self.trains[0] if self.trains else "T1"
-            return f"{t} 速度记为 132 km/h，限速 120 km/h，是否超速？"
+            # N108：缺车次时例句沿用用户已经给出的速度/限速，不再固定举例 132/120。
+            sp = f"{self.speed:g}" if self.speed is not None else "132"
+            if self.speed is not None and self.speed_unit:
+                sp += " km/h"
+            lim = f"{self.limit:g}" if self.limit is not None else "120"
+            if self.limit is not None and self.limit_unit:
+                lim += " km/h"
+            return f"{t} 速度记为 {sp}，限速 {lim}，是否超速？"
         return "BC 区段容量为 2，T1 占用 [0,8)，T2 占用 [6,10)，是否超容量？"
 
 

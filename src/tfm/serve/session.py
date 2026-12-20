@@ -28,6 +28,7 @@ N82/N83 把「追问承接」和「补一格」做进了 `tools/ask.py` 的交�
 
 from __future__ import annotations
 
+import re
 import time
 
 from ..explain import answer as _answer
@@ -46,6 +47,21 @@ DEFAULT_MAX_SESSIONS = 200
 #: 与 `tools/ask.py` 同一组放弃词。
 _CANCEL = ("取消", "算了", "不补了", "不答了", "/cancel")
 _CANCEL_EN = ("cancel", "never mind", "skip", "stop", "/cancel")
+
+
+#: N108：等待补格时，辨认「这是一句新的判定/question 问法」而不是对上一格的短答。
+#: 只认带自己判定词、带数字、并以问号/吗收尾的整句；窗口/是的/没有 这类补答不命中。
+_NEW_Q_CUES = ("超容量", "超速", "满足最小间隔", "是否", "会不会", "够不够",
+               "能到", "可达", "重叠吗", "重叠", "等于多少", "要多久", "多久", "多少")
+
+
+def _explicit_new_question(text: str) -> bool:
+    t = (text or "").strip()
+    if not t or not re.search(r"(?:[?？]|吗)\s*$", t):
+        return False
+    if not re.search(r"\d", t):
+        return False
+    return any(cue in t for cue in _NEW_Q_CUES)
 
 
 def _notice(question: str, text: str, action: str = "clarify") -> dict:
@@ -198,16 +214,23 @@ class _Session:
         return self._envelope(req, out, followed=note, question=merged)
 
     def _complete_new_question(self, req, store) -> bool:
-        """N107：等待补格时，若整句本身就是一道可独立判定的完整新问题，就别把它
-        当成补格吞掉。例如在等 window_fix 时重写一整句容量题（带区段、容量、两段窗）。
-        只认 `explain` 且 verdict 为真值（ENTAILED/REFUTED/CONFLICT）的结果；
-        单独补一项（"T2 占用 [6,10)"）自身判不出来，不会命中这里。"""
+        """N107/N108：等待补格时，若整句本身就是新问题，就别把它当成补格吞掉。
+
+        - N107：能独立判出真值（ENTAILED/REFUTED/CONFLICT）的完整题直接切走；
+        - N108：整句虽仍缺信息、但明显带着自己的判定问法（如删车等待 `other_trains`
+          时重发「BC 区段容量 2，T1 [0,8)，超容量吗」），也切走按新问题走，
+          由新问题自己的澄清接手——不把它误读成对上一格的不完整回答。
+        单独补一格（"T2 占用 [6,10)"、"没有别的列车"、"取消"）自身既判不出真值、
+        也没有新的判定问法，不会命中这里。
+        """
         try:
             probe = ask_json(req.question, store=store, as_of=req.as_of, agent=req.agent)
         except Exception:  # noqa: BLE001 - 探针失败时按原来的补格路径走
             return False
-        return probe.get("action") == "explain" and probe.get("verdict") in (
-            "ENTAILED", "REFUTED", "CONFLICT")
+        if probe.get("action") == "explain" and probe.get("verdict") in (
+                "ENTAILED", "REFUTED", "CONFLICT"):
+            return True
+        return probe.get("action") == "clarify" and _explicit_new_question(req.question)
 
     def step(self, req, store) -> dict:
         if store is not None:

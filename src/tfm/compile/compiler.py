@@ -174,6 +174,10 @@ def _p_over_speed(t: str) -> Compiled | None:
                         "否定断言无法表达：「未超速 / 不允许超速」不得当成立上报")
     tid = train_id(t)
     speeds = re.findall(r"(\d+(?:\.\d+)?)\s*km/h", t)
+    if tid is None and len(speeds) >= 2:
+        return Compiled("NOT_APPLICABLE", (), (), "over_speed", ("unbound",),
+                        "缺少车次（主体）：限速和速度都给了，但没说是哪一列车；"
+                        "请补车次重问（如「限速 80 km/h，T1 速度 90 km/h，是否超速？」）")
     if tid is None or len(speeds) < 2:
         return Compiled("NOT_APPLICABLE", (), (), "over_speed", ("unbound",),
                         "速度或限速缺失")

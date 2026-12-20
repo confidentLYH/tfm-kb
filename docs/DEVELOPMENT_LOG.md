@@ -4980,3 +4980,24 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：`tests/test_n107.py` 19 passed；全量 **3346 passed / 0 failed**（3327→3346）；`check_all.ps1` `TOTAL=3346 FAIL=0 ERR=0`。
 
 **遗留（如实）**：仍是画像模拟非真人、固定 90 人问题集；M15/M21 与无车次超速问法保留边界；修复后 M03/M04/M05 以缺车次超速句触发首轮澄清，但并发/新会话保护本身已验证；GitHub 远端 DNS 不可达，未 push。
+
+
+## N108
+
+**目标**：收口第 11 轮试用报告点名的三条遗留边界（D-123）：无车次超速问法文案含糊且不能只补车次、等待补格态收到不完整新问题被「没收」、流量题公式与中英混写数据掉进区段容量澄清。**不改判定规则、不猜值**。
+
+**改动**：
+- `src/tfm/nlu/retry.py`：`not reading.usable` 时，`reading.kind == "speed"` 且原路 `clarify` 走 `_ask()` 按类追问（原来只对 `refuse` 走）。
+- `src/tfm/nlu/utterance.py`：`Reading.advice()` 的超速例句沿用已给的速度/限速与单位，不再固定 132/120。
+- `src/tfm/llm/dialog.py`：`SUPPLIABLE` 增 `train`；`_sentence()` 增 `train` 分支（只接收车次 `T1` 形态，非法回 `bad_train`）；顺手压缩三处注释保持 800 行护栏恰好不超。
+- `src/tfm/compile/compiler.py`：`_p_over_speed` 区分「有速度+限速但没车次」与「速度或限速缺失」。
+- `src/tfm/serve/session.py`：新增 `_explicit_new_question(text)`（问号/吗 + 数字 + 判定窄词）；`_complete_new_question` 在「独立判出真值」之外，接受「探针 clarify 且是明显新问题」，命中即清空旧澄清态让新问题自己的澄清接手。
+- `src/tfm/numeric/tasks.py:_p_capacity`：中文「通行能力/需求」同时出现，或带流量单位（`veh/h`/`vehicles/h`/`pcu/h`/`vph`/`辆/h`）的 `capacity`+`demand` 同时出现时解析数值；支持 `is/of/=/:/为/是` 等连接写法。
+- `src/tfm/modes/bilingual.py:_tr_capacity_demand`：先解析两值，两值都在直接翻译成计算题（不再强制比较词）；只给一值时比较/`enough/sufficient/satisfied/meet` 线索才澄清；无数字仍交回公式说明或其他出口。
+- 新增 `tests/test_n108.py` 32 项；同步 `docs/N108_DESIGN.md`、`HANDOFF.md`（N108 行 + 限制 #94 + 基线）、`README.md`、`docs/MODULE_ROADMAP.md`。
+
+**复核**：`限速 80 跑 90 超速吗` → `clarify/unbound`，`clarify[0].slot="train"`，答 `T1` → `explain/REFUTED`（超限速差 10），再问「为什么」复述上一问；`限速 80 km/h，跑 90 km/h，超速吗` 例句保留 km/h；补 `80 km/h` 判 `〔没收〕` 保持等 `train`。M15 流程（带「占用」）：`ENTAILED` → 去掉 T2 等 `other_trains` → 重发单窗容量题不再 `〔没收〕`（新问题自己的澄清，仍等 `other_trains`）→ 「没有别的列车」`ENTAILED/partial_occupancy`；`T2 占用 [6,10) 行吗`、`没有别的列车`、`取消`、`为什么` 等不被误判成新问题。M21：`通行能力怎么算？capacity 1800 veh/h，demand 1950 veh/h` → `explain/REFUTED/compute` 数值 150、独立复算 2/2；`capacity 1800 veh/h, demand 1950 veh/h, is it enough?`、`... sufficient?`、`how do you compute capacity vs demand? capacity...` 均英文 compute `exceeds capacity 1800 by 150`；只给 capacity 仍 `clarify/bilingual`；`how do you calculate capacity vs demand` 仍 `meta/formula`；铁路区段容量题仍 `ENTAILED`。8765 重启后 HTTP `/api/ask` 复核以上三类全通过。
+
+**测试结果**：`tests/test_n108.py` 32 passed；全量 **3378 passed / 0 failed**（3346→3378）；`check_all.ps1` 全绿；`dialog.py` 恰 800 行通过架构护栏。
+
+**遗留（如实）**：`限速 80 超速吗`（既没车次也没自身速度）仍先追问车次，补 T1 后若缺速度继续澄清；新问题判别器是窄句式不是语义理解，太口语且不带问号的新问题可能先被没收（连拒两次自动当新问题）；M26 非澄清态「取消」仍 `signature`；英文 capacity vs demand 只覆盖登记单位/写法；`dialog.py` 已到 800 行上限，后续扩槽位需先拆分；GitHub 远端 DNS 不可达未 push。

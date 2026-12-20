@@ -47,13 +47,11 @@ from ..tsrl import parse
 
 #: 能靠"补一句话"解决的槽位
 SUPPLIABLE = ("capacity", "min_gap", "speed_limit", "topology", "section",
-              "window_fix", "other_trains",
-              # N60（D-75）：口径二选一。它不是数值、不是事实，而是**改口径**：
-              # 补全层先摘掉题面里原有的口径说法，再把他选的那一个写回去。
+              "window_fix", "other_trains", "train",
+              # N60（D-75）：口径二选一——摘掉题面旧口径说法，再写回用户选的那一个。
               "direction_scope")
 
-#: N46（D-59）：「还有别的车吗」只要一个是否。这两条词表故意窄——
-#: 「可能」「不确定」不在里面，宁可拒收也不替用户表态。
+#: N46（D-59）：「还有别的车吗」只要一个是否；词表故意窄，宁可拒收也不替用户表态。
 _YES_RE = re.compile(r"有(?:的|别的|其他|车)?|是的|还有|存在")
 #: 「不」不进这张表：「不确定」「不敢说」必须落到拒收，不能读成「没有」。
 _NO_RE = re.compile(r"没(?:有|别的|其他)?|无|否|仅(?:一|有)?|只(?:有|是)|就(?:这|是)?一")
@@ -366,6 +364,11 @@ def _sentence(slot_name: str, target: str | None, raw: str) -> str:
         if slot_name == "min_gap":
             return f"{who}最小间隔 {value}。"
         return f"{who} 限速 {value} km/h。"
+    if slot_name == "train":
+        m = re.search(r"\b([A-Za-z]\d+)\b", raw or "")
+        if not m:
+            raise SupplyRejected("bad_train", slot_name, raw, "这一格只收车次（如 T1）")
+        return m.group(1)
     if slot_name == "window_fix":
         # N44（D-56）：空窗来自**题面**，用户重说一句就能改，不必去动事实库。
         text = raw.strip()

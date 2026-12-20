@@ -140,7 +140,11 @@ def retry(text: str, res, again, *, enabled: bool = True):
         return res
 
     if not reading.usable:
-        return _ask(text, reading, res) if res.action == "refuse" else res
+        # N108：超速题缺「是哪一列车」时，旧路径会回编译器那句含糊的「速度或限速缺失」；
+        # 改走按类追问，点名缺车次并给带用户自己数值的例句（仍不替用户补主体）。
+        if res.action == "refuse" or (res.action == "clarify" and reading.kind == "speed"):
+            return _ask(text, reading, res)
+        return res
 
     canonical = reading.canonical()
     res2 = again(canonical)
