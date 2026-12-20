@@ -118,8 +118,9 @@
 | N101 | 英文入口与 N100 中文元信息/转交出口对齐（D-116）：`meta_en.py` 新增安全/隐私、使用指南、标准原文、确定性公式、可靠性、来历、寒暄等英文出口并扩展 API/许可/统计（谓词现场数）+ ASCII 大小写线索；`_HANDOFF_EN` 新增 `cost`、`other_domain` 两族并补 5 族触发词（8→10，与中文 `FAMILIES` 集合一致）；新增 `tests/test_n101.py` 28 项；全量 3190→3236 passed，`check_all.ps1` 全绿；设计 `docs/N101_DESIGN.md` | M1/M6 | 已完成 |
 | N102 | 服务端会话 TTL/容量边界 + 网页忙碌点击可见提示（D-117）：`SessionStore` 默认闲置 30 分钟过期、最多 200 个会话（LRU），过期/淘汰后同 id 从第 1 轮重来并一次性带 `session.reset=expired/capacity`，新增 `stats()` 与 `/api/health` 的 `session_policy`，`http` CLI 增 `--session-ttl`/`--max-sessions`；网页增忙碌可点按钮 `#askSendWait`（点击显示「上一条还在发送中」）与 `session.reset` 的过期/淘汰说明；新增 `tests/test_n102.py` 18 项；全量 3218→3236 passed，`check_all.ps1` 全绿；设计 `docs/N102_DESIGN.md` | M1/M6 | 已完成 |
 | N103 | 第 9 轮 S17 跨题型追问承接 + L12 国标数值问法如实回答（D-118）：`followup.py` 识别「最小间隔改成 4 分钟呢」/「容量改成 1 呢」这类短改写，沿用上一问区段与占用窗拼出目标题型规范句走同一判定管线（容量↔最小间隔），缺上下文只提示不吞下一句；`session.py` 对无可承接上一问的跨题型短句不进 `section` 等待态；`meta.py` 新增带数字问句的窄口 `_looks_standard_claim`/`standard_claim` 出口，现场查本地 T/ITS 0293 铁路 53 条说清没有最小间隔数值规定、不编条款号，容量问法只指出 6.2 是列车容量；同步调整 `tests/test_n82.py`/`test_n99.py` 两处旧契约；新增 `tests/test_n103.py` 14 项；全量 3236→3250 passed，`check_all.ps1` 全绿；设计 `docs/N103_DESIGN.md` | M1/M6/M15 | 已完成 |
+| N104 | 第 10 轮 90 人 + 20 项误操作真实网页试用与三处第一体验收口（D-119）：90 位模拟画像（10 教师/20 相关学生/20 无关/10 企业/30 其他）×3 问在 8765 真实页面逐轮点击，`signature 0/270`（第 9 轮 35/270），误操作 M01–M20 全通过；试用后修 `这个系统是什么` 走能力自述（`capability.py` 补整车式触发）、`occupancy window 是什么` 走英文侧车对照中文术语（`define.py`）、`引用格式是什么`/`citation format` 走元信息引用出口（`meta.py` + `meta_en.py`）；新增 `tests/test_n104.py` 9 项；全量 3250→3259 passed，`check_all.ps1` 全绿；报告 `docs/TRIAL_ROUND10_USERS.md`，设计 `docs/N104_DESIGN.md` | M1/M6 | 已完成 |
 
-**真实测试数：3250 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=3250 FAIL=0 ERR=0`，exit 0；TIME 在本机 35–38 s 浮动，不写死）。** 任何改动后请重跑并核对这个数字。
+**真实测试数：3259 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=3259 FAIL=0 ERR=0`，exit 0；TIME 在本机 35–38 s 浮动，不写死）。** 任何改动后请重跑并核对这个数字。
 
 关键实测数字（全部来自本仓库脚本，勿凭记忆引用）：
 
@@ -406,6 +407,7 @@ docs/_sources/   标准与参考资料原文（N11 依赖，勿删）
 87. **N101 英文对齐仍靠登记触发词，且英文 handoff 词表独立维护**：英文元信息/转交覆盖本轮实测问句与近义说法，未收录说法仍回 `en_unsupported`；`meta_en._HANDOFF_EN` 与中文 `handoff.FAMILIES` 仅由测试保证族集合一致，触发词不等价无法机械断言；`meta_en.py` 已 765 行接近 800 行护栏，继续扩英文元信息前需先拆分。
 88. **N102 会话边界仍是进程内惰性清理，HTTP 不做请求取消**：TTL 默认 1800 秒、上限 200 个会话，只在请求或 `/api/health` 时 `_prune`，无后台定时线程；停进程即清、不持久化、不跨进程共享；客户端 AbortController/新会话只丢前端旧响应，服务端旧请求仍可能算完；`/api/health` 与 `/api/ask` 仍无鉴权；`too_large` 之外的极端畸形请求边界未穷举。
 89. **N103 跨题型承接只覆盖容量↔最小间隔短改写，国标出口只查本地铁路 53 条**：跨题型承接要求上一轮 `turn.canonical` 有区段与占用窗且只换「容量/最小间隔」阈值；其他换题型（如容量题后问限速）或上一问为英文轮/计算题/空会话时只提示缺上下文、不猜，需用户完整写出；`standard_claim` 需同时含标准词、追问依据词与数值主题，且只查 `docs/_sources/T_ITS 0293*.txt` 的铁路部分 53 条，其他标准/公路或城市道路部分/标准外解释不覆盖，也不宣称「没有规定」；完全不带标准词的问句仍不走该出口。详见 `docs/N103_DESIGN.md`。
+90. **N104 第 10 轮仍是画像模拟且三处收口未重跑全量 270 轮**：90 人复用第 9 轮同一套画像问题，经真实网页控件逐轮点击，但不是真人实验、无统计置信区间；三处修复（`这个系统是什么`、`occupancy window 是什么`、`引用格式是什么`）只做了受影响三问的真实网页复核；仍遗留 `红绿灯是什么` 等库外生活词 `no_term`、`超速怎么判` 走缺值追问而非先讲规则、T05/S18 单位不明仍 `unit_ambiguous` 追问（有意不猜）；M04/M05 并发用同步点击触发，未用网络限速，服务端仍不做请求取消/队列。详见 `docs/TRIAL_ROUND10_USERS.md`、`docs/N104_DESIGN.md`。
 
 ## 8 一条命令验全（接手第一件事）
 
@@ -414,7 +416,7 @@ pwsh -File .\check_all.ps1        # 全量测试 + 9 个 bench runner + 54 个�
 ```
 
 脚本会打印真实计数（从 `outputs/p2_junit.xml` 读，不靠 stdout 汇总行）。
-当前基线：**3250 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
+当前基线：**3259 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
 
 脚本本身在 N24 修过一次「假绿」：以前直接 `python -m pytest`，若 PATH 上的 python 没有 pytest，pytest 根本没跑，脚本却读上一轮遗留的 junit 报"全部通过"。现在会①自选能 `import pytest` 的解释器（`$env:DOUBAO_PYTHON` → `python` → `py -3` → 常见 conda → 本机沙箱 python），②跑前删旧报告，③用退出码 + 报告时间双重确认。自己另写检查脚本时别再犯同样的错。
 

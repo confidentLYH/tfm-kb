@@ -180,6 +180,21 @@ def _security_en() -> str:
     )
 
 
+def _citation_en() -> str:
+    n = len(meta._standards())
+    return (
+        "This system gives a minimal checkable citation style only; it does not provide journal or "
+        "GB/T 7714 formatting:\n"
+        "    1. Standard clause (Grade A): T/ITS 0293.1—2025, *Autonomous Traffic System — Traffic "
+        "Semantic Representation Language — Part 1: General Definitions*, clause 6.1; attach the source "
+        "line when checking the original (e.g. docs/_sources/T_ITS 0293.1-2025 ...txt).\n"
+        "    2. Project operational definition (Grade P): label it \"project operational definition "
+        "(this system, not a standard clause)\"; do not cite it as a standard clause.\n"
+        f"    3. This local bank currently extracts {n} railway-part clauses from T/ITS 0293.1; check the "
+        "original before citing, and do not fill citations for parts not included."
+    )
+
+
 def _usage_en() -> str:
     return (
         "Three ways to use it; pick one:\n"
@@ -456,6 +471,8 @@ _META_CUES = (
     "history of this system", "project background", "why was this system built",
     "standard text", "original text", "source document", "source file",
     "which standard", "what standard is this based on", "what standard is it based on",
+    # N104：引用格式（与中文 N104 citation 出口对齐）
+    "citation format", "how to cite", "how do i cite", "how to reference", "reference format",
 )
 
 
@@ -519,6 +536,9 @@ def answer_meta_en(text: str, Answer):
                                 "create a chart", "visualization", "can you output an image",
                                 "export an image", "generate an image", "image export")):
         body, kind = _visual_en(), "visual"
+    elif any(k in low for k in ("citation format", "how to cite", "how do i cite",
+                                "how to reference", "reference format")):
+        body, kind = _citation_en(), "citation"
     elif any(k in low for k in ("how do i use", "how to use", "how can i use", "usage guide",
                                 "user guide", "usage instructions", "how do i start")):
         body, kind = _usage_en(), "usage"

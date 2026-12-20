@@ -86,6 +86,22 @@ def answer(text: str):
                                   "quote": t.quote}},
                       (), "definition", t.grade)
 
+    # N104：中英混写的「occupancy window 是什么」按英文侧车对照到中文术语再走同一释义；
+    # 只认侧车/别名表里登记过的英文键，查不到仍如实说未收录（不猜）。
+    if target and all(ord(ch) < 128 for ch in target):
+        from . import terms_en  # 延迟导入，避免与 explain.answer 的循环
+        got = terms_en.lookup(target)
+        if got is not None:
+            t_en, _g = got
+            intro = f"「{target}」在英文侧车对应术语「{t_en.term}」：\n"
+            return Answer("explain", _render(t_en, intro=intro), None, None, (), (), "define", 0,
+                          ("mode:definition", f"term:{t_en.term}", f"source:{t_en.kind}",
+                           "via:term_en"),
+                          {"mode": "definition", "term": t_en.term, "alias": target,
+                           "source": {"kind": t_en.kind, "ref": t_en.ref, "line": t_en.line,
+                                      "quote": t_en.quote}},
+                          (), "definition", t_en.grade)
+
     everything = terms.load()
     n_clause = sum(1 for x in everything if x.authoritative)
     n_proj = len(everything) - n_clause

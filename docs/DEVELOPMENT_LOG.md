@@ -4912,3 +4912,20 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：全量 **3250 passed / 0 failed**（3236→3250）；`check_all.ps1` `TOTAL=3250 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
 
 **遗留（如实）**：跨题型承接只支持容量↔最小间隔，其他换题型只提示缺上下文、需完整题面；`standard_claim` 只查本地铁路 53 条，不覆盖其他标准/部分，也不宣称「没有规定」；完全不带标准词的问句不走该出口；GitHub 远端 DNS 不可达，未 push。
+
+
+## N104
+
+**目标**：按用户要求用 90 位多角色模拟画像（10 教师/20 相关学生/20 无关/10 企业/30 其他）真实网页试用 + 20 项误操作检查纠正机制，并收口试用暴露的三处第一体验缺口（D-119）。
+
+**改动/执行**：
+- 第 10 轮采集：`outputs/trial10_collector.py`（8766）、`outputs/trial_round10_plan.json`（复用第 9 轮 90 人问题集做前后对照）；在内置浏览器 `http://127.0.0.1:8765/`「问一句」页签真实点「新会话/输入/发送」逐轮跑完 270 轮，全部 `kind=answer`；`outputs/analyze_trial10.py` 生成 `outputs/trial10_matrix.md`。
+- 误操作 M01–M20 真实网页控件执行：原 M01–M15 复测 + 新增 M16 跨题型三步、M17 英文可达性后中文跨题型不吞句、M18 国标数值问法、M19 空会话跨题型短句、M20 发送中点击等待按钮提示；20 项全部通过。
+- 试用后当场修三处：`capability.py` 增补「这个系统是什么」等整车式触发走能力自述；`define.py` 对纯 ASCII 目标落空后查 `terms_en.lookup`，命中则对照中文术语走同一释义（未登记仍 `no_term`）；`meta.py` 新增 `_answer_citation` 与 `citation` 分支（`meta_en.py` 同步 `_citation_en`），给可核对最小引用写法、不编期刊/GB/T 7714 样式、不抢诚信拦截。
+- 新增 `tests/test_n104.py` 9 项；`docs/TRIAL_ROUND10_USERS.md`、`docs/N104_DESIGN.md`。
+
+**复核**：90 人 ×3 问 = 270 轮，`action`：`explain 210 / clarify 19 / refuse 41`；`verdict`：`ENTAILED 49 / REFUTED 24 / CONFLICT 5 / NOT_APPLICABLE 48 / — 144`；`signature 0/270`（第 9 轮 35/270）。误操作 20/20 可识别/拒收/恢复。8765 重启后网页复核三处修复：`这个系统是什么` → `capability`；`occupancy window 是什么` → `definition`（英文侧车对应占用窗）；`引用格式是什么`/`citation format` → `meta`。
+
+**测试结果**：全量 **3259 passed / 0 failed**（3250→3259）；`check_all.ps1` `TOTAL=3259 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
+
+**遗留（如实）**：仍是画像模拟非真人、复用第 9 轮问题集、三处修复未重跑整套 270 轮；`红绿灯是什么` 等库外生活词仍 `no_term`；`超速怎么判` 走缺值追问而非先讲规则；T05/S18 单位不明仍 `unit_ambiguous` 追问（有意不猜）；M04/M05 并发用同步点击触发；GitHub 远端 DNS 不可达，未 push。
