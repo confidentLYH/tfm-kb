@@ -37,7 +37,7 @@ class TestDefinitionMissFallsToMeta:
         assert (r.detail.get("meta") or {}).get("kind") == "alignment"
 
     def test_普通未收录术语仍如实说没有(self):
-        r = answer("进路是什么")
+        r = answer("红绿灯是什么")
         assert r.action == "refuse" and r.mode == "definition"
         assert "没有收录" in r.text
 

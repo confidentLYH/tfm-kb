@@ -95,7 +95,7 @@ class Test补一格能接住:
         out = _run([
             {"session": "s1", "question": Q_GAP},
             {"session": "s1", "question": "讲个笑话"},
-            {"session": "s1", "question": "进路是什么"},
+            {"session": "s1", "question": "红绿灯是什么"},
         ])
         assert "本库没有收录" in out[2]["response"]["answer"]
 

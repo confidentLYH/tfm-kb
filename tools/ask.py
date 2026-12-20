@@ -105,6 +105,25 @@ def _supply(sess, line: str, store, as_json: bool):
     from tfm.nlu import followup as _followup
     from tfm.nlu import need as _need
 
+    # N91：与网页/HTTP 会话壳对齐——补格等待态收到「为什么」不当槽位没收：
+    # 复述待补说明、保持等待态、不消耗拒绝次数。
+    if _followup._is_why(line):
+        if hasattr(sess, "turns"):
+            out = sess.ask()
+            print("\n你在问为什么还没给出结论——系统还在等上一格，原话如下：\n"
+                  + str(out.get("answer") or ""))
+        elif hasattr(sess, "missing") and sess.missing:
+            target = sess.missing[0]
+            hint = {
+                "速度": "给一个带单位的数就行，例如「80 km/h」或「80 公里每小时」",
+                "距离": "给一个带单位的数就行，例如「120 km」",
+                "用时": "给一个带单位的数就行，例如「2 小时」或「90 分钟」",
+            }.get(target, "给一个带单位的数")
+            print(f"\n你在问为什么还没给出结论——系统还在等「{target}」：{hint}。")
+        else:
+            print("\n你在问为什么还没给出结论——系统还在等上一格。")
+        return None, sess, True
+
     try:
         out = sess.supply(line)
     except SupplyRejected as exc:

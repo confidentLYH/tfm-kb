@@ -30,7 +30,8 @@ FAMILIES: dict[str, dict] = {
         "cn": "预测",
         "cues": ("会不会晚点", "会不会堵", "堵不堵", "预测", "预计", "明天", "下周", "未来",
                  "早高峰会堵", "晚高峰会堵", "会堵吗", "客流会", "延误多少", "晚点多久", "多久恢复", "会不会延误",
-                 "什么时候晚点", "啥时候晚点", "何时晚点", "什么时候会堵"),
+                 "什么时候晚点", "啥时候晚点", "何时晚点", "什么时候会堵", "晚点预测",
+                 "预测晚点", "预测拥堵", "预测流量", "预测一下"),
         "need": "历史运行数据（到发时刻、延误记录）+ 天气/事件等外部变量 + 一个标定过的预测模型",
         "from_where": "调度系统的历史日志、AFC/卡口流水、气象与事件台账",
         "why_not": "预测要的是「未来会怎样」，而本系统只核「已给的数是否自相矛盾」——"
@@ -109,6 +110,38 @@ FAMILIES: dict[str, dict] = {
             "把占用告诉我，我来判：BC 段容量 2，T1 [8,9)，T2 [9,10)，超容量吗",
         ],
     },
+    "transfer_time": {
+        # N91：第 7 轮 S36 / O26「能算换乘时间吗」——不是判定、不是缺一格，
+        # 是出行时间建模；给一张能力边界/数据来源交接单，不硬凑平均步速。
+        "cn": "换乘时间计算",
+        "cues": ("换乘时间", "换乘要多久", "换乘多久", "换乘需要多久", "算换乘",
+                 "换乘等候", "换乘走行", "换乘步行"),
+        "need": "换乘步行距离/时间（站场平面与步行设施）、候车时间、接续班次时刻与发车间隔、换乘站布局",
+        "from_where": "枢纽/站场平面图与步行仿真、公交与轨道时刻表、AFC 刷卡流水",
+        "why_not": "本系统只判四类：容量 / 最小间隔 / 超速 / 拓扑连通；换乘时间属出行时间建模，"
+                   "缺步行与候车数据硬套平均步速只会凑出一个看似精确的数。",
+        "instead": [
+            "问定义：换乘是什么",
+            "把占用窗给我判间隔：最小间隔 3 分钟，BC 段是否满足间隔",
+        ],
+    },
+    "reachability": {
+        # N91：第 7 轮 S35「A 能到 C 吗」——口语里的「能不能到」问的是经由中间站的可达性，
+        # 而本系统只核「某条申报区段是不是已知运行区段集合里的直达边」，不能混为一谈。
+        "cn": "路径可达性（能不能到）",
+        "cues": (),
+        "pattern": re.compile(
+            r"(?<![A-Za-z])([A-Z]\d?)\s*(?:能不能到|能否到|能到|到得了|到不到|能直达|通不通)\s*"
+            r"([A-Z]\d?)(?![A-Za-z])"),
+        "need": "完整的线路拓扑（全部已知区段/边）+ 你要的是「直达区段存在」还是「经由中间站可达」+ 经由规则",
+        "from_where": "线路台账、站场拓扑/道岔图、运行图基础数据",
+        "why_not": "本系统只核「某条申报区段是不是已知运行区段集合里的边」：A—B、B—C 两段顺接"
+                   "不等于有一条 A—C 边，也不能直接推「A 能不能到 C」——把可达性当边存在性会给出错结论。",
+        "instead": [
+            "结构化拓扑存在性：运行区段：A—B、B—C；申报在 A—C 区段",
+            "问定义：换乘是什么",
+        ],
+    },
 }
 
 _NUM = re.compile(r"\d|\[")
@@ -119,6 +152,15 @@ def family_of(text: str) -> str | None:
     t = text or ""
     best: tuple[int, str] | None = None
     for kind, spec in FAMILIES.items():
+        pat = spec.get("pattern")
+        if pat is not None:
+            # 结构化题面带「运行区段」时交给原管线判，不拦；口语「A 能到 C 吗」才转交
+            if "运行区段" in t:
+                continue
+            m = pat.search(t)
+            if m and (best is None or m.start() < best[0]):
+                best = (m.start(), kind)
+                continue
         for cue in spec["cues"]:
             i = t.find(cue)
             if i >= 0 and (best is None or i < best[0]):
@@ -135,9 +177,14 @@ def cue_of(text: str, kind: str) -> str:
     """
     t = text or ""
     hits = [c for c in FAMILIES[kind]["cues"] if c in t]
-    if not hits:
-        return FAMILIES[kind]["cn"]
-    return max(hits, key=lambda c: (len(c), -t.find(c)))
+    if hits:
+        return max(hits, key=lambda c: (len(c), -t.find(c)))
+    pat = FAMILIES[kind].get("pattern")
+    if pat is not None:
+        m = pat.search(t)
+        if m:
+            return m.group(0).strip()
+    return FAMILIES[kind]["cn"]
 
 
 def looks_handoff(text: str) -> bool:

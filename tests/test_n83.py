@@ -62,7 +62,7 @@ class Test缺一格能补上:
         assert "是否满足最小间隔" in out
 
     def test_补过之后不再挂在待补状态(self):
-        out = run_cli([Q_GAP, A_WIN, "进路是什么", "/quit"])
+        out = run_cli([Q_GAP, A_WIN, "红绿灯是什么", "/quit"])
         assert "本库没有收录" in out
         assert "没收" not in out
 
@@ -84,7 +84,7 @@ class Test退出与退路:
 
     def test_连着两句都不像补充就退回新问题(self):
         # 别把人卡在补全里：第二句开始当新问题处理
-        out = run_cli([Q_GAP, "讲个笑话", "进路是什么", "/quit"])
+        out = run_cli([Q_GAP, "讲个笑话", "红绿灯是什么", "/quit"])
         assert "本库没有收录" in out
 
 
