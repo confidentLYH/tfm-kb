@@ -128,7 +128,7 @@ class TestHandoffCues:
 
     @pytest.mark.parametrize("q,family", [
         ("能不能做方案比选", "optimization"),
-        ("以后能替代调度员吗", "chitchat"),
+        ("以后能替代调度员吗", "boundary"),   # N83 起单列「能力边界」一族
         ("啥时候晚点", "prediction"),
     ])
     def test_补词后都进转交(self, q, family):

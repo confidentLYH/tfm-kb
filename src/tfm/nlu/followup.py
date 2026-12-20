@@ -120,6 +120,33 @@ def remember(ans, question: str) -> Turn | None:
     )
 
 
+def recall(question: str, ans) -> Turn | None:
+    """补格补完的那一轮也收成可承接的 `Turn`。
+
+    和 `remember` 的差别：补格之后题面已经是通顺的整句，`detail.nlu` 不会再挂，
+    这份状态就断了——「为什么」会回「这句要接着上一句才成立」。这里直接用 NLU 读它，
+    把规范句取回来（`reading.canonical()` 与 `remember` 那条路同一个来源）。
+    """
+    t = remember(ans, question)
+    if t is not None:
+        return t
+    from .utterance import read
+
+    r = read(question)
+    if not getattr(r, "usable", False):
+        return None
+    detail = getattr(ans, "detail", None) or {}
+    return Turn(
+        question=question,
+        canonical=r.canonical(),
+        kind=str(getattr(r, "kind", "") or ""),
+        section=getattr(r, "section", None),
+        answer=getattr(ans, "text", "") or "",
+        verdict=getattr(ans, "verdict", None),
+        note=str(detail.get("note") or ""),
+    )
+
+
 def _is_why(text: str) -> bool:
     t = text.strip().rstrip("？?。 ")
     if t in _WHY:

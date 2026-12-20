@@ -46,14 +46,10 @@ def build_store(facts: list[str]) -> FactStore:
     return store
 
 
-def show(q: str, store, as_json: bool, plan=None, prev=None):
-    # 用 `ask_json` 而不是 `answer`：只有它有 `caveats`（「容量取自题面」这类边界话）
-    # 和 `clarify`（追问的槽位）。只打印 `answer.text` 会把这些丢掉。
-    out = ask_json(q, store=store)
+def _print_out(q: str, out: dict, as_json: bool) -> None:
     if as_json:
         print(json.dumps(out, ensure_ascii=False))
-        return out
-
+        return
     print(f"\n问：{q}")
     print(f"答：{out.get('answer')}")
     codes = ", ".join(out.get("codes") or []) or "无"
@@ -63,46 +59,107 @@ def show(q: str, store, as_json: bool, plan=None, prev=None):
     for c in out.get("caveats") or []:
         print(f"〔注意〕{c}")
 
-    # N82：把这一轮收成「可承接的上一轮」。非判定题（释义 / 元信息 / 转交 / 计算）
-    # 没有规范句，`remember` 返回 None —— 下一句追问就不会硬接。
+
+def show(q: str, store, as_json: bool, plan=None, prev=None):
+    """答一句，并给出两样东西：可承接的上一轮（`Turn` 或 None）、待补全的会话（或 None）。"""
     from tfm.explain import answer as _answer
+    from tfm.llm.dialog import ClarifySession
     from tfm.nlu import followup as _followup
 
+    # 用 `ask_json` 而不是 `answer`：只有它有 `caveats`（「容量取自题面」这类边界话）
+    # 和 `clarify`（追问的槽位）。只打印 `answer.text` 会把这些丢掉。
+    out = ask_json(q, store=store)
+    _print_out(q, out, as_json)
+
+    # N83：这一轮是「缺一格」的追问 → 下一句大概率就是来补这一格的，
+    # 挂一个会话，让下一句走 `supply()`，而不是被当成一句全新的问话重读。
+    sess = None
+    if out.get("action") == "clarify":
+        sess = ClarifySession(q, store=store)
+        sess.ask()  # 让会话里留下这一轮的槽位（supply 要靠它定位补哪一格）
+
+    # N82：把这一轮收成「可承接的上一轮」。非判定题（释义 / 元信息 / 转交 / 计算）
+    # 没有规范句，`remember` 返回 None —— 下一句追问就不会硬接。
     ans = _answer(q, store=store)
     turn = _followup.remember(ans, q)
     if turn is None and plan is not None and prev is not None:
         turn = _followup.adopt(prev, plan, ans, q)
-    return turn
+    return turn, sess
 
 
-def _handle(line: str, store, last, as_json: bool):
-    """交互模式的一句：先看是不是承接上一轮，再决定「复述 / 补全后重判 / 当新问题」。"""
+def _supply(sess, line: str, store, as_json: bool):
+    """上一轮在等补一格：这一句先当补充喂给会话。
+
+    返回 `(turn, sess, handled)`：`handled=False` 表示这句话没被受理、也没法当补充，
+    调用方应把它当新问题处理（不把用户卡在补全里）。
+    """
+    from tfm.explain import answer as _answer
+    from tfm.llm.dialog import SupplyRejected
     from tfm.nlu import followup as _followup
+
+    try:
+        out = sess.supply(line)
+    except SupplyRejected as exc:
+        n = getattr(sess, "_rejects", 0) + 1
+        sess._rejects = n
+        if n >= 2:
+            # 连着两句都不像在补这一格：别把人卡在补全里，这一句当新问题处理
+            return None, None, False
+        print(f"\n〔没收〕{exc.hint}")
+        print("　这句没法当成补充；要放弃这一格就说「取消」，或者把新问题直接问出来。")
+        return None, sess, True
+
+    _print_out(line, out, as_json)
+    if out.get("action") == "clarify":
+        return None, sess, True          # 还缺别的格，继续待补
+
+    # 补全之后：题面已被改写过（`sess.question` 就是补完的那句话），
+    # 拿它重跑一次只有为了拿「可承接的上一轮」——结论与这一轮一致（下面这行直接复用 out）。
+    ans = _answer(sess.question, store=sess._store_now())
+    turn = _followup.recall(sess.question, ans)
+    return turn, None, True
+
+
+def _handle(line: str, store, last, as_json: bool, sess=None):
+    """交互模式的一句：补格 / 承接上一轮 / 新问题，三条路选一条。返回 `(last, sess)`。"""
+    from tfm.explain import answer as _answer
+    from tfm.llm.dialog import ClarifySession
+    from tfm.nlu import followup as _followup
+
+    # ⓪ 上一轮在等补一格（N83）：先试着当补充喂进去
+    if sess is not None:
+        if line in ("取消", "算了", "不补了", "不答了", "/cancel"):
+            print("\n〔放弃〕这一格不补了，重新问一个吧。")
+            return None, None
+        turn, sess2, handled = _supply(sess, line, store, as_json)
+        if handled:
+            return turn, sess2
+        sess = None                   # 没受理 → 这一句当新问题处理
 
     plan = _followup.plan(line, last)
     if plan is not None and plan.kind == "orphan":
         # 第一句就是「为什么」：不是没读准，是缺上一句，直接把话说明白
         print(f"\n问：{line}\n{plan.note}")
-        return last
+        return last, None
 
     if plan is not None and plan.kind == "need_window":
         # 说要加一段却没说哪列车、几点到几点：问清楚，不编一段窗
         print(f"\n问：{line}\n〔承接〕{plan.note}")
-        return last
+        return last, None
 
     if plan is not None and plan.kind == "why" and last is not None:
         if as_json:
             print(json.dumps({"question": line, "action": "explain_previous",
                               "answer": _followup.why_text(last)}, ensure_ascii=False))
-            return last
+            return last, None
         print(f"\n问：{line}")
         print(_followup.why_text(last))
-        return last  # 复述不改上下文
+        return last, None  # 复述不改上下文
 
     if plan is not None and plan.kind != "why":
         if plan.question is None:
             print(f"\n〔承接〕{plan.note}")
-            return last
+            return last, None
         print(f"\n〔承接〕{plan.note}——按上一问补成：{plan.question}")
         return show(plan.question, store, as_json, plan=plan, prev=last)
 
@@ -124,7 +181,9 @@ def main(argv: list[str] | None = None) -> int:
 
     print("交互模式：一行一个问题。/facts 事实串… 设事实，/store 看事实，/quit 退出。")
     print("可以直接接着上一句问：为什么 / 再加 T3 [10,12) / 去掉 T2 / 容量改成 1 / 那 XY 段呢")
+    print("系统追问「缺一格」时，直接下一行把那一格补上就行（说「取消」放弃）。")
     last = None
+    sess = None
     while True:
         try:
             line = input("> ").strip()
@@ -142,7 +201,10 @@ def main(argv: list[str] | None = None) -> int:
             store = build_store(line[len("/facts "):].split(";"))
             print(f"已加载 {len(store)} 条事实")
             continue
-        last = _handle(line, store, last, args.json)
+        if sess is None and line in ("取消", "算了", "不补了", "不答了", "/cancel"):
+            print("现在没有待补的格。")
+            continue
+        last, sess = _handle(line, store, last, args.json, sess)
     return 0
 
 

@@ -4563,3 +4563,25 @@ P8「题面自带窗 + 不按方向」从「拒判要方向」改成按题面窗
 可它读得很准，缺的是上一句。新增 `orphan` 分支：说清"这类话要接着上一句才成立"，
 并给一句可直接照抄的完整问法。`ask.py` 单次问答也走同一条路（`_handle`），
 不再出现"问你一句、答我一句我没读准"。测试 2742→2754（`TestOrphan` 8 项）。
+
+## N83 真机终端试用（D-98）：系统问「缺一格」，用户下一句补上——要接住
+
+**修改原因**：12 人试用第 4 轮按用户要求改成**真机操作**（Windows Terminal → run.ps1 交互模式，逐人敲 36 问 + 追问）。
+36 问结论与脚本一致，但「企-1 铁路局调度工程师」的第二句暴露出对话断线：
+系统问「该区段上一列车的占用起止时刻（写成 T1 占用 [起,止)）」，用户照答 `T1 占用 [0,8)，T2 占用 [3,11)`，
+系统回「列车或区段指代不明」——底层 `ClarifySession.supply()` 早就有（N59/N71），断的是 `tools/ask.py` 这一层：
+每行都当新问题重新 `ask_json`，没挂 clarify 会话（脚本直接调 `answer()` 测不到）。
+
+**修改内容**：`tools/ask.py` 交互状态从 `last` 扩成 `last + sess`。clarify 时挂 `ClarifySession`（`ask()` 一次留下槽位），
+下一行先 `supply()`：收敛则打印并结束会话；仍 clarify 继续挂着；`SupplyRejected` 打 `〔没收〕<hint>` 并说明「取消 / 直接问新问题」，
+连拒两次自动退回新问题（不卡人）；`取消` 丢会话。补格收敛后 `followup.recall()` 用 `nlu.utterance.read()` 读回规范句，
+让「补窗 → 为什么」也接得上。顺手两处：转交新增 `boundary` 族「能力边界（能不能替代人）」，
+「以后能替代调度员吗」不再说成主观评价/通用对话模型；加 `run.cmd`（新 PowerShell 直接 `.\run.ps1` 撞 Restricted 执行策略），
+README 过期计数 2580 项 / 49 示例 → 2768 / 54。
+
+**影响模块**：`tools/ask.py`、`src/tfm/nlu/followup.py`（+`recall`）、`src/tfm/modes/handoff.py`（+`boundary`）、`run.cmd`（新）、
+`tests/test_n83.py`（新）、`tests/test_n80n81.py`（一条族名更新）、README。
+
+**测试结果**：全量 2768 项 0 失败 0 错误；`test_n83.py` 12 项（走真实 CLI 重定向 stdin 的交互循环）。
+
+**是否影响接口**：不影响。`Answer` 结构与契约 1.4 未动；新增的 `boundary` 是 `handoff.kind` 的一个新取值。
