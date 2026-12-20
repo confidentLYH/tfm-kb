@@ -595,6 +595,7 @@ function viewHelp(){
       '<tr><td>BC 段两趟车起码要隔 3 分钟，够不够</td><td>间隔题（<code class="mono">间隔 / 追踪间隔 / 起码要隔</code>）</td></tr>'+
       '<tr><td>BC 段限速 80，T1 跑 90，超速了吗</td><td>超速题（<code class="mono">跑 / 开到 / 时速</code> 都认）</td></tr>'+
       '<tr><td>BC 段现在挤不挤</td><td>听出在问容量，但缺阈值与窗 → <b style="color:var(--tx)">告诉你缺哪几格，并给一句可以照抄的问法</b></td></tr>'+
+      '<tr><td>超速怎么判 / 容量怎么判 / 最小间隔怎么判 / 可达性怎么判</td><td>规则说明：讲清需要哪些输入、怎么判、边界在哪（不替具体题下结论）；「判定规则是什么」看四类总览</td></tr>'+
       '<tr><td>这趟车会不会晚点</td><td>超出四类范围 → 说清「本系统只判四类」，不套默认口径</td></tr>'+
     '</tbody></table></div>'+
     '<div class="card" style="color:var(--tx2);margin-top:8px">'+
@@ -729,6 +730,7 @@ function viewAsk(){
         '<button class="chipbtn" data-ex="term">术语释义</button>'+
         '<button class="chipbtn" data-ex="en">English 判定</button>'+
         '<button class="chipbtn" data-ex="en_term">English 释义</button>'+
+'<button class="chipbtn" data-ex="rule">规则说明（怎么判）</button>'+
       '</div>'+
       '<div style="display:flex;gap:8px;align-items:flex-end">'+
         '<input class="ask-in" id="askQ" placeholder="输入你的问题（中文 / English），回车或点「发送」" />'+
@@ -762,7 +764,8 @@ var ASK_EXAMPLES = {
   calc: {q:"120 km 跑 80 km/h 要多久", f:""},
   term: {q:"服务水平是什么", f:""},
   en:   {q:"BC section capacity 2, T1 [0,8), T2 [6,10), is it over capacity?", f:""},
-  en_term: {q:"What is an occupancy window?", f:""}
+  en_term: {q:"What is an occupancy window?", f:""},
+  rule: {q:"超速怎么判", f:""}
 };
 function askClearHint(){
   var h = view.querySelector("#askHint");

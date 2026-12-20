@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 
 from ..llm import contract
-from . import capability, meta, terms
+from . import capability, judge_rules, meta, terms
 from .terms_en import load as load_en
 
 _NUM = re.compile(r"\d|\[")
@@ -473,6 +473,8 @@ _META_CUES = (
     "which standard", "what standard is this based on", "what standard is it based on",
     # N104：引用格式（与中文 N104 citation 出口对齐）
     "citation format", "how to cite", "how do i cite", "how to reference", "reference format",
+    # N105：四类判定的规则说明（词表与文案独立在 judge_rules.py）
+    *judge_rules.CUES_EN,
 )
 
 
@@ -539,6 +541,8 @@ def answer_meta_en(text: str, Answer):
     elif any(k in low for k in ("citation format", "how to cite", "how do i cite",
                                 "how to reference", "reference format")):
         body, kind = _citation_en(), "citation"
+    elif judge_rules.topic_en(t) is not None:
+        body, kind = judge_rules.answer_en(judge_rules.topic_en(t)), "judge_rule"
     elif any(k in low for k in ("how do i use", "how to use", "how can i use", "usage guide",
                                 "user guide", "usage instructions", "how do i start")):
         body, kind = _usage_en(), "usage"

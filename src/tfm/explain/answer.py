@@ -755,12 +755,12 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
         return capable
     from ..modes import answer_meta as _meta
 
-    # N94：「统计口径」问的是数据统计约定，不是术语「口径」的词义；先让元信息答，
-    # 其他释义题不抢（如「口径是什么」仍走 definition）。
-    if "统计口径" in text:
-        about_caliber = _meta(text)
-        if about_caliber is not None:
-            return about_caliber
+    # N94/N105：「统计口径」/「XX 判定规则是什么」先让元信息答（带数值的判定题不会被抢）。
+    if ("统计口径" in text or (any(k in text for k in ("判定规则", "判断规则"))
+            and any(k in text for k in ("超速", "容量", "间隔", "可达", "拓扑")))):
+        about_meta = _meta(text)
+        if about_meta is not None:
+            return about_meta
 
     defined = _define(text)
     if defined is not None:

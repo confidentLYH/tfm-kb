@@ -37,6 +37,8 @@ from __future__ import annotations
 
 import re
 
+from . import judge_rules
+
 #: 触发词。长的在前，避免「条款」被「条」这种短词先吃掉。
 CUES = tuple(sorted({
     "条款号", "哪个条款", "哪条", "条款定义", "第几条", "出处", "依据哪个标准",
@@ -56,6 +58,8 @@ CUES = tuple(sorted({
     "商用", "商业化", "合规风险", "版权", "知识产权",
     "怎么用", "怎么使用", "如何使用", "使用指南", "用户指南", "使用说明", "怎么操作", "上手", "help", "帮助",
     "引用格式", "怎么引用", "如何引用", "引用模板", "怎么标注", "如何标注", "citation",
+    # N105：四类判定的规则说明（词表与文案独立在 judge_rules.py，只讲规则不替用户补数值）
+    *judge_rules.CUES_ZH,
     "能出图", "出图", "画图", "生成图", "图表", "可视化",
     "行程时间怎么算", "平均速度怎么算", "怎么算行程时间", "怎么算平均速度", "计算公式", "公式是什么",
     "可靠吗", "可信吗", "准不准", "准确吗", "会不会错", "有幻觉", "幻觉",
@@ -544,6 +548,8 @@ def answer_meta(text: str):
     elif (any(k in t for k in ("引用格式", "怎么引用", "如何引用", "引用模板", "怎么标注", "如何标注"))
           or "citation" in tl):
         body, kind = _answer_citation(c), "citation"
+    elif judge_rules.topic_zh(t) is not None:
+        body, kind = judge_rules.answer_zh(judge_rules.topic_zh(t)), "judge_rule"
     elif any(k in t for k in ("怎么用", "怎么使用", "如何使用", "使用指南", "用户指南",
                               "使用说明", "怎么操作", "上手", "help", "帮助")):
         body, kind = _answer_usage(), "usage"

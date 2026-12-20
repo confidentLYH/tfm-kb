@@ -4929,3 +4929,19 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：全量 **3259 passed / 0 failed**（3250→3259）；`check_all.ps1` `TOTAL=3259 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
 
 **遗留（如实）**：仍是画像模拟非真人、复用第 9 轮问题集、三处修复未重跑整套 270 轮；`红绿灯是什么` 等库外生活词仍 `no_term`；`超速怎么判` 走缺值追问而非先讲规则；T05/S18 单位不明仍 `unit_ambiguous` 追问（有意不猜）；M04/M05 并发用同步点击触发；GitHub 远端 DNS 不可达，未 push。
+
+
+## N105
+
+**目标**：补 N104 第 10 轮报告点名的规则说明缺口——「超速怎么判 / 容量怎么判 / 最小间隔怎么判 / 可达性怎么判」及英文对应问法没有专门出口，用户问“怎么判”时被判定管线当成缺值题反问（D-120）。
+
+**改动**：
+- 新增 `src/tfm/modes/judge_rules.py`：中英窄词表 `CUES_ZH`/`CUES_EN`、主题归类 `topic_zh`/`topic_en`（四类 + 总览，其他主题返回 None）、规则文案 `answer_zh`/`answer_en`（所需输入 / 判法 / 边界 / 可照抄题例；与判定器实际行为一致，不替具体题下结论）。
+- `src/tfm/modes/meta.py`、`meta_en.py`：并入规则词表，新增 `judge_rule` 分支（`detail.meta.kind = "judge_rule"`；英文带 `lang:en`）；原 `meta_en.py` 超 800 行护栏，文案与词表独立成模块后回到 790 行。
+- `src/tfm/explain/answer.py`：合并 N94「统计口径」提前元信息窄口，覆盖「XX 判定规则是什么」，避免被术语释义抢先；合并后保持 800 行护栏；数字护栏不变（带数字或 `[` 的句子不进元信息）。
+- `tools/web_template.html`：使用指南表加「超速怎么判 / 判定规则是什么」两行，「问一句」加「规则说明」示例芯片；重跑 `tools/export_web.py` 同步 `web/`。
+- 新增 `tests/test_n105.py` 28 项；同步 `docs/N105_DESIGN.md`、`HANDOFF.md`（N105 行 + 限制 #91 + 基线）、`README.md`、`docs/MODULE_ROADMAP.md`。
+
+**复核**：探针「超速怎么判 / 怎么判断超速 / 容量怎么判 / 最小间隔怎么判 / 可达性怎么判 / 判定规则是什么」全部 `explain/meta/judge_rule`；「how do you judge speeding / How is capacity judged? / how do you judge minimum gap / how do you judge reachability」英文同源；「超速判定规则是什么」也走规则说明；带数值题如「限速 80 km/h，T1 速度 100 km/h，超速了吗」仍走 `speed_unit` 判定、「运行区段 A—B、B—C；A 能到 C 吗」仍走 `topology` 判定；「红绿灯是什么」仍 `refuse/no_term`。
+
+**测试结果**：全量 **3287 passed / 0 failed**（3259→3287）；`check_all.ps1` 全绿；8765 重启后 HTTP `/api/ask` 复核规则说明与带数值判定题。
