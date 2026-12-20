@@ -65,6 +65,7 @@ def show(q: str, store, as_json: bool, plan=None, prev=None):
     from tfm.explain import answer as _answer
     from tfm.llm.dialog import ClarifySession
     from tfm.nlu import followup as _followup
+    from tfm.nlu import need as _need
 
     # 用 `ask_json` 而不是 `answer`：只有它有 `caveats`（「容量取自题面」这类边界话）
     # 和 `clarify`（追问的槽位）。只打印 `answer.text` 会把这些丢掉。
@@ -73,10 +74,16 @@ def show(q: str, store, as_json: bool, plan=None, prev=None):
 
     # N83：这一轮是「缺一格」的追问 → 下一句大概率就是来补这一格的，
     # 挂一个会话，让下一句走 `supply()`，而不是被当成一句全新的问话重读。
+    # N84：计算题缺参数（缺速度 / 缺用时）的 clarify 列表是空的，挂 `MissingNeed`：
+    # 下一句只给一个带单位的数（「80 km/h」）就拼回题面再算。
     sess = None
     if out.get("action") == "clarify":
-        sess = ClarifySession(q, store=store)
-        sess.ask()  # 让会话里留下这一轮的槽位（supply 要靠它定位补哪一格）
+        need = _need.from_response(out, store=store)
+        if need is not None:
+            sess = need
+        elif out.get("clarify"):
+            sess = ClarifySession(q, store=store)
+            sess.ask()  # 让会话里留下这一轮的槽位（supply 要靠它定位补哪一格）
 
     # N82：把这一轮收成「可承接的上一轮」。非判定题（释义 / 元信息 / 转交 / 计算）
     # 没有规范句，`remember` 返回 None —— 下一句追问就不会硬接。
@@ -96,6 +103,7 @@ def _supply(sess, line: str, store, as_json: bool):
     from tfm.explain import answer as _answer
     from tfm.llm.dialog import SupplyRejected
     from tfm.nlu import followup as _followup
+    from tfm.nlu import need as _need
 
     try:
         out = sess.supply(line)
@@ -111,7 +119,8 @@ def _supply(sess, line: str, store, as_json: bool):
 
     _print_out(line, out, as_json)
     if out.get("action") == "clarify":
-        return None, sess, True          # 还缺别的格，继续待补
+        # 还缺别的格：计算题缺项换成新的 MissingNeed（题面已拼进刚补的那个数），否则照旧
+        return None, (_need.from_response(out, store=sess._store_now()) or sess), True
 
     # 补全之后：题面已被改写过（`sess.question` 就是补完的那句话），
     # 拿它重跑一次只有为了拿「可承接的上一轮」——结论与这一轮一致（下面这行直接复用 out）。

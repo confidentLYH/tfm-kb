@@ -18,6 +18,7 @@ from pathlib import Path
 
 from ..llm.contract import dumps
 from .handler import handle_line
+from .session import SessionStore
 
 
 def _iter_lines(path: str | None):
@@ -46,6 +47,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     n_ok = n_err = 0
+    sessions = SessionStore()      # N85：带 "session" 的行共享上下文；不带的行照旧无状态
     sink = None
     try:
         if args.dst is not None:
@@ -55,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
         for line in _iter_lines(args.src):
             if not line.strip():
                 continue
-            resp = handle_line(line)
+            resp = handle_line(line, sessions=sessions)
             n_ok += bool(resp.get("ok"))
             n_err += not resp.get("ok")
             out.write(dumps(resp) + "\n")

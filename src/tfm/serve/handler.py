@@ -53,8 +53,12 @@ def _peek_id(obj: Any):
     return None
 
 
-def handle(obj: Any) -> dict:
-    """一条请求 → 一条响应。`obj` 可以是 JSON 字符串，也可以是已解析的 dict。"""
+def handle(obj: Any, sessions=None) -> dict:
+    """一条请求 → 一条响应。`obj` 可以是 JSON 字符串，也可以是已解析的 dict。
+
+    N85：`sessions` 是 `SessionStore`；请求带 `session` 字段时走会话（承接 / 补格），
+    不带或没传 `sessions` 时与 N41 完全一致（无状态）。
+    """
     rid = _peek_id(obj)
     try:
         req = parse_request(obj)
@@ -67,6 +71,13 @@ def handle(obj: Any) -> dict:
     except RequestError as exc:
         return {"id": rid, "ok": False, "error": exc.as_dict()}
 
+    if req.session is not None and sessions is not None:
+        try:
+            return sessions.step(req, store)
+        except Exception as exc:  # 会话里出错也只坏这一行，不中断整批
+            return {"id": rid, "ok": False,
+                    "error": {"code": "internal", "message": f"{type(exc).__name__}: {exc}"}}
+
     try:
         resp = ask_json(req.question, store=store, as_of=req.as_of, agent=req.agent)
     except Exception as exc:  # 内部错误也要变成一行，不能 traceback 出去
@@ -75,9 +86,9 @@ def handle(obj: Any) -> dict:
     return {"id": rid, "ok": True, "response": resp}
 
 
-def handle_line(raw: str) -> dict:
+def handle_line(raw: str, sessions=None) -> dict:
     """一行原始文本 → 一条响应。空行不在这里处理（由 CLI 跳过）。"""
-    return handle(raw)
+    return handle(raw, sessions=sessions)
 
 
 __all__ = ["handle", "handle_line"]

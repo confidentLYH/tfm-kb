@@ -16,7 +16,8 @@ JSONL 批处理能直接喂评测脚本，也能用管道串起来。
 from __future__ import annotations
 
 __all__ = ["ERROR_CODES", "Request", "RequestError", "handle", "handle_line",
-           "parse_request"]
+           "parse_request", "SessionStore"]
 
 from .handler import handle, handle_line
 from .request import ERROR_CODES, Request, RequestError, parse_request
+from .session import SessionStore

@@ -4585,3 +4585,52 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：全量 2768 项 0 失败 0 错误；`test_n83.py` 12 项（走真实 CLI 重定向 stdin 的交互循环）。
 
 **是否影响接口**：不影响。`Answer` 结构与契约 1.4 未动；新增的 `boundary` 是 `handoff.kind` 的一个新取值。
+
+## N84 计算题承接与补参数（D-99）
+
+**背景**：N83 汇报的遗留短板①——`followup` 只认判定题规范句，计算题后跟「换成 100 km/h 呢」落兜底；
+计算题缺参数时 clarify 缺项在 `compute.inputs.missing`（`clarify` 为 `[]`），挂空 `ClarifySession` 后 `supply()` 抛 ValueError。
+
+**改动**：
+- `src/tfm/nlu/followup.py`：`Turn` 加 `task`、`is_compute`、`labels`；`remember()` 无规范句时走 `_compute_turn()`；
+  `plan()` 走 `_plan_compute()`——按任务换一格（travel_time: 距离/速度；speed_from_time: 距离/用时；
+  headway_capacity: 最小间隔；capacity_demand: 通行能力/需求；interval_overlap: 带车次的窗），
+  定点替换后交回 `ask_json`；换不了给 `compute_unsupported` 说明（不落兜底、不冒充判定）；
+  `_is_rewrite_sentence()` 防完整新问题被误当改数；速度/距离/时间正则补中文单位并处理重叠。
+- `src/tfm/numeric/tasks.py`：headway 复算容差 `max(1e-9,(n+1)*5.1e-7)`；中文速度单位；travel_time / speed_from_time 缺参补 `missing`。
+- `src/tfm/nlu/need.py`（新）：`MissingNeed.from_response`，只收带单位的数（裸数拒收），拼回原问句末尾。
+- `tools/ask.py`：clarify 时优先挂 `MissingNeed`，否则 `clarify` 非空才建 `ClarifySession`。
+- `tests/test_n84.py`（新，34 项）；`tests/test_n82.py` 改 1 条（原「计算题不产生上下文」改为「缺参数产生的澄清不产生上下文」）。
+
+**测试结果**：`test_n84.py` 34 项全过；与 N85/N86 一起全量 2842 passed / 0 failed。
+
+**是否影响接口**：不影响契约；`compute.inputs.missing` 由空变为列出缺项。
+
+## N85 JSONL 会话（D-100）
+
+**背景**：N83 遗留短板②——`python -m tfm.serve` 一行一问无状态，补格与承接只在交互模式有效。
+
+**改动**：
+- `src/tfm/serve/session.py`（新）：`SessionStore`/`_Session`，`step()` 复刻交互顺序：pending 走 `supply()`
+  （收敛→`recall`、再 clarify→更新、`SupplyRejected`→`〔没收〕`保留 pending、连拒 2 次退回新问题、取消→放弃）；
+  last 走 `followup.plan()`（说明 `mode=followup`、why 复述、rewrite 重判并 `remember`）；否则新问题。
+- `request.py`：可选 `session`（非空字符串或整数，bool 拒），错码 `bad_session`。
+- `handler.py`：`handle(obj, sessions=None)` / `handle_line(raw, sessions=None)`；无 `session` 或没传 store 走原无状态路径。
+- `cli.py`：`main` 建 `SessionStore` 传 `handle_line`；`__init__.py` 导出 `SessionStore`。
+- `tests/test_n85.py`（新，22 项：协议、补格、追问、计算题补数、CLI 端到端）。
+
+**测试结果**：`test_n85.py` 22 项全过（首跑一处断言写错「是否满足最小间隔」→ 改断合并后题面含窗；`need.py` 用时正则漏可选 `?` 致「2 小时」拒收已修）。
+
+**是否影响接口**：请求加可选 `session`；带 `session` 的响应外层多 `session` 壳，`response` 15 字段原样；无 `session` 行逐字节不变。
+
+## N86 术语表走出铁路（D-101）
+
+**背景**：12 人真机复跑遗留短板④——术语表 57 条全是轨道口径。
+
+**改动**：`tools/extend_terms_n86.py` 追加 10 条非铁路通用术语（信号周期 / 绿信比 / 饱和流率 / 服务水平 / 车头时距 / 交通量 / 交通密度 / 公共交通 / 多式联运 / 换乘），
+全 P 级（`source.kind=project`），A 级恒 42 条；每条 `note` 写明本系统不判或边界；别名不撞车；
+`tests/test_n86.py`（新，18 项）；重导 `web/data/*.json`（术语数 57→67）。
+
+**测试结果**：`test_n86.py` 18 项全过（首跑 note 断言只认「不判/只判」，服务水平 note 写「不做」→ 断言放宽为三者之一）。
+
+**是否影响接口**：不影响。

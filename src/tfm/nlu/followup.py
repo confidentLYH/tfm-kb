@@ -82,7 +82,12 @@ _NEED_TRAIN_NOTE = (
 
 @dataclass(frozen=True)
 class Turn:
-    """上一轮的「可承接部分」。只有判定题才填得满。"""
+    """上一轮的「可承接部分」。
+
+    判定题填 `canonical`（规范句）；计算题（N84）没有规范句，填 `task`
+    （`travel_time` / `speed_from_time` / `headway_capacity` / `capacity_demand` /
+    `interval_overlap`），追问时按任务换掉上一问里的某个数再算一遍。
+    """
 
     question: str
     canonical: str
@@ -91,6 +96,16 @@ class Turn:
     answer: str
     verdict: str | None
     note: str
+    task: str = ""
+
+    @property
+    def is_compute(self) -> bool:
+        return self.task != ""
+
+    @property
+    def labels(self) -> str:
+        """计算题上一问里「能改的那几个数」的中文名，给提示用。"""
+        return "、".join(_TASK_PARAMS.get(self.task, {}).values())
 
 
 @dataclass(frozen=True)
@@ -102,13 +117,199 @@ class Plan:
     note: str
 
 
+#: N84（D-99）：计算题的追问——把上一问里的某个数换掉，再算一遍。
+#: 判定题承接的是「规范句」；计算题没有规范句，承接的是**上一问的原话 + 任务类型**。
+_N = r"\d+(?:\.\d+)?"
+_RE_SPEED_Q = re.compile(rf"({_N})\s*(km/h|千米/时|公里/小时|千米每小时|公里每小时|千米每时|公里每时|m/s|米/秒)")
+_RE_DIST_Q = re.compile(rf"({_N})\s*(km|千米|公里|m|米)(?![A-Za-z/])")
+_RE_TIME_Q = re.compile(
+    rf"({_N})\s*(小时|分钟|min|分(?![钟])|(?<![/A-Za-z])h(?![A-Za-z])|秒|(?<![/A-Za-z])s(?![A-Za-z]))")
+_RE_CAP_Q = re.compile(rf"(通行能力|需求)\s*(?:为|是|改成|改为|换成)?\s*({_N})")
+_RE_WIN_Q = re.compile(
+    rf"([A-Za-z][A-Za-z0-9_]*)?\s*([\[(])\s*({_N})\s*,\s*({_N})\s*([\])])")
+_RE_ORIG_SPEED = re.compile(rf"{_N}\s*(?:km/h|千米/时|公里/小时|千米每小时|公里每小时|千米每时|公里每时|m/s|米/秒)")
+_RE_ORIG_DIST = re.compile(rf"{_N}\s*(?:km|千米|公里|m|米)(?![A-Za-z/])")
+_RE_ORIG_TIME = re.compile(
+    rf"{_N}\s*(?:小时|分钟|min|分(?![钟])|(?<![/A-Za-z])h(?![A-Za-z]))")
+_RE_ORIG_HEADWAY = re.compile(
+    rf"(?:最小间隔|间隔)\s*{_N}\s*(?:分钟|min|分(?![钟])|小时|(?<![/A-Za-z])h(?![A-Za-z]))")
+_RE_ORIG_CAP = re.compile(rf"通行能力\s*(?:为|是)?\s*{_N}")
+_RE_ORIG_DEM = re.compile(rf"需求\s*(?:为|是)?\s*{_N}")
+
+#: 每个计算任务「上一问里能换的那个数」。键 → 中文名。
+_TASK_PARAMS: dict[str, dict[str, str]] = {
+    "travel_time": {"distance": "距离", "speed": "速度"},
+    "speed_from_time": {"distance": "距离", "time": "用时"},
+    "headway_capacity": {"headway": "最小间隔"},
+    "capacity_demand": {"capacity": "通行能力", "demand": "需求"},
+    "interval_overlap": {"window": "占用窗"},
+}
+_TASK_CN: dict[str, str] = {
+    "travel_time": "行程时间（距离 ÷ 速度）",
+    "speed_from_time": "平均速度（距离 ÷ 用时）",
+    "headway_capacity": "按最小间隔算每小时通过能力",
+    "capacity_demand": "通行能力与需求比较",
+    "interval_overlap": "两段占用窗是否重叠",
+}
+#: 剥掉「换成 / 改成 / 呢 / 距离」这些说法后，若什么都不剩，才算「只改了一个数」的追问。
+_FILLERS = ("换成", "改成", "改为", "变成", "如果是", "如果", "若是", "假设", "假如", "按", "那么", "那",
+            "的话", "会怎样", "怎么样", "多少", "多久", "多快", "多长", "几小时", "几列", "平均速度",
+            "最小间隔", "通行能力", "速度", "距离", "用时", "时间", "间隔", "需求", "占用窗", "占用",
+            "窗", "列车", "车次", "跑完", "走完", "经过", "完", "改", "换", "成", "是", "跑", "用", "要", "能",
+            "开", "呢", "试试", "看看", "再算", "算", "的")
+
+
+def _strip_change(text: str, span: tuple[int, int]) -> str:
+    """把「被换掉的那个量」和套话都剥掉，剩下的应是空串（才是只改一个数的追问）。"""
+    rest = text[: span[0]] + text[span[1]:]
+    rest = re.sub(r"[\s，,。？?！!、：:]+", "", rest)
+    for w in _FILLERS:
+        rest = rest.replace(w, "")
+    return rest
+
+
+_REWRITE_CUES = ("换成", "改成", "改为", "变成", "如果是", "如果", "若是", "假设", "假如", "按", "那")
+
+
+def _is_rewrite_sentence(t: str, span: tuple[int, int]) -> bool:
+    """剥掉「被换掉的那个数」后什么都不剩，**并且**句子带着改写口气（或就是个「…呢」）。
+
+    反例（N84 实测踩过）：上一问是行程时间，下一句完整地问
+    「120 km 跑完，平均速度是多少？」——它只是恰好也含一个「120 km」，
+    剥掉后剩下的「跑完/平均速度/是多少」全是虚词，不能因此把它当成「改距离」。
+    """
+    if _strip_change(t, span) != "":
+        return False
+    if any(c in t for c in _REWRITE_CUES):
+        return True
+    return t.rstrip("？?。 ").endswith("呢")
+
+
+def _compute_turn(ans, question: str) -> Turn | None:
+    """计算题的答复 → 可承接的 `Turn`（只认真算出来 / 给了结论的那种）。"""
+    if getattr(ans, "action", None) != "explain" or getattr(ans, "mode", None) != "compute":
+        return None
+    detail = getattr(ans, "detail", None) or {}
+    box = detail.get("compute") if isinstance(detail, dict) else None
+    if not isinstance(box, dict):
+        return None
+    task = str(box.get("task") or "")
+    if task not in _TASK_PARAMS:
+        return None
+    if str(box.get("status") or "") == "NOT_APPLICABLE":
+        return None
+    return Turn(
+        question=question,
+        canonical="",
+        kind="compute",
+        section=None,
+        answer=getattr(ans, "text", "") or "",
+        verdict=getattr(ans, "verdict", None),
+        note=str(box.get("note") or ""),
+        task=task,
+    )
+
+
+def _unsupported(turn: Turn) -> str:
+    cn = _TASK_CN.get(turn.task, turn.task)
+    labels = turn.labels or "（无）"
+    return (f"上一问是「{cn}」，能换的数只有：{labels}。「{turn.question}」里别的量是算出来的结果，"
+            f"不能直接当条件改。\n要改就照上一问能换的那几个说，例如：「换成 100 km/h 呢」「距离改成 240 km 呢」。\n"
+            f"或者把新问题完整说一句，我按新问题重算。")
+
+
+def _plan_compute(t: str, turn: Turn) -> Plan | None:
+    """计算题的第二句：`换成 100 km/h 呢` / `距离改成 240 km 呢` / `改成 4 分钟呢`。"""
+    params = _TASK_PARAMS.get(turn.task) or {}
+
+    # ① 通行能力 vs 需求：`需求改成 2000`
+    if turn.task == "capacity_demand":
+        m = _RE_CAP_Q.search(t)
+        if not m or not _is_rewrite_sentence(t, m.span()):
+            return None
+        key = m.group(1)
+        num = m.group(2)
+        if key == "通行能力" and "capacity" not in params or key == "需求" and "demand" not in params:
+            return Plan("compute_unsupported", None, _unsupported(turn))
+        pat = _RE_ORIG_CAP if key == "通行能力" else _RE_ORIG_DEM
+        new_q = pat.sub(f"{key} {num}", turn.question, count=1)
+        if new_q == turn.question:
+            return Plan("compute_unsupported", None, _unsupported(turn))
+        return Plan("compute_rewrite", new_q, f"把「{key}」换成 {num}，其余不动，再算一遍")
+
+    # ② 重叠题：`T2 换成 [9,12) 呢`——必须带车次，不然不知道换哪一段
+    if turn.task == "interval_overlap":
+        mw = _RE_WIN_Q.search(t)
+        if not mw:
+            return None
+        name = mw.group(1)
+        start = mw.start()
+        if not name:
+            # 车次和窗之间夹着「换成 / 的窗」：从窗前面的文字里把车次捡出来
+            pre = t[: mw.start()]
+            mm = re.search(r"([A-Za-z][A-Za-z0-9_]*)[^A-Za-z0-9]*$", pre)
+            if mm:
+                name, start = mm.group(1), mm.start()
+        if not _is_rewrite_sentence(t, (start, mw.end())):
+            return None
+        if not name:
+            return Plan("compute_need", None,
+                        "要换哪一段窗？带上车次号我才能换，例如：「T2 换成 [9,12) 呢」。")
+        _n0, op, a, b, cl = mw.groups()
+        pat = re.compile(rf"{re.escape(name)}\s*[\[(]\s*{_N}\s*,\s*{_N}\s*[\])]")
+        if not pat.search(turn.question):
+            return Plan("compute_unsupported", None,
+                        f"上一问里没有叫「{name}」的占用窗，换不了。上一问是：{turn.question}")
+        raw = f"{name} {op}{a},{b}{cl}"
+        new_q = pat.sub(raw, turn.question, count=1)
+        return Plan("compute_rewrite", new_q, f"把 {name} 的占用窗换成 {op}{a},{b}{cl}，其余不动，再算一遍")
+
+    # ③ 距离 / 速度 / 时间：句子里恰好出现一个量
+    cands = []
+    for cat, rx in (("speed", _RE_SPEED_Q), ("distance", _RE_DIST_Q), ("time", _RE_TIME_Q)):
+        m = rx.search(t)
+        if m:
+            cands.append((cat, m))
+    # 「80 公里每小时」里的「80 公里」也会被距离正则先咬一口——落在一个速度量里面的距离不算数
+    if len(cands) == 2 and cands[0][0] == "speed" and cands[1][0] == "distance":
+        s0, s1 = cands[0][1].span(), cands[1][1].span()
+        if s0[0] <= s1[0] and s1[1] <= s0[1]:
+            cands = [cands[0]]
+    if len(cands) != 1:
+        return None
+    cat, m = cands[0]
+    if not _is_rewrite_sentence(t, m.span()):
+        return None
+
+    key = "headway" if turn.task == "headway_capacity" and cat == "time" else cat
+    if key not in params:
+        return Plan("compute_unsupported", None, _unsupported(turn))
+    raw = re.sub(r"\s+", " ", m.group(0)).strip()
+    if key == "speed":
+        new_q = _RE_ORIG_SPEED.sub(raw, turn.question, count=1)
+    elif key == "distance":
+        new_q = _RE_ORIG_DIST.sub(raw, turn.question, count=1)
+    elif key == "time":
+        new_q = _RE_ORIG_TIME.sub(raw, turn.question, count=1)
+    else:  # headway
+        new_q = _RE_ORIG_HEADWAY.sub(f"最小间隔 {raw}", turn.question, count=1)
+    if new_q == turn.question:
+        return Plan("compute_unsupported", None, _unsupported(turn))
+    label = params[key]
+    return Plan("compute_rewrite", new_q, f"把「{label}」换成 {raw}，其余不动，再算一遍")
+
+
 def remember(ans, question: str) -> Turn | None:
-    """把一轮答复收成可承接的 `Turn`。非判定题（无 `canonical`）返回 `None`。"""
+    """把一轮答复收成可承接的 `Turn`。
+
+    判定题看 `detail.nlu.canonical`；计算题（N84）看 `detail.compute.task`；
+    释义 / 元信息 / 转交既没有规范句也不是计算题 → `None`（下一句不硬接）。
+    """
     detail = getattr(ans, "detail", None) or {}
     nlu = detail.get("nlu") or {}
     canonical = nlu.get("canonical")
     if not canonical:
-        return None
+        return _compute_turn(ans, question)
     return Turn(
         question=question,
         canonical=canonical,
@@ -216,6 +417,10 @@ def plan(text: str, turn: Turn | None) -> Plan | None:
         return Plan("why", None,
                     "这一句是在问上一问的依据，我不重判——把上一问的答复原样再给一遍"
                     "（结论与证据都在里面）。")
+
+    if turn.is_compute:
+        # N84：计算题的第二句（换成 100 km/h 呢）按上一问原话换一个数，再走同一条算术管线
+        return _plan_compute(t, turn)
 
     head, rest = _head_and_rest(turn.canonical)
     base, tail = _split_tail(rest) if rest else _split_tail(turn.canonical)

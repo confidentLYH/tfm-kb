@@ -19,6 +19,7 @@ ERROR_CODES = (
     "bad_fact",        # 某条事实解析失败（带 index）
     "bad_as_of",       # 不是数值
     "bad_agent",       # 不是字符串
+    "bad_session",     # N85：不是非空字符串或整数
     "internal",        # 本系统内部异常
 )
 
@@ -49,6 +50,8 @@ class Request:
     as_of: float | None = None
     agent: str | None = None
     id: str | int | None = None
+    #: N85：同一个 `session` 的多行请求共享上下文（承接上一轮 / 补一格）；不给 = 无状态
+    session: str | int | None = None
 
 
 def _loads(raw: str):
@@ -89,11 +92,19 @@ def parse_request(obj) -> Request:
     if agent is not None and not isinstance(agent, str):
         raise RequestError("bad_agent", "agent 必须是字符串")
 
+    session = obj.get("session")
+    if session is not None:
+        if isinstance(session, bool) or not isinstance(session, (str, int)):
+            raise RequestError("bad_session", "session 必须是非空字符串或整数")
+        if isinstance(session, str) and not session.strip():
+            raise RequestError("bad_session", "session 不能是空字符串")
+
     return Request(question=question.strip(),
                    facts=tuple(f.strip() for f in facts),
                    as_of=float(as_of) if as_of is not None else None,
                    agent=agent,
-                   id=obj.get("id"))
+                   id=obj.get("id"),
+                   session=session.strip() if isinstance(session, str) else session)
 
 
 __all__ = ["ERROR_CODES", "Request", "RequestError", "parse_request"]

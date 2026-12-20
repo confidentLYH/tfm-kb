@@ -92,7 +92,9 @@ def _p_milp(t: str) -> NumericResult | None:
 
 
 _DIST_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(km|千米|公里|m|米)")
-_SPEED_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(km/h|千米/时|公里/小时|m/s|米/秒)")
+#: N84：口语里「80 公里每小时 / 80 千米每小时 / 80 公里每时」比「80 km/h」更常见——补上同义写法。
+_SPEED_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(km/h|千米/时|公里/小时|千米每小时|公里每小时|千米每时|公里每时|m/s|米/秒)")
 _HOURS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(小时|h)")
 _MIN_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(分钟|min|分)")
 
@@ -102,7 +104,8 @@ _INTERVAL_RE = re.compile(
 
 _DIST_TO_M = {"km": 1000.0, "千米": 1000.0, "公里": 1000.0, "m": 1.0, "米": 1.0}
 _SPEED_TO_MPS = {"km/h": 1000 / 3600, "千米/时": 1000 / 3600, "公里/小时": 1000 / 3600,
-                 "m/s": 1.0, "米/秒": 1.0}
+                 "千米每小时": 1000 / 3600, "公里每小时": 1000 / 3600, "千米每时": 1000 / 3600,
+                 "公里每时": 1000 / 3600, "m/s": 1.0, "米/秒": 1.0}
 
 
 def _dist_speed(t: str):
@@ -122,6 +125,14 @@ def _p_travel_time(t: str) -> NumericResult | None:
     """
     if not any(k in t for k in ("多久", "几小时", "几分钟", "行程时间", "旅行时间", "需要多长时间")):
         return None
+    d = _DIST_RE.search(t)
+    if d is None:
+        return None
+    if _SPEED_RE.search(t) is None:
+        # 只给了距离、问要多久：缺速度——澄清（列出缺哪一项），别落回「我没读准」
+        return _r("travel_time", "NOT_APPLICABLE", diag=("unbound",),
+                  proof={"reason": "缺速度", "distance_raw": d.group(0), "missing": ["速度"]},
+                  note="要算行程时间，还差速度（如 80 km/h）")
     dist_m, speed_mps, draw, vraw = _dist_speed(t)
     if dist_m is None:
         return None
@@ -143,7 +154,7 @@ def _p_speed_from_time(t: str) -> NumericResult | None:
     d = _DIST_RE.search(t)
     if d is None:
         return _r("speed_from_time", "NOT_APPLICABLE", diag=("unbound",),
-                  proof={"reason": "缺距离"}, note="缺距离，无法算速度")
+                  proof={"reason": "缺距离", "missing": ["距离"]}, note="缺距离，无法算速度")
     dist_m = float(d.group(1)) * _DIST_TO_M[d.group(2)]
     draw = d.group(0)
     h = _HOURS_RE.search(t)
@@ -151,7 +162,8 @@ def _p_speed_from_time(t: str) -> NumericResult | None:
         m = _MIN_RE.search(t)
         if m is None:
             return _r("speed_from_time", "NOT_APPLICABLE", diag=("unbound",),
-                      proof={"reason": "缺用时"}, note="缺用时，无法算速度")
+                      proof={"reason": "缺用时", "distance_raw": draw, "missing": ["用时"]},
+                      note="缺用时，无法算速度")
         hours = float(m.group(1)) / 60.0
         raw = m.group(0)
     else:
@@ -424,8 +436,13 @@ def verify(res: NumericResult) -> list[Check]:
             checks.append(Check("间隔输入齐全", False, f"headway_h={h}"))
         else:
             n = int(res.value or 0)
-            checks.append(Check("取整后不超发", n * h <= 1.0 + 1e-9, f"{n}×{h:g}={n * h:g}"))
-            checks.append(Check("再开一列就超", (n + 1) * h > 1.0 + 1e-9,
+            # N84 实测：proof 里的 headway_h 四舍五入到 6 位（4 分钟 → 0.066667），
+            # 15 × 0.066667 = 1.000005 > 1，被 1e-9 的容差误判成「超发」，
+            # 于是「最小间隔 4 分钟，一小时能开几列」复算不过、退成澄清。
+            # 容差要按「舍入误差 × (n+1)」给，不是拍一个 1e-9。
+            tol = max(1e-9, (n + 1) * 5.1e-7)
+            checks.append(Check("取整后不超发", n * h <= 1.0 + tol, f"{n}×{h:g}={n * h:g}"))
+            checks.append(Check("再开一列就超", (n + 1) * h > 1.0 - tol,
                                 f"{(n + 1)}×{h:g}={(n + 1) * h:g}"))
 
     elif res.task == "interval_overlap":

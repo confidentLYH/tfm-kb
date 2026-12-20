@@ -45,8 +45,10 @@ class TestRemember:
         q = "你们有多少条术语"
         assert F.remember(answer(q), q) is None
 
-    def test_计算题不产生上下文(self):
-        q = "距离 120 公里，速度 80 公里每小时，要跑多久"
+    def test_计算题缺参数产生的澄清不产生上下文(self):
+        """N84 起「算完了」的计算题可以承接；但还没算出来的（clarify）仍然不产生上下文。"""
+        q = "距离 120 公里，要跑多久"
+        assert answer(q).action == "clarify"
         assert F.remember(answer(q), q) is None
 
     def test_没有上一轮就不承接(self):
