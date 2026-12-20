@@ -80,6 +80,16 @@ def _handle(line: str, store, last, as_json: bool):
     from tfm.nlu import followup as _followup
 
     plan = _followup.plan(line, last)
+    if plan is not None and plan.kind == "orphan":
+        # 第一句就是「为什么」：不是没读准，是缺上一句，直接把话说明白
+        print(f"\n问：{line}\n{plan.note}")
+        return last
+
+    if plan is not None and plan.kind == "need_window":
+        # 说要加一段却没说哪列车、几点到几点：问清楚，不编一段窗
+        print(f"\n问：{line}\n〔承接〕{plan.note}")
+        return last
+
     if plan is not None and plan.kind == "why" and last is not None:
         if as_json:
             print(json.dumps({"question": line, "action": "explain_previous",
@@ -109,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     store = build_store(args.facts) if args.facts else None
 
     if args.question:
-        show(args.question, store, args.json)
+        _handle(args.question, store, None, args.json)
         return 0
 
     print("交互模式：一行一个问题。/facts 事实串… 设事实，/store 看事实，/quit 退出。")

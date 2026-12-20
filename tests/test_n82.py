@@ -143,6 +143,49 @@ class Test承接等于重打:
         assert after.verdict == "CONFLICT"
 
 
+class TestOrphan:
+    """第一句就是「为什么」：这不是没读准，是缺上一句。"""
+
+    @pytest.mark.parametrize("text", ["为什么", "然后呢", "什么意思", "凭什么"])
+    def test_孤儿追问说清缺上文(self, text):
+        p = F.plan(text, None)
+        assert p is not None and p.kind == "orphan"
+        assert p.question is None
+        assert "接着上一句" in p.note
+        assert "BC 段容量 2" in p.note          # 给一句能直接照抄的话
+
+    @pytest.mark.parametrize("text", ["BC 段超容量吗", "进路是什么", "你们有多少条术语"])
+    def test_正常问句不被当孤儿(self, text):
+        assert F.plan(text, None) is None
+
+
+class Test要加但没给全:
+    """「再来一段」这种话，缺的是数据不是理解——问清楚，别回「我没读准」。"""
+
+    def test_只说再来一段就问要车次和起止(self):
+        p = F.plan("再来一段", _turn(Q_CAP))
+        assert p.kind == "need_window" and p.question is None
+        assert "哪列车" in p.note and "几点到几点" in p.note
+
+    def test_只给起点就问止点(self):
+        p = F.plan("如果 T3 从 10 点开始呢", _turn(Q_CAP))
+        assert p.kind == "need_window" and p.question is None
+
+    def test_只给区间不给车次就问车次(self):
+        p = F.plan("[10,12) 会不会超", _turn(Q_CAP))
+        assert p.kind == "need_window" and p.question is None
+        assert "哪列车" in p.note
+
+    def test_裸给一段窗且带车次就当追加(self):
+        # 「T3 [10,12) 呢」是人最自然的补法：不带「再加」也要接住
+        p = F.plan("T3 [10,12) 呢", _turn(Q_CAP))
+        assert p.kind == "add_window"
+        assert p.question.endswith("T3 占用 [10,12)，是否超容量？")
+
+    def test_窗后面还跟着别的问题就不猜(self):
+        assert F.plan("T3 [10,12) 为什么不算重叠", _turn(Q_CAP)) is None
+
+
 class TestAdopt:
     """规范句再喂回去时 `nlu` 不再出现，靠 `adopt` 接力，否则链路只走一跳。"""
 

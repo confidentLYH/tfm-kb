@@ -43,6 +43,9 @@ def follow(text: str, prev: F.Turn) -> F.Turn:
     if p.kind == "why":
         print(f"问：{text}\n{F.why_text(prev)}\n")
         return prev
+    if p.kind in ("orphan", "need_window"):
+        print(f"问：{text}\n〔承接〕{p.note}\n")
+        return prev
     if p.question is None:
         print(f"〔承接〕{p.note}\n")
         return prev
@@ -73,6 +76,12 @@ def main() -> int:
     t = turn("BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗")
     follow("进路是什么", t)
     follow("你们有多少条术语", t)
+
+    print("=" * 66, "\n对话四：说得不全时，问清楚而不是回「我没读准」\n", "=" * 66)
+    t = turn("BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗")
+    follow("再来一段", t)          # 没有车次、没有起止 → 问要什么
+    follow("[10,12) 会不会超", t)   # 有区间没车次 → 问记在谁名下
+    follow("T3 [10,12) 呢", t)      # 带车次的裸窗 → 直接补上
     return 0
 
 

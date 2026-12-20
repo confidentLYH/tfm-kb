@@ -155,3 +155,7 @@ python tools/sim_followups.py                 # 六组对话逐轮打印
 python tools/sim_followups.py out.json        # 同时落 JSON 明细
 python examples\54_followup_chat.py           # 三段对话（含承接自洽断言）
 ```
+
+**一个自检出来的补丁**：交互里第一句就敲「为什么」，原来是「这句我没读准」——读得准，
+缺的是上一句。现在回：「这类话要接着上一句才成立，我现在手上没有上一问」+ 一句可照抄的完整问法。
+单次调用（`python tools/ask.py 为什么`）同样处理。

@@ -47,6 +47,9 @@ from dataclasses import dataclass
 #: 否则「再加 [10,12)」不知道该记在谁名下。
 _WIN = re.compile(
     r"([A-Za-z][A-Za-z0-9_]*)\s*(?:占用)?\s*[\[(]\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*[\])]")
+#: 只给了区间、没给车次（`[10,12) 呢`）：窗认得，但不知道该记在谁名下。
+_WIN_ANY = re.compile(
+    r"[\[(]\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*[\])]")
 #: 「是否超容量？」这类收尾，用来在它前面插新窗。
 _TAIL = re.compile(r"[，,]?\s*是否[^？?]*[？?]\s*$")
 #: 阈值改写的两种说法。
@@ -56,6 +59,25 @@ _GAP = re.compile(r"(?:最小间隔|间隔)\s*(?:改成|改为|变成|换成|是
 _SEC = re.compile(r"^(?:那|那么|换成|换到|改到)?\s*([\w\u4e00-\u9fa5—\-]{1,10}?)\s*(?:区段|段)?\s*(?:呢|怎么样|如何|会怎样)[？?]?\s*$")
 #: 「为什么」的几种说法（整句匹配，避免把「为什么 BC 段超容量」当成追问依据）。
 _WHY = ("为什么", "凭什么", "依据", "证据", "为什么这么判", "怎么说", "怎么算的", "再说一遍")
+#: 没有上文时，这几句不能按「没读准」处理——它们读得准，缺的是上一句。
+_ORPHAN = ("然后呢", "还有呢", "接着呢", "什么意思", "啥意思", "再讲一遍", "换个说法")
+_ORPHAN_NOTE = (
+    "「{say}」这类话要接着上一句才成立，我现在手上没有上一问。\n"
+    "你可以把条件一起写出来，例如：「BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗」；\n"
+    "答完再问「为什么」，我会把判定依据和用到的数据摊给你看。"
+)
+#: 说要加一段占用，却没给车次或起止。
+_START_ONLY = re.compile(r"从\s*\d+\s*点?\s*(?:开始|起)")
+_NEED_WINDOW_NOTE = (
+    "要加一段占用，我得知道**哪列车**、**从几点到几点**——这两样缺一样都判不了，"
+    "我不会替你编一段。\n"
+    "可以这样说：「再加 T3 [10,12)」，或者说「T3 从 10 点到 12 点」。"
+)
+_NEED_TRAIN_NOTE = (
+    "这段占用记在**哪列车**名下？给个车次号我才能加进去——没有车次就分不清"
+    "是同一列车占用两处（那是数据自相矛盾）还是两列车。\n"
+    "可以这样说：「T3 [10,12)」或「再加 T3 [10,12)」。"
+)
 
 
 @dataclass(frozen=True)
@@ -106,6 +128,27 @@ def _is_why(text: str) -> bool:
     return any(t.startswith(k) and len(t) <= len(k) + 8 for k in ("为什么", "凭什么"))
 
 
+def _is_bare_window(text: str) -> bool:
+    """整句只有一段窗 + 一句语气词：`T3 [10,12) 呢` / `[10,12) 会不会超`。
+
+    这一步是有意的：用户补窗时通常不再说「再加」。但只在**整句几乎就是那段窗**时认，
+    句子里有别的内容（例如「T3 [10,12) 为什么不算重叠」）就不猜。
+    """
+    t = text.strip()
+    m = _WIN_ANY.search(t)
+    if not m:
+        return False
+    rest = (t[: m.start()] + t[m.end():]).strip()
+    rest = re.sub(r"[\s，,。？?！!、]+", "", rest)
+    return len(rest) <= 4
+
+
+def _is_orphan(text: str) -> bool:
+    """离开上一句就不成立的那类话（第一句就是「为什么」）。"""
+    t = text.strip().rstrip("？?。 ")
+    return t in _ORPHAN or _is_why(t) and len(t) <= 4
+
+
 def _split_tail(canonical: str) -> tuple[str, str]:
     """`…T2 占用 [6,10)，是否超容量？` → (…T2 占用 [6,10)，, 是否超容量？)"""
     m = _TAIL.search(canonical)
@@ -131,10 +174,15 @@ def _head_and_rest(canonical: str) -> tuple[str, str]:
 
 def plan(text: str, turn: Turn | None) -> Plan | None:
     """看一眼这句话是不是在接着上一轮说；不是就返回 `None`（照常当新问题）。"""
-    if turn is None:
-        return None
     t = (text or "").strip()
     if not t:
+        return None
+
+    if turn is None:
+        # 没有上文，但这句话本身离开上文就不成立（「为什么」「然后呢」）。
+        # 这时候说「我没读准」是答非所问——它读得很准，只是缺上一句。
+        if _is_orphan(t):
+            return Plan("orphan", None, _ORPHAN_NOTE.format(say=t))
         return None
 
     if _is_why(t):
@@ -145,13 +193,20 @@ def plan(text: str, turn: Turn | None) -> Plan | None:
     head, rest = _head_and_rest(turn.canonical)
     base, tail = _split_tail(rest) if rest else _split_tail(turn.canonical)
 
-    # ① 加一段窗
-    if any(k in t for k in ("再加", "加上", "还有", "同时", "另外")) and _WIN.search(t):
+    # ① 加一段窗（带「再加」直接算；只丢一段窗和「呢」也算——补一句占用是这里最常做的事）
+    if _WIN.search(t) and (
+            any(k in t for k in ("再加", "加上", "还有", "同时", "另外")) or _is_bare_window(t)):
         add = [_norm_window(*m.groups()) for m in _WIN.finditer(t)]
         if add:
             new_rest = base + "，" + "，".join(add) + ("，" + tail if tail else "")
             return Plan("add_window", head + new_rest,
                         f"往后追加 {len(add)} 段占用，其余不动")
+
+    # ①b 说要加，但没给车次或起止——问清楚，不猜
+    if _is_bare_window(t) and not _WIN.search(t):
+        return Plan("need_window", None, _NEED_TRAIN_NOTE)
+    if any(k in t for k in ("再来", "再加", "加一段", "多一列", "再多")) or _START_ONLY.search(t):
+        return Plan("need_window", None, _NEED_WINDOW_NOTE)
 
     # ② 去掉一段窗
     if any(k in t for k in ("去掉", "删掉", "移除", "不算")) and re.search(r"[A-Za-z]\w*", t):
