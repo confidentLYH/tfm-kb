@@ -199,9 +199,12 @@ class TestAdopt:
         t1 = _turn(Q_CAP)
         p1 = F.plan("再加 T3 [10,12) 呢", t1)
         a2 = answer(p1.question)
-        assert F.remember(a2, p1.question) is None      # 丢了上下文（这是真实行为）
-        t2 = F.adopt(t1, p1, a2, p1.question)
-        assert t2.canonical == p1.question
+        # N89（D-104）：规范句直接走文本检查器时不再"丢上下文"——remember 从 NLU 补回规范句。
+        # 这是对旧行为（返回 None、必须靠 adopt）的**有意收紧**，第三句因此不依赖 adopt 也接得上。
+        t2 = F.remember(a2, p1.question)
+        assert t2 is not None and t2.canonical == p1.question
+        t2b = F.adopt(t1, p1, a2, p1.question)
+        assert t2b.canonical == p1.question
         p2 = F.plan("容量改成 1", t2)                    # 第三句仍然接得上
         assert p2 is not None and p2.kind == "set_capacity"
         assert "T3 占用 [10,12)" in p2.question          # 第二句加的那段还在

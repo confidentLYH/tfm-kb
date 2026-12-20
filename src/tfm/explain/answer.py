@@ -735,14 +735,15 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
     from ..modes import answer_capability as _capability
     from ..modes import answer_definition as _define
 
-    defined = _define(text)
-    if defined is not None:
-        return defined
-    # N76（D-91）：问"你能干什么"属于自述，不是判定，也不是"没读准"。
-    # 放在释义之后，因为「什么是列车」这类句子里也可能出现能力词；释义更具体，优先。
+    # N89：问「你是谁 / 这系统是干嘛的」属于自述，不是术语释义（以前「你是什么」会被释义拿去说
+    # 「本库没有收录『你』」）。能力询问的命中词都是整句式（见 capability.CUES），
+    # 「什么是列车」这类术语问法不含它们，所以放释义之前不会抢走释义题。
     capable = _capability(text)
     if capable is not None:
         return capable
+    defined = _define(text)
+    if defined is not None:
+        return defined
     # N77（D-92）：四类做不了的事（预测 / 优化 / 实时 / 闲聊）给交接单，而不是一句"不支持"。
     from ..modes import answer_handoff as _handoff
 

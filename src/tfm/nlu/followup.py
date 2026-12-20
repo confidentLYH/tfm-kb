@@ -55,6 +55,17 @@ _TAIL = re.compile(r"[，,]?\s*是否[^？?]*[？?]\s*$")
 #: 阈值改写的两种说法。
 _CAP = re.compile(r"(?:容量|上限)\s*(?:改成|改为|变成|换成|是|为)\s*(\d+(?:\.\d+)?)")
 _GAP = re.compile(r"(?:最小间隔|间隔)\s*(?:改成|改为|变成|换成|是|为)\s*(\d+(?:\.\d+)?)")
+#: N89：超速题的阈值/速度改写。「限速改成 100 呢」「速度改成 60 km/h 呢」。
+_SU = r"(?:\s*(km/h|千米/小时|公里/小时|千米每小时|公里每小时|m/s|米/秒))?"
+_LIMIT_CHG = re.compile(
+    r"(?:限速|限制速度|限速值)\s*(?:改成|改为|变成|换成|调成|调到|提高到|提到|放宽到|降到)"
+    rf"\s*(\d+(?:\.\d+)?){_SU}")
+_SPEED_CHG = re.compile(
+    rf"(?:速度|车速|跑|记为)\s*(?:改成|改为|变成|换成|调成|调到)\s*(\d+(?:\.\d+)?){_SU}")
+_LIMIT_ORIG = re.compile(
+    r"(限速(?:值)?\s*)\d+(?:\.\d+)?(?:\s*(?:km/h|千米/小时|公里/小时|千米每小时|公里每小时|m/s|米/秒))?")
+_SPEED_ORIG = re.compile(
+    r"((?:速度|车速|跑)\s*(?:记为|为|是)?\s*)\d+(?:\.\d+)?(?:\s*(?:km/h|千米/小时|公里/小时|千米每小时|公里每小时|m/s|米/秒))?")
 #: 换区段：`那 XY 段呢` / `换成 AB 段` / `XY 区段呢`。
 _SEC = re.compile(r"^(?:那|那么|换成|换到|改到)?\s*([\w\u4e00-\u9fa5—\-]{1,10}?)\s*(?:区段|段)?\s*(?:呢|怎么样|如何|会怎样)[？?]?\s*$")
 #: 「为什么」的几种说法（整句匹配，避免把「为什么 BC 段超容量」当成追问依据）。
@@ -226,17 +237,28 @@ def _plan_compute(t: str, turn: Turn) -> Plan | None:
     # ① 通行能力 vs 需求：`需求改成 2000`
     if turn.task == "capacity_demand":
         m = _RE_CAP_Q.search(t)
-        if not m or not _is_rewrite_sentence(t, m.span()):
-            return None
-        key = m.group(1)
-        num = m.group(2)
-        if key == "通行能力" and "capacity" not in params or key == "需求" and "demand" not in params:
-            return Plan("compute_unsupported", None, _unsupported(turn))
-        pat = _RE_ORIG_CAP if key == "通行能力" else _RE_ORIG_DEM
-        new_q = pat.sub(f"{key} {num}", turn.question, count=1)
-        if new_q == turn.question:
-            return Plan("compute_unsupported", None, _unsupported(turn))
-        return Plan("compute_rewrite", new_q, f"把「{key}」换成 {num}，其余不动，再算一遍")
+        span = None
+        if m:
+            tail = re.match(r"\s*(?:veh/h|辆/h|辆每小时|pcu/h)", t[m.end():])
+            span = (m.start(), m.end() + (tail.end() if tail else 0))
+        if m and _is_rewrite_sentence(t, span):
+            key = m.group(1)
+            num = m.group(2)
+            if key == "通行能力" and "capacity" not in params or key == "需求" and "demand" not in params:
+                return Plan("compute_unsupported", None, _unsupported(turn))
+            pat = _RE_ORIG_CAP if key == "通行能力" else _RE_ORIG_DEM
+            new_q = pat.sub(f"{key} {num}", turn.question, count=1)
+            if new_q == turn.question:
+                return Plan("compute_unsupported", None, _unsupported(turn))
+            return Plan("compute_rewrite", new_q, f"把「{key}」换成 {num}，其余不动，再算一遍")
+        # N89：只说「换成 2000 veh/h 呢」——上一问里通行能力、需求都是 veh/h，不猜改哪一个
+        bare = re.search(rf"({_N})\s*(?:veh/h|辆/h|辆每小时|pcu/h)", t)
+        if bare and _is_rewrite_sentence(t, bare.span()):
+            return Plan("compute_need", None,
+                        "上一问里有两个 veh/h 的量：通行能力和需求。要改的是哪一个？"
+                        f"请说「需求改成 {bare.group(1)} veh/h 呢」或「通行能力改成 {bare.group(1)} veh/h 呢」，"
+                        "我再按新数重算。")
+        return None
 
     # ② 重叠题：`T2 换成 [9,12) 呢`——必须带车次，不然不知道换哪一段
     if turn.task == "interval_overlap":
@@ -300,17 +322,53 @@ def _plan_compute(t: str, turn: Turn) -> Plan | None:
     return Plan("compute_rewrite", new_q, f"把「{label}」换成 {raw}，其余不动，再算一遍")
 
 
+_CHECK_KIND_TO_NLU = {"capacity": "capacity", "gap": "gap", "speed_unit": "speed"}
+
+
+def _recover_direct_check(ans, question: str, detail: dict) -> Turn | None:
+    """N89：同义改写直接走文本检查器时，`detail.nlu` 没挂，但这句话本身读得完整。
+
+    70 人试跑里学生问「BC 区段容量 2，T1 占用 [0,8)，T2 占用 [6,10)，超容量吗」
+    被判对了，下一句「容量改成 1 呢」却被当成从零开始的新题、还反过来说"没有上一问"。
+    这里只对**题面自己就判得出**（trace 里是 `check:source=text`）且 NLU 读全了的轮次补回规范句；
+    知识库路径（facts 给的）不补——题面本身信息不全，补出来的句子会换结论。
+    """
+    if getattr(ans, "action", None) != "explain":
+        return None
+    trace = tuple(getattr(ans, "trace", ()) or ())
+    if "check:source=text" not in trace:
+        return None
+    kind = _CHECK_KIND_TO_NLU.get(str(detail.get("kind") or ""))
+    if kind is None:
+        return None
+    from .utterance import read
+
+    r = read(question)
+    if not getattr(r, "usable", False) or str(getattr(r, "kind", "")) != kind:
+        return None
+    return Turn(
+        question=question,
+        canonical=r.canonical(),
+        kind=kind,
+        section=getattr(r, "section", None),
+        answer=getattr(ans, "text", "") or "",
+        verdict=getattr(ans, "verdict", None),
+        note=str(detail.get("note") or ""),
+    )
+
+
 def remember(ans, question: str) -> Turn | None:
     """把一轮答复收成可承接的 `Turn`。
 
-    判定题看 `detail.nlu.canonical`；计算题（N84）看 `detail.compute.task`；
+    判定题看 `detail.nlu.canonical`（N89 起：直接走文本检查器的同义问法从 NLU 补回规范句）；
+    计算题（N84）看 `detail.compute.task`；
     释义 / 元信息 / 转交既没有规范句也不是计算题 → `None`（下一句不硬接）。
     """
     detail = getattr(ans, "detail", None) or {}
     nlu = detail.get("nlu") or {}
     canonical = nlu.get("canonical")
     if not canonical:
-        return _compute_turn(ans, question)
+        return _recover_direct_check(ans, question, detail) or _compute_turn(ans, question)
     return Turn(
         question=question,
         canonical=canonical,
@@ -401,6 +459,29 @@ def _head_and_rest(canonical: str) -> tuple[str, str]:
     return (canonical[: i + 1], canonical[i + 1:].strip()) if i > 0 else (canonical, "")
 
 
+def _plan_speed(t: str, turn: Turn) -> Plan | None:
+    """超速题的改写：只换限速或只换实测速度，其余（车次、单位、另一项）不动。
+
+    在**上一问原话**上改，不在 NLU 规范句上改：规范句里单位被规整掉了
+    （`T1 速度记为 90，限速 80，是否超速？` 不带 km/h），改写后重判会因为
+    「90 没写单位」被拒；原话里若写了 km/h / m/s 就原样保留。
+    """
+    m = _LIMIT_CHG.search(t)
+    if m:
+        val = m.group(1) + (f" {m.group(2)}" if m.group(2) else "")
+        new_q, n = _LIMIT_ORIG.subn(lambda mm: mm.group(1) + val, turn.question, count=1)
+        if n and new_q != turn.question:
+            return Plan("set_limit", new_q, f"把「限速」改成 {val}，其余不动，再判一遍")
+    m = _SPEED_CHG.search(t)
+    if m:
+        val = m.group(1) + (f" {m.group(2)}" if m.group(2) else "")
+        new_q, n = _SPEED_ORIG.subn(lambda mm: mm.group(1) + val, turn.question, count=1)
+        if n and new_q != turn.question:
+            who = turn.canonical.split("，")[0].split()[0]
+            return Plan("set_speed", new_q, f"把「{who} 的速度」改成 {val}，其余不动，再判一遍")
+    return None
+
+
 def plan(text: str, turn: Turn | None) -> Plan | None:
     """看一眼这句话是不是在接着上一轮说；不是就返回 `None`（照常当新问题）。"""
     t = (text or "").strip()
@@ -422,6 +503,12 @@ def plan(text: str, turn: Turn | None) -> Plan | None:
     if turn.is_compute:
         # N84：计算题的第二句（换成 100 km/h 呢）按上一问原话换一个数，再走同一条算术管线
         return _plan_compute(t, turn)
+
+    if turn.kind == "speed":
+        # N89：超速题的第二句（限速改成 100 呢 / 速度改成 60 呢）
+        got = _plan_speed(t, turn)
+        if got is not None:
+            return got
 
     head, rest = _head_and_rest(turn.canonical)
     base, tail = _split_tail(rest) if rest else _split_tail(turn.canonical)
