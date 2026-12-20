@@ -18,7 +18,7 @@ import math
 import re
 from dataclasses import dataclass, field
 
-from .units import Quantity, parse_quantities
+from .units import (Quantity, SPEED_TO_KMH, parse_quantities, speed_to_kmh)
 
 EPS = 1e-9
 
@@ -222,6 +222,42 @@ def _p_capacity(t: str) -> NumericResult | None:
               note="需求未超能力，超出量为 0")
 
 
+_SPEED_UNIT_ALIASES = {
+    "km/h": "km/h", "kmh": "km/h", "千米/时": "km/h", "公里/小时": "km/h",
+    "m/s": "m/s", "米/秒": "m/s", "mps": "m/s",
+}
+_SPEED_UNIT_PAT = r"(km/h|kmh|千米/时|公里/小时|m/s|米/秒|mps)"
+_RE_SPEED_CONVERT_Q = re.compile(
+    rf"(\d+(?:\.\d+)?)\s*{_SPEED_UNIT_PAT}\s*(?:等于|是|折合|换算成|换算为|换成|转成|化成)\s*"
+    rf"(?:多少|几)?\s*{_SPEED_UNIT_PAT}")
+
+
+def _p_speed_convert(t: str) -> NumericResult | None:
+    """N90：纯速度单位换算题——「90 km/h 等于多少 m/s」/「90 km/h 换算成 m/s」。
+
+    与 `_p_unit_convert` 的「核对声明值对不对」不同，这里没有待核对的声明值：
+    题面直接问结果。仍走同一条独立复算（用反方向乘回去看能否回到原值），算不回来就拒答。
+    """
+    m = _RE_SPEED_CONVERT_Q.search(t or "")
+    if not m:
+        return None
+    value = float(m.group(1))
+    from_raw, to_raw = m.group(2), m.group(3)
+    from_unit = _SPEED_UNIT_ALIASES.get(from_raw)
+    to_unit = _SPEED_UNIT_ALIASES.get(to_raw)
+    if from_unit is None or to_unit is None:
+        return None
+    if from_unit == to_unit:
+        return _r("speed_convert", "NOT_APPLICABLE", diag=("unbound",),
+                  proof={"reason": "两侧同单位，无换算可做"}, note="两边是同一个单位")
+    kmh = speed_to_kmh(value, from_unit)
+    result = round(kmh / SPEED_TO_KMH[to_unit], 6)
+    proof = {"value": value, "from_unit": from_unit, "to_unit": to_unit,
+             "kmh": round(kmh, 6), "result": result}
+    return _r("speed_convert", "ENTAILED", result, proof, ("numeric",),
+              note=f"{value:g} {from_unit} = {result:g} {to_unit}（口径：1 m/s = 3.6 km/h）")
+
+
 def _p_unit_convert(t: str) -> NumericResult | None:
     """换算核对：题面给出"要求值"和"系统输出值"，两者单位可能不同。"""
     if not any(k in t for k in ("换算", "单位")):
@@ -330,7 +366,7 @@ def _p_interval_overlap(t: str) -> NumericResult | None:
 
 
 TASKS = (_p_milp, _p_travel_time, _p_speed_from_time, _p_headway_capacity,
-         _p_interval_overlap, _p_capacity, _p_unit_convert, _p_sum,
+         _p_interval_overlap, _p_speed_convert, _p_capacity, _p_unit_convert, _p_sum,
          _p_under_specified)
 
 
@@ -475,6 +511,17 @@ def verify(res: NumericResult) -> list[Check]:
         expect_value = round(over, 6) if over > EPS else 0.0
         checks.append(Check("超出量可重算", abs((res.value or 0.0) - expect_value) < 1e-6,
                             f"{(res.value or 0.0):g} vs {expect_value:g}"))
+
+    elif res.task == "speed_convert":
+        # 独立复算：把结果按反方向乘回去，看是否回到原值（不读 solve 算出的 result）
+        value, fu, tu = p.get("value"), p.get("from_unit"), p.get("to_unit")
+        if value is None or fu not in SPEED_TO_KMH or tu not in SPEED_TO_KMH:
+            checks.append(Check("换算所需参数齐全", False, f"value={value} {fu}->{tu}"))
+        else:
+            back = speed_to_kmh(res.value or 0.0, tu) / SPEED_TO_KMH[fu]
+            checks.append(Check("反向换回原值", abs(back - value) < 1e-6,
+                                f"{back:g} vs {value:g}"))
+            checks.append(Check("原值与结果单位不同", fu != tu, f"{fu}->{tu}"))
 
     elif res.task == "unit_convert":
         # 用 .get：即使上游漏了键也不能把整条链路打成异常（N14 的 KeyError 教训）

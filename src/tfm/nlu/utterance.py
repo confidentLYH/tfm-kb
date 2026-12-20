@@ -53,6 +53,12 @@ _PAIR_HINT_RE = re.compile(r"(?<![A-Za-z])([A-Z])([A-Z])(?![A-Za-z])\s*(?=区段
 #: 区段：提示词后面跟的两个字母，如 `区段 BC`
 _HINT_PAIR_RE = re.compile(r"(?:区段|区间|闭塞分区|分区|站间|断面|段)\s*([A-Z])([A-Z])(?![A-Za-z])")
 
+#: N90：单字母区段，如 `C 区段容量 3` / `区段 C`。第 7 轮试跑里教师用「C 区段」提问
+#: 被判对了，下一句「再加 T4…」却接不上——因为 NLU 只认两个字母的区段，remember 拿不到
+#: 规范句。单字母跟在「区段/区间/段」前面或后面时同样是区段名，不该被当成英文单词。
+_PAIR_HINT_SINGLE_RE = re.compile(r"(?<![A-Za-z])([A-Z])(?![A-Za-z])\s*(?=区段|区间|闭塞分区|分区|站间|断面|段)")
+_HINT_PAIR_SINGLE_RE = re.compile(r"(?:区段|区间|闭塞分区|分区|站间|断面|段)\s*([A-Z])(?![A-Za-z])")
+
 #: 阈值：容量类。"能力是 2 列" / "上限 2" / "最多能放 2 列"
 _CAP_ALT_RE = re.compile(
     r"(?:通过能力|通行能力|输送能力|运输能力|能力|容量|上限|满载)"
@@ -126,7 +132,11 @@ def _section(text: str) -> str | None:
     if got:
         return got
     m = _PAIR_RE.search(text) or _PAIR_HINT_RE.search(text) or _HINT_PAIR_RE.search(text)
-    return f"Section_{m.group(1)}{m.group(2)}" if m else None
+    if m:
+        return f"Section_{m.group(1)}{m.group(2)}"
+    # N90：单字母区段（`C 区段` / `区段 C`）
+    m = _PAIR_HINT_SINGLE_RE.search(text) or _HINT_PAIR_SINGLE_RE.search(text)
+    return f"Section_{m.group(1)}" if m else None
 
 
 def _num(text: str, patterns) -> tuple[float | None, str, "re.Match | None"]:

@@ -64,7 +64,7 @@ def render_decision(d, store=None) -> str:
 def render_numeric(res, checks=None) -> str:
     """数值结果 → 解释。必须把"用了哪些数、复算过没有"说出来。"""
     head = {"sum": "求和", "capacity_demand": "通行能力与需求比较",
-            "unit_convert": "单位换算核对", "milp_order": "单线区段顺序占用最小总延误",
+            "unit_convert": "单位换算核对", "speed_convert": "速度单位换算", "milp_order": "单线区段顺序占用最小总延误",
             "travel_time": "行程时间", "speed_from_time": "平均速度",
             "headway_capacity": "按间隔算通过能力", "interval_overlap": "占用窗是否重叠",
             "under_specified": "参数不足", "none": "非数值任务"}.get(res.task, res.task)

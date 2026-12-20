@@ -45,6 +45,7 @@ _NUMERIC_CN = {
     "speed_from_time": "平均速度",
     "headway_capacity": "每小时能力（间隔反算）",
     "unit_convert": "单位换算核对",
+    "speed_convert": "速度单位换算（km/h ↔ m/s）",
     "sum": "同单位求和",
     "milp_order": "单线顺序占用最小延误",
 }

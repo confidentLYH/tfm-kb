@@ -117,6 +117,17 @@ class _Session:
         """上一轮在等补一格：先当补充喂进去。返回 None 表示改走新问题。"""
         line = req.question
         csess = self.clarify
+        # N90：补格等待态收到「为什么」——不要当槽位没收。用户在问「为什么还没判」，
+        # 把待补说明原样复述一遍、保持等待态，不消耗拒绝次数，也不覆盖上一问。
+        if _followup._is_why(line):
+            prev = dict(self.pending or self.last_response or {})
+            base = str(prev.get("answer") or "")
+            prev.update({
+                "question": line,
+                "verdict": None,
+                "answer": "你在问为什么还没给出结论——系统还在等上一格，原话如下：\n" + base,
+            })
+            return self._envelope(req, prev, followed="复述待补说明，不重判")
         if line in _CANCEL:
             self.clarify = None
             self.pending = None

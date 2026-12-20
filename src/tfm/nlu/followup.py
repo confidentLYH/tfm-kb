@@ -262,6 +262,38 @@ def _plan_compute(t: str, turn: Turn) -> Plan | None:
 
     # ② 重叠题：`T2 换成 [9,12) 呢`——必须带车次，不然不知道换哪一段
     if turn.task == "interval_overlap":
+        # N90：两段窗一起重写（第 7 轮学生 S26：「那 T1 [0,8) 和 T2 [7,10) 呢」）。
+        # 上一问也是两段窗，这里按出现顺序把两段都换掉，其余句子不动。
+        wins = list(_RE_WIN_Q.finditer(t))
+        if len(wins) >= 2:
+            two = wins[:2]
+            spans = [m.span() for m in two]
+            rest = t[:spans[0][0]] + t[spans[0][1]:spans[1][0]] + t[spans[1][1]:]
+            rest = re.sub(r"[\s，,。？?！!、：:]+", "", rest)
+            for w in ("那么", "那", "如果", "若是", "假设", "假如", "把", "将", "和", "与", "跟",
+                      "改成", "换成", "改为", "变成", "占用窗", "两段", "这两段", "两个", "都",
+                      "分别", "呢", "的话", "试试", "看看", "再算", "算", "再判"):
+                rest = rest.replace(w, "")
+            if rest == "" and (any(c in t for c in _REWRITE_CUES)
+                               or t.rstrip("？?。 ").endswith("呢")):
+                if any(not m.group(1) for m in two):
+                    return Plan("compute_need", None,
+                                "要换哪两段窗？两段都带上车次号我才能换，例如：「那 T1 [0,8) 和 T2 [7,10) 呢」。")
+                originals = list(_RE_WIN_Q.finditer(turn.question))
+                if len(originals) != 2:
+                    return Plan("compute_unsupported", None,
+                                f"上一问里不是两段占用窗，换不了。上一问是：{turn.question}")
+                out, pos = [], 0
+                for om, nm in zip(originals, two):
+                    out.append(turn.question[pos:om.start()])
+                    out.append(f"{nm.group(1)} {nm.group(2)}{nm.group(3)},{nm.group(4)}{nm.group(5)}")
+                    pos = om.end()
+                out.append(turn.question[pos:])
+                new_q = "".join(out)
+                said = "、".join(f"{m.group(1)} {m.group(2)}{m.group(3)},{m.group(4)}{m.group(5)}"
+                                for m in two)
+                return Plan("compute_rewrite", new_q,
+                            f"把两段占用窗换成 {said}，其余不动，再算一遍")
         mw = _RE_WIN_Q.search(t)
         if not mw:
             return None

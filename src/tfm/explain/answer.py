@@ -741,8 +741,17 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
     capable = _capability(text)
     if capable is not None:
         return capable
+    from ..modes import answer_meta as _meta
+
     defined = _define(text)
     if defined is not None:
+        # N90：术语表里没有的词，如果它其实是「问系统自己」的元概念（schema / 谓词对齐），
+        # 释义的「未收录」会先把话说完——用户问的是契约版本或对齐台账，不是要术语定义。
+        if (getattr(defined, "action", None) == "refuse"
+                and "no_term" in (getattr(defined, "codes", ()) or ())):
+            about_meta = _meta(text)
+            if about_meta is not None:
+                return about_meta
         return defined
     # N77（D-92）：四类做不了的事（预测 / 优化 / 实时 / 闲聊）给交接单，而不是一句"不支持"。
     from ..modes import answer_handoff as _handoff
@@ -755,8 +764,6 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
     # 12 人试用里 36 问有 11 问栽在这——它们不是交通判断题，是元问题；以前全落进兜底拒答，
     # 而兜底那句"我没读准"把责任推给了用户的表达。放在转交之后：带数字或 `[` 的句子
     # 本来就进不了这里（两边同一条护栏），不会抢判定题。
-    from ..modes import answer_meta as _meta
-
     about_self = _meta(text)
     if about_self is not None:
         return about_self
