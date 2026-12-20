@@ -743,6 +743,12 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
     capable = _capability(text)
     if capable is not None:
         return capable
+    # N77（D-92）：四类做不了的事（预测 / 优化 / 实时 / 闲聊）给交接单，而不是一句"不支持"。
+    from ..modes import answer_handoff as _handoff
+
+    gave = _handoff(text)
+    if gave is not None:
+        return gave
 
     res = _answer_once(text, store=store, rules=rules, ontology=ontology,
                        as_of=as_of, agent=agent, allow_repair=allow_repair)

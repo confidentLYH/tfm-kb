@@ -38,7 +38,8 @@ from ..explain.answer import answer as _answer
 #: 契约版本。字段增删必须升版本号，上游据此判断能否解析。
 #: 1.2（N74 / D-89）：新增 `mode` / `grade`——回答不再只有"判定"一种。
 #: 1.3（N75 / D-90）：新增 `compute`——数值答案的可复算卡（输入/公式/逐项校验/复跑命令）。
-SCHEMA_VERSION = "1.3"
+#: 1.4（N77 / D-92）：新增 `handoff`——做不了的四类事给结构化交接单。
+SCHEMA_VERSION = "1.4"
 
 #: 工具名（function calling 用）
 TOOL_NAME = "tfm_check"
@@ -77,6 +78,19 @@ def clarify_of(ans) -> list[dict] | None:
     # （`route=check` 走这里）。都没有才返回空列表——它表示"要问但列不出来"。
     slots = getattr(ans, "slots", ()) or (getattr(ans, "detail", None) or {}).get("missing")
     return [dict(s) for s in slots] if slots else []
+
+
+def handoff_of(ans) -> dict | None:
+    """转交交接单（N77 / D-92）。不是转交就 `None`。
+
+    交接单要说清四件事：缺的是数据/模型/权限、通常从哪个系统来、我为什么不做、以及
+    「同一件事里我能答的那一小块」——最后这条最容易被省掉，而它恰恰是用户下一步要用的。
+    """
+    if getattr(ans, "mode", None) != "handoff":
+        return None
+    detail = getattr(ans, "detail", None) or {}
+    box = detail.get("handoff")
+    return dict(box) if isinstance(box, dict) else None
 
 
 def compute_of(ans) -> dict | None:
@@ -195,6 +209,10 @@ def caveats_of(ans) -> list[str]:
     # N75（D-90）：B 级 = 可复算。说清"复算通过"只覆盖算式，不覆盖口径选择。
     if grade == "B" and getattr(ans, "mode", None) == "compute":
         add("数值结论来自确定性计算并已独立复算；复算覆盖算式与单位，不覆盖「该不该用这个口径」")
+    # N77（D-92）：转交必须说清"我没做"≠"做不到"，也不许替别的系统打包票。
+    if getattr(ans, "mode", None) == "handoff":
+        add("这是转交，不是能力评价：本系统不做这一类，交接单里写的是缺什么、从哪来，"
+            "不代表别处一定能解")
     # N76（D-91）：能力自述是本系统的自报，不是第三方评测。
     if getattr(ans, "mode", None) == "capability":
         add("这是系统的能力自述（P 级）：清单取自当前代码与题库规模，不是第三方评测结论")
@@ -218,6 +236,7 @@ def ask_json(question: str, *, store=None, **kwargs) -> dict:
         "mode": getattr(ans, "mode", None),
         "grade": getattr(ans, "grade", None),
         "compute": compute_of(ans),
+        "handoff": handoff_of(ans),
         "trace": list(ans.trace),
     })
 

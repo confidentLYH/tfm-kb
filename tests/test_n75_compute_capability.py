@@ -46,9 +46,9 @@ class TestComputeCard:
         assert a.mode == "compute" and a.grade == "B"
         assert a.detail["compute"]["inputs"]["capacity"] == 1800
 
-    def test_契约_1_3_带_compute_字段(self):
+    def test_契约_1_4_带_compute_字段(self):
         p = ask_json(Q_CAP)
-        assert p["schema_version"] == SCHEMA_VERSION == "1.3"
+        assert p["schema_version"] == SCHEMA_VERSION == "1.4"
         assert "compute" in p
         assert p["compute"]["task"] == "capacity_demand"
         assert p["mode"] == "compute" and p["grade"] == "B"

@@ -38,6 +38,9 @@ from .tasks import NumericResult, solve, verify
 #: 任务的中文名。与 `render_numeric` 的措辞保持一致，避免同一件事两种说法。
 TASK_CN: dict[str, str] = {
     "milp_order": "单线区段顺序占用（最小总延误）",
+    "travel_time": "行程时间（距离 ÷ 速度）",
+    "speed_from_time": "平均速度（距离 ÷ 用时）",
+    "headway_capacity": "按最小间隔算每小时通过能力",
     "capacity_demand": "通行能力与需求比较",
     "unit_convert": "单位换算核对",
     "sum": "同单位求和",
@@ -48,6 +51,9 @@ TASK_CN: dict[str, str] = {
 #: 「怎么算的」一句话。刻意写成**可检验的算式**，不是"系统计算得到"。
 FORMULA: dict[str, str] = {
     "milp_order": "枚举全部进入次序 → 按就绪时刻顺排、每条占用后加最小间隔 → 累加延误，取最小",
+    "travel_time": "时间 = 距离 ÷ 速度（先把 km 化 m、km/h 化 m/s，结果换成分钟）",
+    "speed_from_time": "速度 = 距离 ÷ 用时（距离化 km，用时化小时，结果 km/h）",
+    "headway_capacity": "每小时列数 = ⌊1 小时 ÷ 最小间隔⌋（向下取整：再开一列就超）",
     "capacity_demand": "差额 = 需求 − 能力；差额 > 0 记「不成立」，否则记「成立」并给余量",
     "unit_convert": "两边都化到秒（1 分 = 60 秒，1 时 = 3600 秒）再比大小",
     "sum": "先统一单位，再逐项相加",

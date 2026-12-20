@@ -76,7 +76,7 @@ class TestHandle:
                       "facts": list(CAP)})
         assert got["id"] == "q1" and got["ok"] is True
         r = got["response"]
-        assert r["schema_version"] == "1.3"
+        assert r["schema_version"] == "1.4"
         assert r["verdict"] == "CONFLICT"
         assert r["action"] == "explain"
 

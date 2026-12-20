@@ -157,6 +157,22 @@ def terms() -> dict:
             "n_project": len(items) - n_clause, "items": items}
 
 
+def handoff() -> dict:
+    """转交四族（N77 / D-92）。同样**从代码生成**：四族的 need / from_where / why_not /
+    instead 只有一份真相，界面上不许手抄一份。
+    """
+    try:
+        sys.path.insert(0, str(ROOT / "src"))
+        from tfm.modes.handoff import FAMILIES, handoff_payload  # noqa: PLC0415
+    except Exception as exc:  # pragma: no cover
+        print(f"[warn] 转交数据生成失败（{exc}）", file=sys.stderr)
+        return {"n": 0, "items": []}
+    items = [handoff_payload(k) for k in FAMILIES]
+    for it, k in zip(items, FAMILIES):
+        it["cues"] = list(FAMILIES[k]["cues"])
+    return {"n": len(items), "items": items}
+
+
 def capability_text() -> str:
     """能力自述正文（N76）。**从代码里生成**，不在这里另写一份，避免两处说法打架。"""
     try:
@@ -292,9 +308,11 @@ def main() -> int:
     bch = bench()
     smp = samples()
     trm = terms()
+    hof = handoff()
     lim = limits()
     mt = meta(clauses, know, bch, smp, lim)
     mt["counts"]["terms"] = trm["n"]
+    mt["counts"]["handoff"] = hof["n"]
     mt["capability"] = capability_text()
 
     files = {
@@ -304,6 +322,7 @@ def main() -> int:
         "bench": write_json("bench.json", bch),
         "samples": write_json("samples.json", smp),
         "terms": write_json("terms.json", trm),
+        "handoff": write_json("handoff.json", hof),
     }
     manifest = {
         "schema": SCHEMA,

@@ -9,16 +9,19 @@
   `explain.answer._answer_numeric` 标成 `mode="compute"`、`grade="B"`。
 - **M6 自述**（`capability`）：问"你能干什么"时给结构化能力清单，数字取自当前代码。
 - **M2 判定**仍走原管线，不从这里分叉。
+- **M6 转交**（`handoff`）：四类做不了的事各给一张交接单（缺什么 / 从哪来 / 我能答的那一小块）。
 - **M4 估计 / M5 方案**尚未实现，**不在这里假装有**。
 
-路由顺序：释义 → 自述 → （落到）判定/计算。释义与自述都不许抢带数字的句子。
+路由顺序：释义 → 自述 → 转交 → （落到）判定/计算。释义与自述都不许抢带数字的句子。
 """
 
-from . import capability, define, router, terms
+from . import capability, define, handoff, router, terms
 from .capability import answer_capability, looks_capability
+from .handoff import answer_handoff, looks_handoff
 from .define import answer as answer_definition
 from .router import looks_definitional, target_of
 
 __all__ = ["answer_definition", "looks_definitional", "target_of",
            "answer_capability", "looks_capability",
-           "capability", "define", "router", "terms"]
+           "answer_handoff", "looks_handoff",
+           "capability", "define", "handoff", "router", "terms"]

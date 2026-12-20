@@ -91,6 +91,104 @@ def _p_milp(t: str) -> NumericResult | None:
               note=f"枚举 {math.perm(len(jobs))} 种次序，最优总延误 {round(total, 6)}")
 
 
+_DIST_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(km|千米|公里|m|米)")
+_SPEED_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(km/h|千米/时|公里/小时|m/s|米/秒)")
+_HOURS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(小时|h)")
+_MIN_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(分钟|min|分)")
+
+_DIST_TO_M = {"km": 1000.0, "千米": 1000.0, "公里": 1000.0, "m": 1.0, "米": 1.0}
+_SPEED_TO_MPS = {"km/h": 1000 / 3600, "千米/时": 1000 / 3600, "公里/小时": 1000 / 3600,
+                 "m/s": 1.0, "米/秒": 1.0}
+
+
+def _dist_speed(t: str):
+    d = _DIST_RE.search(t)
+    v = _SPEED_RE.search(t)
+    if not (d and v):
+        return None, None, None, None
+    dist_m = float(d.group(1)) * _DIST_TO_M[d.group(2)]
+    speed_mps = float(v.group(1)) * _SPEED_TO_MPS[v.group(2)]
+    return dist_m, speed_mps, d.group(0), v.group(0)
+
+
+def _p_travel_time(t: str) -> NumericResult | None:
+    """N79（D-93）：距离 + 速度 → 行程时间。
+
+    只认"给了距离和速度、问要多久"的题；不认"堵多久""晚多久"（那需要模型或时刻表）。
+    """
+    if not any(k in t for k in ("多久", "几小时", "几分钟", "行程时间", "旅行时间", "需要多长时间")):
+        return None
+    dist_m, speed_mps, draw, vraw = _dist_speed(t)
+    if dist_m is None:
+        return None
+    if speed_mps is None or speed_mps <= EPS:
+        return _r("travel_time", "NOT_APPLICABLE", diag=("unbound",),
+                  proof={"reason": "速度缺失或为 0", "distance_raw": draw},
+                  note="缺速度，无法算时间")
+    minutes = dist_m / speed_mps / 60.0
+    return _r("travel_time", "ENTAILED", round(minutes, 6),
+              {"distance_m": round(dist_m, 6), "speed_mps": round(speed_mps, 6),
+               "distance_raw": draw, "speed_raw": vraw, "unit": "min"},
+              note=f"{draw} ÷ {vraw} = {minutes:.6g} 分钟")
+
+
+def _p_speed_from_time(t: str) -> NumericResult | None:
+    """N79（D-93）：距离 + 用时 → 平均速度（km/h）。"""
+    if not any(k in t for k in ("速度是多少", "平均速度", "求速度", "速度多少")):
+        return None
+    d = _DIST_RE.search(t)
+    if d is None:
+        return _r("speed_from_time", "NOT_APPLICABLE", diag=("unbound",),
+                  proof={"reason": "缺距离"}, note="缺距离，无法算速度")
+    dist_m = float(d.group(1)) * _DIST_TO_M[d.group(2)]
+    draw = d.group(0)
+    h = _HOURS_RE.search(t)
+    if h is None:
+        m = _MIN_RE.search(t)
+        if m is None:
+            return _r("speed_from_time", "NOT_APPLICABLE", diag=("unbound",),
+                      proof={"reason": "缺用时"}, note="缺用时，无法算速度")
+        hours = float(m.group(1)) / 60.0
+        raw = m.group(0)
+    else:
+        hours = float(h.group(1))
+        raw = h.group(0)
+    if hours <= EPS:
+        return _r("speed_from_time", "NOT_APPLICABLE", diag=("unbound",),
+                  proof={"reason": "用时为 0"}, note="用时为 0，不能算速度")
+    kmh = (dist_m / 1000.0) / hours
+    return _r("speed_from_time", "ENTAILED", round(kmh, 6),
+              {"distance_m": round(dist_m, 6), "hours": round(hours, 6),
+               "distance_raw": draw, "time_raw": raw, "unit": "km/h"},
+              note=f"{draw} ÷ {raw} = {kmh:.6g} km/h")
+
+
+def _p_headway_capacity(t: str) -> NumericResult | None:
+    """N79（D-93）：最小间隔 → 一小时的通过能力（向下取整）。
+
+    只在题面**明确问"一小时能开几列"**时接管——否则「最小间隔 3 分钟」属于间隔判定题，
+    被这里吃掉就等于把判定换成了算术。
+    """
+    if not any(k in t for k in ("一小时能", "每小时能", "1 小时能", "一小时最多", "每小时最多",
+                                "一小时可以开", "每小时可开")):
+        return None
+    m = _MIN_RE.search(t) or _HOURS_RE.search(t)
+    if m is None:
+        return _r("headway_capacity", "NOT_APPLICABLE", diag=("unbound",),
+                  proof={"reason": "缺最小间隔"}, note="缺最小间隔")
+    if m.re is _MIN_RE:
+        h = float(m.group(1)) / 60.0
+    else:
+        h = float(m.group(1))
+    if h <= EPS:
+        return _r("headway_capacity", "NOT_APPLICABLE", diag=("unbound",),
+                  proof={"reason": "间隔为 0"}, note="间隔为 0，能力无上限")
+    n = int(math.floor(1.0 / h + EPS))
+    return _r("headway_capacity", "ENTAILED", float(n),
+              {"headway_h": round(h, 6), "headway_raw": m.group(0), "unit": "列/h"},
+              note=f"间隔 {m.group(0)} → 每小时最多 {n} 列（向下取整）")
+
+
 def _p_capacity(t: str) -> NumericResult | None:
     if "通行能力" not in t or "需求" not in t:
         return None
@@ -165,7 +263,8 @@ def _p_under_specified(t: str) -> NumericResult | None:
               note="缺参数，需澄清")
 
 
-TASKS = (_p_milp, _p_capacity, _p_unit_convert, _p_sum, _p_under_specified)
+TASKS = (_p_milp, _p_travel_time, _p_speed_from_time, _p_headway_capacity,
+         _p_capacity, _p_unit_convert, _p_sum, _p_under_specified)
 
 
 def solve(text: str) -> NumericResult:
@@ -234,6 +333,45 @@ def verify(res: NumericResult) -> list[Check]:
             opt = min(schedule(perm, 0.0) for perm in itertools.permutations(range(n)))
             checks.append(Check("最优性（独立枚举）", abs(opt - (res.value or 0.0)) < 1e-6,
                                 f"opt={opt:g}"))
+
+    elif res.task == "travel_time":
+        # N79：用"速度 × 时间 = 距离"这条**另一条关系式**反推，而不是再把除法算一遍。
+        d_m, v_mps = p.get("distance_m"), p.get("speed_mps")
+        if d_m is None or v_mps is None or v_mps <= EPS:
+            checks.append(Check("时间所需输入齐全", False, f"distance_m={d_m} speed_mps={v_mps}"))
+        else:
+            minutes = (res.value or 0.0)
+            back_m = v_mps * minutes * 60.0
+            # 容差按"距离的相对误差 1e-6"给：proof 里的速度已四舍五入到 6 位小数，
+            # 用绝对 1e-6 米卡它等于在卡浮点末位，不是卡算错。
+            tol = max(1e-3, abs(d_m) * 1e-6)
+            checks.append(Check("速度×时间回到距离", abs(back_m - d_m) < tol,
+                                f"{back_m:g} vs {d_m:g}"))
+            checks.append(Check("时间是正数且量纲为分钟", minutes > 0,
+                                f"{minutes:g} min"))
+
+    elif res.task == "speed_from_time":
+        d_m, hours = p.get("distance_m"), p.get("hours")
+        if d_m is None or hours is None or hours <= EPS:
+            checks.append(Check("速度所需输入齐全", False, f"distance_m={d_m} hours={hours}"))
+        else:
+            kmh = res.value or 0.0
+            # 独立路径：速度(km/h) × 时间(h) × 1000 回到米，看是否等于原距离
+            back_m = kmh * hours * 1000.0
+            tol = max(1e-3, abs(d_m) * 1e-6)
+            checks.append(Check("速度×时间回到距离", abs(back_m - d_m) < tol,
+                                f"{back_m:g} vs {d_m:g}"))
+            checks.append(Check("速度为正且可复现", kmh > 0, f"{kmh:g} km/h"))
+
+    elif res.task == "headway_capacity":
+        h = p.get("headway_h")
+        if h is None or h <= EPS:
+            checks.append(Check("间隔输入齐全", False, f"headway_h={h}"))
+        else:
+            n = int(res.value or 0)
+            checks.append(Check("取整后不超发", n * h <= 1.0 + 1e-9, f"{n}×{h:g}={n * h:g}"))
+            checks.append(Check("再开一列就超", (n + 1) * h > 1.0 + 1e-9,
+                                f"{(n + 1)}×{h:g}={(n + 1) * h:g}"))
 
     elif res.task == "capacity_demand":
         c, d = p["capacity"], p["demand"]

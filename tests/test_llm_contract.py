@@ -39,10 +39,11 @@ def test_payload_shape_is_stable():
     # N38（D-47）：1.0 → 1.1，新增 `clarify`（缺哪些槽位）。字段集合是契约，改动必须升版本号。
     # N74（D-89）：1.1 → 1.2，新增 `mode`（应答模式）与 `grade`（答案等级）。
     # N75（D-90）：1.2 → 1.3，新增 `compute`（数值答案的可复算卡）。
+    # N77（D-92）：1.3 → 1.4，新增 `handoff`（做不了的四类事给交接单）。
     assert set(d) == {"schema_version", "question", "action", "verdict", "answer",
                       "check", "codes", "clarify", "caveats", "route", "trace",
-                      "mode", "grade", "compute"}
-    assert d["schema_version"] == SCHEMA_VERSION == "1.3"
+                      "mode", "grade", "compute", "handoff"}
+    assert d["schema_version"] == SCHEMA_VERSION == "1.4"
 
 
 def test_clarify_is_none_when_not_asking():

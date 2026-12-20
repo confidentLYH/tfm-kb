@@ -151,7 +151,8 @@ pre .k{color:#8fb8f5}
 /* ---------- 数据（导出时内联） ---------- */
 var DATA = window.__TFM_DATA__;
 var meta = DATA.meta, clauses = DATA.standards, know = DATA.knowledge,
-    bench = DATA.bench, samples = DATA.samples, trm = DATA.terms;
+    bench = DATA.bench, samples = DATA.samples, trm = DATA.terms,
+    hof = DATA.handoff || {n:0,items:[]};
 
 var FAM_CN = {capacity:"容量", gap:"间隔", speed_unit:"速度口径", boundary:"边界",
   topology:"拓扑", caliber:"口径", inverted:"逆序窗"};
@@ -177,7 +178,7 @@ document.getElementById("hGen").textContent = (meta.generated_at||"").replace("T
 /* ---------- 标签 ---------- */
 var TABS = [
   ["home","概览"],["terms","术语表"],["std","条款库"],["pred","谓词与对齐"],
-  ["bench","题库"],["samples","样本集"],["arch","云端架构"],["help","使用指南"]
+  ["bench","题库"],["hand","转交"],["samples","样本集"],["arch","云端架构"],["help","使用指南"]
 ];
 var state = {tab:"home", q:"", fam:"", verdict:"", al:"", task:""};
 var navEl = document.getElementById("tabs"), view = document.getElementById("view");
@@ -285,6 +286,30 @@ function termRows(){
       '</dl></div></details>';
   }).join("");
   return '<div class="cnt">'+rows.length+' / '+items.length+' 条</div>'+(body||'<div class="card">没有匹配</div>');
+}
+function viewHand(){
+  var items = (hof&&hof.items)||[];
+  if(!items.length) return '<div class="card">本次导出没有转交数据（生成失败，见构建日志）。</div>';
+  var cards = items.map(function(it){
+    var eg = (it.instead||[]).map(function(e){ return '<li class="mono" style="font-size:12.5px">'+esc(e)+'</li>'; }).join("");
+    return '<details class="row"><summary>'+
+      '<span class="sid">'+esc(it.kind_cn)+'</span>'+
+      '<span class="qt"><b style="color:var(--tx)">'+esc(it.kind)+'</b>'+
+        '<span style="color:var(--tx2)"> — '+esc(it.need||"").slice(0,60)+'…</span></span></summary>'+
+      '<div class="body"><dl class="kv">'+
+      '<dt>缺什么</dt><dd>'+esc(it.need)+'</dd>'+
+      '<dt>从哪来</dt><dd>'+esc(it.from_where)+'</dd>'+
+      '<dt>为什么不答</dt><dd>'+esc(it.why_not)+'</dd>'+
+      '<dt>我能答的那一块</dt><dd><ul style="margin:0;padding-left:18px">'+eg+'</ul></dd>'+
+      '</dl></div></details>';
+  }).join("");
+  return '<h2 class="sec">转交 · 不会答的时候，交付一张交接单</h2>'+
+    '<div class="card" style="color:var(--tx2)">'+
+      '四类问题本系统不做：<b style="color:var(--tx)">预测 / 优化 / 实时 / 开放闲聊</b>。'+
+      '拒答一句「不支持」的信息量是零——用户不知道缺什么、该去哪个环节要、能不能换个问法。'+
+      '所以每一类都给一张交接单：<b>缺什么 · 这类数据通常从哪来 · 我为什么不做 · 同一件事里我能答的那一小块</b>。'+
+      '<br>交接单不说「某系统能解决」——本系统不知道对方的接口、覆盖率与时延，写那句就是替别人打包票。'+
+    '</div><div id="list">'+cards+'</div>';
 }
 function viewTerms(){
   var clause = (trm && trm.n_clause) || 0, proj = (trm && trm.n_project) || 0;
@@ -635,7 +660,7 @@ function viewHelp(){
 /* ---------- 渲染与事件 ---------- */
 function render(){
   renderTabs();
-  var html = {home:viewHome, terms:viewTerms, std:viewStd, pred:viewPred, bench:viewBench, samples:viewSamples, arch:viewArch, help:viewHelp}[state.tab]();
+  var html = {home:viewHome, terms:viewTerms, hand:viewHand, std:viewStd, pred:viewPred, bench:viewBench, samples:viewSamples, arch:viewArch, help:viewHelp}[state.tab]();
   view.innerHTML = html;
   bind();
 }
