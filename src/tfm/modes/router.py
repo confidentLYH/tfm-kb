@@ -19,6 +19,9 @@ CUES = (
     "是什么意思", "的定义是什么", "的定义", "的含义", "含义是什么",
     "什么是", "什么叫", "啥叫", "何谓", "指的是什么", "指的是", "是指什么", "是指",
     "是什么", "有啥区别", "有什么区别", "区别是什么", "区别在哪", "怎么区分", "如何区分",
+    # N88：留学生「What is capacity?」原来掉进容量判定。只认最常见的英文定义句式；
+    # 整句英文问答仍不支持（答案仍是中文），见 docs/TRIAL_12_USERS.md §11。
+    "what is ", "what's ", "define ",
 )
 
 #: 出现数字或区间符号就说明是判定题（要数值 / 占用窗），不许被释义抢走。
@@ -27,9 +30,10 @@ _NUM = re.compile(r"\d|\[")
 
 
 def cue_of(text: str) -> str | None:
-    """命中的释义标记（最长匹配）。"""
+    """命中的释义标记（最长匹配）。英文标记忽略大小写。"""
+    low = str(text or "").lower()
     for c in CUES:
-        if c in text:
+        if c in text or (c.isascii() and c in low):
             return c
     return None
 
@@ -51,6 +55,11 @@ def looks_definitional(text: str) -> bool:
 def target_of(text: str) -> str:
     """从释义问句里切出被问的那个词。"""
     t = str(text or "").strip().rstrip("？?。！!，, ")
+    low = t.lower()
+    for ecue in ("what is ", "what's ", "define "):
+        if ecue in low:
+            t = t[low.index(ecue) + len(ecue):]
+            break
     cue = cue_of(t)
     if cue:
         if cue in ("什么是", "什么叫", "啥叫", "何谓"):

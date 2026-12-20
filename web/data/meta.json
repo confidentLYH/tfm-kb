@@ -2,14 +2,14 @@
  "schema": "tfm-web/1",
  "project": "基于TSRL的交通领域大模型",
  "version": "0.1.0",
- "generated_at": "2026-12-20T11:21:50+08:00",
+ "generated_at": "2026-12-20T11:47:27+08:00",
  "counts": {
   "clauses": 53,
   "predicates": 64,
   "alignment": 17,
   "cases": 116,
   "samples": 90,
-  "limits": 59,
+  "limits": 64,
   "terms": 67,
   "handoff": 5
  },
@@ -316,7 +316,7 @@
   },
   {
    "n": 57,
-   "text": "JSONL 会话只在进程内存、要显式带 `session`（N85）：`python -m tfm.serve` 每行带 `session`（非空字符串或整数）才进会话，`response` 仍是 `ask_json` 15 字段原样，外层多 `session` 壳 `{id,turn,waiting,followed,question}`；不带 `session` 的行逐字节与 N41 一致（无 `session` 字段）。限制：会话只在进程内存，`--in/--out` 跑完即清，无落盘、无 TTL、无并发锁（单进程逐行）；同一 id 复用即沿用旧上下文，不同 id 互不干扰；`waiting` 取 `clarify[0].slot` 或计算题 `compute.inputs.missing[0]`；`mode=followup` / `route=followup` 是承接说明不是判定（`verdict=None`）；不是 HTTP 服务，没有网络会话。",
+   "text": "JSONL 会话只在进程内存、要显式带 `session`（N85）：`python -m tfm.serve` 每行带 `session`（非空字符串或整数）才进会话，`response` 仍是 `ask_json` 15 字段原样，外层多 `session` 壳 `{id,turn,waiting,followed,question,followable}`（`followable` 是 N87 加的：这一轮之后还接得上追问吗）；不带 `session` 的行逐字节与 N41 一致（无 `session` 字段）。限制：会话只在进程内存，`--in/--out` 跑完即清，无落盘、无 TTL、无并发锁（单进程逐行）；同一 id 复用即沿用旧上下文，不同 id 互不干扰；`waiting` 取 `clarify[0].slot` 或计算题 `compute.inputs.missing[0]`；`mode=followup` / `route=followup` 是承接说明不是判定（`verdict=None`）；不是 HTTP 服务，没有网络会话。",
    "done": false
   },
   {
@@ -327,6 +327,31 @@
   {
    "n": 59,
    "text": "术语表扩到非铁路但只是「能解释」，不是「能算」（N86）：新增 10 条（信号周期 / 绿信比 / 饱和流率 / 服务水平 / 车头时距 / 交通量 / 交通密度 / 公共交通 / 多式联运 / 换乘）全是 P 级项目定义（`source.kind=project`），本地无公路/城市交通/综合运输标准原文，A 级恒 42 条不增；每条 `note` 写明本系统不判（车头时距一句写明只判给定窗的最小间隔）——不要读成系统能做信号配时、评服务水平或算换乘；术语帮助仍是定义与边界，不是新增判定能力。",
+   "done": false
+  },
+  {
+   "n": 60,
+   "text": "网页多轮只在本地接口在线时可用（N87）：GitHub Pages 上的静态页只看不判；「问一句」要 `python -m tfm.serve.http`（或双击 `web_ask.cmd` / 桌面「基于TSRL大模型-网页问答」）。接口只绑 `127.0.0.1:8765`、无鉴权、会话在接口进程内存（停进程即清、无落盘无 TTL）；从 `https://…github.io` 页访问 `http://127.0.0.1:8765` 可能被浏览器按混合内容/私有网络拦——用接口同源地址 `http://127.0.0.1:8765/` 最稳。网页没有第二套判定逻辑（`tests/test_n87.py` 钉死模板问答段不出现判定常量）；接口挂了页面如实说「接口未启动」。",
+   "done": false
+  },
+  {
+   "n": 61,
+   "text": "带 `facts`（事实库）答出来的题不产生可承接的上一问（N87 发现，N82 起如此）：这类题 `trace` 里没有 `nlu:canonical=`，会话壳 `followable=false`，网页不提示「接着问：为什么」；硬问只回承接说明「没有上一问」（`mode=followup`、`verdict=None`），不编依据。想追问请把窗写进题面（如 `BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗`）。",
+   "done": false
+  },
+  {
+   "n": 62,
+   "text": "英文只认定义句，整句英文问答不支持（N88）：`router.py` 只加了 `what is / what's / define` 三种定义句式入口，答案仍是中文；其余英文问句会按关键词硬读。`terms.jsonl` 的 `capacity` 别名指向铁路「容量」，道路 `veh/h` 口径的「通行能力」未单列——交通工程语境引用前要核对口径。",
+   "done": false
+  },
+  {
+   "n": 63,
+   "text": "`run.cmd` 必须是纯 ASCII + CRLF（N88）：cmd.exe 按 ANSI 读批处理，UTF-8 中文注释 + LF 换行会报「'細Windows' 不是内部或外部命令」；`tests/test_n88.py` 已钉死，改这个文件时不要加中文注释。",
+   "done": false
+  },
+  {
+   "n": 64,
+   "text": "仓库根目前没有 LICENSE 文件（N88 现场核查）：问答里问「开源吗/许可证」只会如实说「未声明开源许可证，公开≠授权」；要不要开源、用什么许可证由作者决定，系统不替作者表态。",
    "done": false
   }
  ],

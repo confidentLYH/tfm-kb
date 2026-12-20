@@ -46,6 +46,7 @@ CUES = tuple(sorted({
     "对齐", "怎么对齐", "对齐了多少", "谓词和标准",
     "重叠", "会不会冲", "会怎样", "算拥堵", "算不算拥堵",
     "私有化", "内网", "离线", "要联网", "部署", "依赖",
+    "批量", "http", "HTTP", "开源", "许可证", "许可", "license", "LICENSE",
 }, key=len, reverse=True))
 
 #: 谓词名的形状：驼峰或下划线英文标识符。用它来判断「是不是在问某个谓词的出处」。
@@ -167,13 +168,30 @@ def _answer_schema() -> str:
 
 def _answer_api() -> str:
     return (
-        "两个入口，都不需要联网：\n"
+        "三个入口，都不需要联网：\n"
         "    1) 命令行一问一答：`python -m tools.ask \"BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗\"`\n"
-        "    2) JSONL 批处理：`python -m tfm.serve --in req.jsonl`，一行请求一行响应，"
-        "坏输入出错误码不出异常\n"
-        "请求：`{\"id\":\"q1\",\"question\":\"...\",\"facts\":[\"Capacity(Section_BC, 2)\"]}`；"
-        "响应即上面那套字段。\n"
-        "（`deliverable/` 下还有 HTTP 小接口，给网页前端用；本机跑，不出网。）"
+        "    2) JSONL 批处理（可带 `session` 多轮）：`python -m tfm.serve --in req.jsonl`，"
+        "一行请求一行响应，坏输入出错误码不出异常\n"
+        "       请求：`{\"id\":\"q1\",\"question\":\"...\",\"session\":\"s1\","
+        "\"facts\":[\"Capacity(Section_BC, 2)\"]}`；响应即上面那套字段。\n"
+        "    3) 本机 HTTP 接口（网页「问一句」用）：`python -m tfm.serve.http --port 8765`；"
+        "`GET /api/health` 探活、`POST /api/ask` 提问（JSON 带 question / session / facts），"
+        "`GET /` 打开网页。只绑 127.0.0.1，不对外网开放。"
+    )
+
+
+def _answer_license() -> str:
+    """开源/许可证：以仓库根目录有没有 LICENSE 现场为准，不替作者表态。"""
+    from pathlib import Path  # noqa: PLC0415
+
+    root = Path(__file__).resolve().parents[3]
+    found = sorted(p.name for p in root.glob("LICENSE*")) + sorted(p.name for p in root.glob("COPYING*"))
+    if found:
+        return (f"仓库根目录下有 `{found[0]}`，许可条款以该文件原文为准（现场看到的文件：{'、'.join(found)}）。")
+    return (
+        "现场在仓库根目录没有找到 `LICENSE` / `COPYING` 文件——所以严格说，本仓库目前没有声明开源许可证。\n"
+        "    它已公开在 GitHub（confidentLYH/tfm-kb），但「公开可见」不等于「授予复用许可」；\n"
+        "    要复用代码或内容，请先联系仓库所有者取得许可，或以仓库补上的 LICENSE 为准。"
     )
 
 
@@ -269,6 +287,7 @@ def answer_meta(text: str):
     if not looks_meta(t):
         return None
     c = _counts()
+    tl = t.lower()
     pred = _pred_in(t)
     if pred and any(k in t for k in ("条款", "定义", "出处", "哪条", "哪来的")):
         body, kind = _answer_clause(pred), "clause_of_pred"
@@ -277,9 +296,12 @@ def answer_meta(text: str):
     elif any(k in t for k in ("拥堵", "晚点")) and any(k in t for k in ("算", "吗", "么")):
         body = _answer_not_judged("拥堵" if "拥堵" in t else "晚点")
         kind = "not_judged"
+    elif any(k in t for k in ("开源", "许可证", "许可", "license")) or "license" in tl:
+        body, kind = _answer_license(), "license"
     elif any(k in t for k in ("schema", "字段", "返回什么", "契约")):
         body, kind = _answer_schema(), "schema"
-    elif any(k in t for k in ("怎么调用", "怎么接", "接口", "api", "调用")):
+    elif (any(k in t for k in ("怎么调用", "怎么接", "接口", "api", "调用", "批量"))
+          or "http" in tl):
         body, kind = _answer_api(), "api"
     elif any(k in t for k in ("私有化", "内网", "离线", "要联网", "部署", "依赖")):
         body, kind = _answer_deploy(), "deploy"

@@ -4660,3 +4660,19 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：`test_n87.py` 19 项全过；真机浏览器实测三条流程（补格→为什么 / 计算换数 / 事实库容量题）符合预期；导出页 JS `node --check` 通过；全量 2861 passed / 0 failed（2842→2861）。
 
 **是否影响接口**：`POST /api/ask` 与 JSONL 批处理同形；`session` 壳新增 `followable`（加法，不改旧字段）。
+
+## N88（D-103）第 5 轮 16 人真机复跑 + 六处修补（2026-12-20）
+
+**背景**：N84–N87 之后没有按人群复验过。按 3 教师 / 3 相关学生 / 3 无关人士 / 3 企业 / 4 其他（开发者、中学教师、留学生、公众号作者）共 16 位模拟用户，在真机桌面实际使用：内置浏览器开 `http://127.0.0.1:8765/` 的「问一句」14 人（56 问）、Windows 终端 `.\run.cmd` 2 人（7 问）、真实 JSONL 会话 4 行；合计 63 问 + 4 行批处理。
+
+**真机撞出并修掉**：
+- `run.cmd` 是 UTF-8 中文注释 + LF，Windows 终端里报 `'細Windows' 不是内部或外部命令` → 改成纯 ASCII + CRLF（`TestRunCmdEncoding` 钉死）。
+- `meta._answer_api()` 还写 `deliverable/` 老路径 → 改写为三条入口（CLI / JSONL 带 session / 本机 HTTP），`CUES` 补 `http / 批量`。
+- 新增 `meta` 的 `license` 类：现场扫仓库根 `LICENSE*` / `COPYING*`，没有就如实说「未声明开源许可证，公开≠授权」。
+- `handoff.py` 补 `信号配时 / 配时 / 信号周期怎么`（optimization）与 `帮我写 / 写一段 / 写一篇 / 文案 / 科普稿 / 写个`（chitchat）。
+- `router.py` 认英文定义句式 `what is / what's / define`（只认定义句）；`terms.jsonl` 给「容量」补别名 `capacity`。
+- `followup._FILLERS` 补 `把 / 将`——`把 T2 改成 [8,9) 呢` 原来只因多一个「把」拒答，`T2 改成…` 本来可接。
+
+**测试结果**：新增 `tests/test_n88.py` 14 项全过；全量 2875 passed / 0 failed（2861→2875）；`check_all.ps1` 54 个示例全过；真机浏览器复验 6 句修补与终端 `.\run.cmd` 全流程通过。报告：`docs/TRIAL_12_USERS.md` §11、`docs/N88_DESIGN.md`。
+
+**遗留（如实）**：整句英文不支持；「通行能力」别名指向铁路「容量」；带 `facts` 的题问不出「为什么」；无引用格式模板；仓库根无 LICENSE。

@@ -101,8 +101,9 @@
 | N85 | JSONL 批处理接口带会话（D-100）：N82/N83 的承接与补格只在 `tools/ask.py` 交互循环里，`python -m tfm.serve` 一行一问不记事——上一行追问「缺 window_fix」，下一行照答 `T1 占用 [0,8)，T2 占用 [3,11)` 被当新话重读。新增 `src/tfm/serve/session.py`（`SessionStore`/`_Session`）：请求加可选 `session`（非空字符串或整数，`bool` 拒，错码 `bad_session`），`step()` 复刻交互顺序（pending→supply 收敛/没收/连拒两次退回/取消；last→承接 plan：说明 `mode=followup`、why 复述、rewrite 重判并记住），外层响 多一个 `session` 壳 `{id,turn,waiting,followed,question}`，`response` 仍是 `ask_json` 15 字段原样；无 `session` 的行逐字节与 N41 一致；`cli.main` 建进程内 `SessionStore`；会话只在内存、无落盘无 TTL | §24.12 | M15 | **已完成** |
 | N86 | 术语表走出铁路（D-101）：12 人复跑遗留短板「术语表只覆盖铁路」——57 条全是轨道口径，「信号周期/服务水平/多式联运是什么」回「库里没有」。`tools/extend_terms_n86.py` 追加 10 条非铁路通用术语（信号周期/绿信比/饱和流率/服务水平/车头时距/交通量/交通密度/公共交通/多式联运/换乘），**全部 P 级项目定义**（无原文语料不造 A 级，A 级恒 42 条），每条 `note` 写明本系统不判（车头时距写明只判给定窗的最小间隔、别与容量混用）；别名不撞车；总数 57→67，网页数据重导；能释义不等于能算（带数字仍不进释义） | §24.12 | M13 | **已完成** |
 | N87 | 网页「问一句」带多轮（D-102）：网页原本只是数据浏览器、没有交互问答；N83–N86 遗留的「网页端无多轮」用「本机小接口」补——新增 `src/tfm/serve/http.py`（纯标准库：`GET /` 同源托管 `web/index.html`、`GET /api/health`、`POST /api/ask` 把 N85 的会话版 `handle(…, sessions=SessionStore())` 暴露出来、`OPTIONS` 带 CORS+私有网络头；只绑 127.0.0.1:8765、无鉴权、一把锁串行进会话、请求体上限 64 KB 超了回 413 `too_large`、客户端断开不刷栈）。网页模板加页签「问一句」：聊天日志 + 输入框 + 事实库折叠框 + 例句按钮 + 「新会话」；**零判定逻辑**（只 `fetch /api/ask`，测试钉死该段无 `ENTAILED/REFUTED/CONFLICT/peak_trains`）；「接着问」按钮按 `waiting` 给补格例句、按会话壳新字段 `followable`（= `self.last is not None`，N87 给 `session` 壳加的）给「为什么」；接口不在线如实显示启动命令。根目录加 `web_ask.cmd` + 桌面快捷方式「基于TSRL大模型-网页问答」；使用指南三条路径→四条、页签表加「问一句」。真机（内置浏览器开 http://127.0.0.1:8765/）实测：间隔题 clarify → 点补窗 chip → REFUTED → 点「为什么」→ 复述依据；新会话→算行程时间 90→`换成 100 km/h 呢`→72 承接；事实库容量题 ENTAILED 且不提示「为什么」 | §24.12 | M15 | **已完成** |
+| N88 | 第 5 轮 16 人真机复跑 + 六处修补（D-103）：3 教师 / 3 相关学生 / 3 无关人士 / 3 企业 / 4 其他（开发者、中学教师、留学生、公众号作者）共 16 人，在真机内置浏览器（`http://127.0.0.1:8765/` 问一句，14 人）、Windows 终端（`.\run.cmd`，2 人）与真实 JSONL 会话批处理（4 行）上逐问试用，报告见 `docs/TRIAL_12_USERS.md` §11。修补：① `run.cmd` UTF-8 中文注释 + LF 被 cmd 读坏（`'細Windows' 不是内部或外部命令`）→ 纯 ASCII + CRLF；② meta api 仍写 `deliverable/` → 改成三条入口（CLI / JSONL 带 session / 本机 HTTP），补 `http/批量` 触发；③ 新增 meta `license` 类（现场看根目录无 LICENSE 就如实说未声明，公开≠授权）；④ handoff 补 `信号配时/配时/信号周期怎么`（optimization）与 `帮我写/写一段/写一篇/文案/科普稿/写个`（chitchat）；⑤ `router.py` 认英文定义句式 `what is / what's / define` + `容量` 补别名 `capacity`；⑥ `followup._FILLERS` 补 `把/将`，`把 T2 改成 [8,9) 呢` 可承接换窗 | §24.12 | M15/M13 | **已完成** |
 
-**真实测试数：2861 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=2861 FAIL=0 ERR=0`，exit 0；TIME 在本机 15–18 s 之间浮动，不写死）。** 任何改动后请重跑并核对这个数字。
+**真实测试数：2875 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=2875 FAIL=0 ERR=0`，exit 0；TIME 在本机 15–18 s 之间浮动，不写死）。** 任何改动后请重跑并核对这个数字。
 
 关键实测数字（全部来自本仓库脚本，勿凭记忆引用）：
 
@@ -361,6 +362,9 @@ docs/_sources/   标准与参考资料原文（N11 依赖，勿删）
 
 60. **网页多轮只在本地接口在线时可用**（N87）：GitHub Pages 上的静态页只看不判；「问一句」要 `python -m tfm.serve.http`（或双击 `web_ask.cmd` / 桌面「基于TSRL大模型-网页问答」）。接口只绑 `127.0.0.1:8765`、无鉴权、会话在接口进程内存（停进程即清、无落盘无 TTL）；从 `https://…github.io` 页访问 `http://127.0.0.1:8765` 可能被浏览器按混合内容/私有网络拦——用接口同源地址 `http://127.0.0.1:8765/` 最稳。网页没有第二套判定逻辑（`tests/test_n87.py` 钉死模板问答段不出现判定常量）；接口挂了页面如实说「接口未启动」。
 61. **带 `facts`（事实库）答出来的题不产生可承接的上一问**（N87 发现，N82 起如此）：这类题 `trace` 里没有 `nlu:canonical=`，会话壳 `followable=false`，网页不提示「接着问：为什么」；硬问只回承接说明「没有上一问」（`mode=followup`、`verdict=None`），不编依据。想追问请把窗写进题面（如 `BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗`）。
+62. **英文只认定义句，整句英文问答不支持**（N88）：`router.py` 只加了 `what is / what's / define` 三种定义句式入口，答案仍是中文；其余英文问句会按关键词硬读。`terms.jsonl` 的 `capacity` 别名指向铁路「容量」，道路 `veh/h` 口径的「通行能力」未单列——交通工程语境引用前要核对口径。
+63. **`run.cmd` 必须是纯 ASCII + CRLF**（N88）：cmd.exe 按 ANSI 读批处理，UTF-8 中文注释 + LF 换行会报「'細Windows' 不是内部或外部命令」；`tests/test_n88.py` 已钉死，改这个文件时不要加中文注释。
+64. **仓库根目前没有 LICENSE 文件**（N88 现场核查）：问答里问「开源吗/许可证」只会如实说「未声明开源许可证，公开≠授权」；要不要开源、用什么许可证由作者决定，系统不替作者表态。
 
 ## 8 一条命令验全（接手第一件事）
 

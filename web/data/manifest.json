@@ -1,13 +1,13 @@
 {
  "schema": "tfm-web/1",
- "generated_at": "2026-12-20T11:21:50+08:00",
+ "generated_at": "2026-12-20T11:47:27+08:00",
  "entry": "index.html",
  "files": {
   "meta": {
    "path": "data/meta.json",
-   "bytes": 39801,
+   "bytes": 42091,
    "rows": 1,
-   "sha256": "43eea88c17d817e03aff50b36b7968cb4c11982a8a5500c7355030b1a7e31165"
+   "sha256": "b70e0738fca082d03daf046d9a521ee4fb2c3fc10ffe5dc63bff186a2e943c58"
   },
   "standards": {
    "path": "data/standards.json",
@@ -35,15 +35,15 @@
   },
   "terms": {
    "path": "data/terms.json",
-   "bytes": 28870,
+   "bytes": 28886,
    "rows": 67,
-   "sha256": "52013935a1031339ef6bb676d3eb8651e6a64538481b84fb70749c2c13ebafa7"
+   "sha256": "05891f78d93c6aaf6fda02dc29b4df4a5a3874bbb1e4862625174bbac852dd8b"
   },
   "handoff": {
    "path": "data/handoff.json",
-   "bytes": 4515,
+   "bytes": 4671,
    "rows": 5,
-   "sha256": "168d4efd8bb53dbc1f18c7d8c919836098cdb364cf6eecf772d99f57e73862c3"
+   "sha256": "6fd70f1ba3c89500090537c1fc50a6fe6e341de40636f5a2c65940b318e9b33d"
   }
  }
 }
