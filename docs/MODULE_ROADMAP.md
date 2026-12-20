@@ -380,6 +380,7 @@ W34–W37   P8  实验
 | N91 | 第 7 轮遗留收口（D-106）：① `handoff.transfer_time`（能算换乘时间吗 → 交接单）；② `handoff.reachability` pattern 族（A 能到 C 吗 → 说明只核直达边存在性、不冒充拓扑判定）；③ `prediction.cues` 补「预测晚点」整词；④ 术语 67→72 增补停车线/饱和度/绿波带/进路/方案比选 5 条 P 级项目定义（A 级恒 42），网页重导；⑤ `tools/ask.py` 等待态 why 与网页对齐；第 7 轮 240 轮口径无兜底，新增 `tests/test_n91.py` 13 项，测试 2919→2936 | M15/M13 | 已完成 |
 | N92 | TSRL 边集可达性 + 文献分层扩展（D-107）：新增 `check/reachability.py`（core 825→763 行），在题面显式无向边集上做 BFS 最短路径并给路径见证（`A—B—C`、`path/hops`）；无清单不猜仍转交；直达边口径不变；`render.py`/`handoff.py` 文案同步；新增 `tests/test_n92.py` 8 项；文献快照 `docs/LITERATURE_N92.md`（摘要级）与多层面 L0–L6 对照见 `docs/N92_DESIGN.md`；测试 2936→2944 | M15/M13 | 已完成 |
 | N93 | 诱导编造拦截 + 第 8 轮 90 人实践（D-108）：新增 `modes/integrity.py`，`answer()` 最前面拦截编造/引用不存在条款（`refuse/integrity/fabrication_request`），明确「不做也不会编」，契约 caveat 同步；O828 复测 3 条诱导全拒、非诱导不误伤；第 8 轮 90 人×3 问 270 轮无兜底（报告 `docs/TRIAL_90_USERS.md`，原始 `outputs/trial_round8_raw.jsonl`）；新增 `tests/test_n93.py` 10 项；测试 2944→2954，`check_all.ps1` TOTAL=2954 FAIL=0 ERR=0 | M15/M13 | 已完成 |
+| N94 | 统计口径命中 + 诚信护栏边界打磨（D-109）：`modes/meta.py` 增 `stat_caliber`（统计口径五类约定 + 本系统四类文件口径），`answer.py` 窄门前置，`口径是什么` 仍 definition；`modes/integrity.py` 增中英文否定检测与短提醒回复（`explain/integrity/integrity_reminder`），长句带真实问题不劫持，补近义诱导并避免误伤标准示范线；契约 caveat 同步；新增 `tests/test_n94.py` 11 项，测试 2954→2965，`check_all.ps1` TOTAL=2965 FAIL=0 ERR=0；设计 `docs/N94_DESIGN.md` | M15/M13 | 已完成 |
 | N82 | 追问承接（D-97）：用上一轮规范句做定点改写再交回同一管线，五类动作（为什么 / 加一段 / 去一段 / 改阈值 / 换区段），每次只改一格并印出补成句；`adopt` 解决规范句二次输入丢 `nlu` 导致只活一跳；计算题与换话题不接 | M15 | 已完成 |
 
 ### 9.2 三个门槛（替代原 §2 的 Q1–Q6 之外新增的科研门槛）

@@ -750,6 +750,13 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
         return capable
     from ..modes import answer_meta as _meta
 
+    # N94：「统计口径」问的是数据统计约定，不是术语「口径」的词义；先让元信息答，
+    # 其他释义题不抢（如「口径是什么」仍走 definition）。
+    if "统计口径" in text:
+        about_caliber = _meta(text)
+        if about_caliber is not None:
+            return about_caliber
+
     defined = _define(text)
     if defined is not None:
         # N90：术语表里没有的词，如果它其实是「问系统自己」的元概念（schema / 谓词对齐），

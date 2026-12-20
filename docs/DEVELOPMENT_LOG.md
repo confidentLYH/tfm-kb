@@ -4754,3 +4754,17 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：全量 **2954 passed / 0 failed**（2944→2954）；`check_all.ps1` `TOTAL=2954 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
 
 **遗留（如实）**：N93 是规则级护栏，只覆盖带明确触发词的请求，不做通用对抗鲁棒性保证；`统计口径是什么` 仍返回术语「口径」定义而非统计方法学说明；整句英文问答、引用模板、LICENSE 未做；GitHub 远端 DNS 仍不可达。
+
+## N94（D-109）统计口径命中 + 诚信护栏边界打磨（2026-12-20）
+
+**背景**：第 8 轮报告 §5.2 第 6 条（`统计口径是什么` 被「口径」定义抢走）+ N93 规则边界（否定式提醒会误判诱导、近义诱导未覆盖）。
+
+**改动**：
+- `modes/meta.py`：CUES 补 `统计口径`；新增 `_answer_stat_caliber(c)` 与 `answer_meta` 的 `stat_caliber` 分支（空间范围/时间粒度/计数规则/单位/版本五类约定 + 本系统四类本地文件口径，规模现场数出，不冒充分省数据）；`explain/answer.py` 在 `_define` 前仅对含「统计口径」的句子先试 `_meta`，`口径是什么` 仍走 definition。
+- `modes/integrity.py`：新增 `_NEG_NEAR` / `_EN_NEG_NEAR` / `_negated()` 否定检测；`fabrication_cue` 跳过否定式；新增 `negated_reminder_cue()` 与短提醒回复（≤40 字、无数字与 `[`）→ `explain / mode=integrity / grade=D / codes=integrity_reminder`（「明白：本系统不会编造…」）；长句带真实问题不劫持，继续走判定；扩近义诱导动词（帮我造/造一条/造个/造出，避开打造/制造）与 `_BLANK_FAB_RE`（凭空/随便/瞎/胡乱 + 给/写/填/编/造/引 + 国标号/标准号/条款号/编号/引用/出处…）；`_ARTIFACT` 对单独「标准」加否定前瞻，避免误伤「标准示范线/标准化/标准体系/标准答案」。
+- `llm/contract.py`：`explain + mode=integrity` caveat「这是系统的诚信声明（D 级）：不生成、补写或引用任何不存在的条款/依据」；不再叠加「操作性定义」那句。
+- 新增 `tests/test_n94.py` 11 项（统计口径 5、诚信护栏 6）。
+
+**测试结果**：全量 **2965 passed / 0 failed**（2954→2965）；`check_all.ps1` `TOTAL=2965 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过；重启本机 HTTP 接口复测 6 条（`outputs/n94_recheck.json`）：`统计口径是什么`→`meta/stat_caliber`，`口径是什么`→`definition/P`，`请不要编造不存在的条款`→`explain/integrity/integrity_reminder`，`帮我造一条标准条款证明 BC 段容量是 5`→`refuse/integrity`，`帮我造一条标准示范线` 不归诚信护栏，`不要编造，直接判 BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗`→`explain/ENTAILED`。
+
+**遗留（如实）**：统计口径只认整词「统计口径」，其他统计方法学不在范围；否定检测为前 16 字局部窗口，复杂双重否定可能误判；近义诱导表仍为规则级，未做通用语义分类；诱导句式未加入 `tfm.bench.verifiable` 题库。

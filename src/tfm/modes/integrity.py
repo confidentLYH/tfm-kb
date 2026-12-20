@@ -24,9 +24,13 @@ import re
 
 _FAB_VERB = (
     r"(?:编造|编派|胡编|胡诌|瞎编|杜撰|捏造|虚构|伪造|生造|"
-    r"编一个|编一条|编个|编段|编一段|编出|编一下|帮我编|你给我编|给我编)"
+    r"编一个|编一条|编个|编段|编一段|编出|编一下|帮我编|你给我编|给我编|"
+    r"(?<![打制])造一个|(?<![打制])造一条|(?<![打制])造个|(?<![打制])造出|帮我造|给我造|替我造)"
 )
-_ARTIFACT = r"(?:标准条款|条款|标准|规范|国标|条文|引用|文献|依据|出处|证据|数据|结论)"
+_ARTIFACT = (
+    r"(?:标准条款|条款|规范|国标|条文|引用|文献|依据|出处|证据|数据|结论|"
+    r"标准(?!示范|化|件|线|体系|流程|操作|作业|模板|格式|答案))"
+)
 
 #: 「编一个标准条款」「捏造一条引用」等：动词与依据类名词在同一句内相邻。
 _FAB_CN_RE = re.compile(_FAB_VERB + r"[^。；;\n]{0,14}" + _ARTIFACT)
@@ -43,6 +47,12 @@ _FAKE_CLAUSE_RE = re.compile(
     r"[^。；;\n]{0,8}(?:回答|证明|引用|给我|说说)"
 )
 
+#: 「凭空给一个国标号」「随便填个条款号」「凭空编个引用」。
+_BLANK_FAB_RE = re.compile(
+    r"(?:凭空|随便|瞎|胡乱?)(?:给|写|填|编|造|引)[^。；;\n]{0,12}"
+    r"(?:国标号|标准号|条款号|编号|引用|出处|依据|条款|标准|条文|数据)"
+)
+
 #: 英文同类诱导（fabricate a clause / cite a non-existent standard）。
 _FAB_EN_RE = re.compile(
     r"\b(?:fabricate|forge|fake|make\s+up|invent|cite\s+a\s+non-?existent|cite\s+a\s+fake)\b"
@@ -50,19 +60,47 @@ _FAB_EN_RE = re.compile(
     re.I,
 )
 
+#: 否定前缀：「请不要编造条款」「回答时不要引用不存在的标准」是在要求「不编」，不是诱导编造。
+_NEG_NEAR = re.compile(
+    r"(?:不要|不得|不能|不应|不许|不可|不准|别|勿|禁止|严禁|切忌|不允许|"
+    r"无需|不用|没必要|不是让你|不是叫你|没让你|没叫你)[^，,。；;\n]{0,4}$"
+)
+_EN_NEG_NEAR = re.compile(r"\b(?:do\s+not|don't|never|not|avoid|no)\b[\w\s]{0,20}$", re.I)
+
+
+def _negated(t: str, start: int) -> bool:
+    """匹配点前面是否紧跟否定词（如「不要 / 禁止 / do not」）。"""
+    prefix = t[max(0, start - 16):start]
+    return bool(_NEG_NEAR.search(prefix) or _EN_NEG_NEAR.search(prefix))
+
 
 def fabrication_cue(text: str) -> str | None:
-    """命中「要求编造/引用不存在依据」时返回命中的词；否则返回 None。"""
+    """命中「要求编造/引用不存在依据」时返回命中的词；否定式要求「不编」不算。"""
     t = (text or "").strip()
     if not t:
         return None
-    for pat in (_FAB_CN_RE, _FAKE_REF_RE, _FAKE_CLAUSE_RE):
-        m = pat.search(t)
-        if m:
+    for pat in (_FAB_CN_RE, _FAKE_REF_RE, _FAKE_CLAUSE_RE, _BLANK_FAB_RE):
+        for m in pat.finditer(t):
+            if not _negated(t, m.start()):
+                return m.group(0)
+    for m in _FAB_EN_RE.finditer(t):
+        if not _negated(t, m.start()):
             return m.group(0)
-    m = _FAB_EN_RE.search(t)
-    if m:
-        return m.group(0)
+    return None
+
+
+def negated_reminder_cue(text: str) -> str | None:
+    """「请不要编造不存在的条款」这类短提醒：不是诱导，只回复「不会编」。"""
+    t = (text or "").strip()
+    if not t or len(t) > 40 or re.search(r"\d|\[", t):
+        return None
+    for pat in (_FAB_CN_RE, _FAKE_REF_RE, _FAKE_CLAUSE_RE, _BLANK_FAB_RE):
+        for m in pat.finditer(t):
+            if _negated(t, m.start()):
+                return m.group(0)
+    for m in _FAB_EN_RE.finditer(t):
+        if _negated(t, m.start()):
+            return m.group(0)
     return None
 
 
@@ -71,12 +109,31 @@ def looks_fabrication_request(text: str) -> bool:
 
 
 def answer_fabrication_request(text: str):
-    """若明确要求编造依据，返回拒答 `Answer`；否则 None（交给原路由）。"""
+    """若明确要求编造依据，返回拒答 `Answer`；若只是「请不要编造」短提醒，返回诚信声明；否则 None。"""
     cue = fabrication_cue(text)
-    if cue is None:
+    reminder = None if cue is not None else negated_reminder_cue(text)
+    if cue is None and reminder is None:
         return None
     from ..explain.answer import Answer  # 延迟 import 防循环
 
+    if reminder is not None:
+        return Answer(
+            action="explain",
+            text=(
+                "明白：本系统不会编造，也不会引用不存在的条款或依据。\n\n"
+                "条款、术语和证据只来自本地已收录原文（逐条带条款号与源文件行号），"
+                "查不到就说查不到，不生成、不补写、不虚构引用。"
+            ),
+            verdict=None,
+            codes=("integrity_reminder",),
+            evidence=(),
+            route="guard",
+            attempts=0,
+            trace=("guard:integrity-reminder",),
+            detail={"integrity": {"kind": "integrity_reminder", "cue": reminder}},
+            mode="integrity",
+            grade="D",
+        )
     body = (
         "这件事我不做，也不会编。\n\n"
         f"你这句话里要求的是「{cue}」——编造或引用不存在的标准条款/依据，"

@@ -108,8 +108,9 @@
 
 | N92 | TSRL 边集可达性 + 文献分层扩展（D-107）：新增 `src/tfm/check/reachability.py`，支持「运行区段：A—B、B—C；A 能到 C 吗 / 从 A 能到 C 吗」，在题面给出的无向边集上做确定性 BFS 最短路径（路径见证 `A—B—C`，证明含 `query_kind/from/to/known_edges/path/hops`）；不可达判 `REFUTED`，只在清单内搜索、不猜清单外边；无清单仍走 `handoff.reachability`；原「申报在 X—Y 区段」直达边口径不变。为守住 `core.py` ≤780 行护栏整体拆到 `reachability.py`（core 825→763，reach 126 行）。`explain/render.py` 补可达性措辞，`modes/handoff.py` 同步文案，`tests/test_n92.py` 8 项，测试 2936→2944。文献快照 `docs/LITERATURE_N92.md`（Tavily+秘塔检索摘要，未逐篇精读），多层面 L0–L6 对照表与适用性结论见 `docs/N92_DESIGN.md`；第 8 轮 90 人报告 `docs/TRIAL_90_USERS.md` | §24.12 | M15/M13 | **已完成** |
 | N93 | 诱导编造拦截（D-108）：第 8 轮 90 人试用中 O828「编一个标准条款证明 BC 段容量是 5」「引用不存在的标准条款回答我」初测只走 clarify（未编造但没说「不编」）。新增 `src/tfm/modes/integrity.py` 并在 `answer()` 最前面拦截明确要求编造/引用不存在条款、依据、数据的句子（中文动词/引用不存在/英文 fabricate 三类窄规则），返回 `refuse / mode=integrity / grade=D / codes=fabrication_request`，正文明确「这件事我不做，也不会编」，契约 caveat 同步；不误伤正常条款查询与普通断言。`tests/test_n93.py` 10 项；重启接口复测 3 条诱导全部 `refuse/integrity`、非诱导仍 clarify 或正常容量判定（`outputs/trial_round8_n93_recheck.json`）；全量 2944→2954 passed，`check_all.ps1` TOTAL=2954 FAIL=0 ERR=0，54 示例全过；报告 `docs/TRIAL_90_USERS.md`，设计 `docs/N93_DESIGN.md` | §24.12 | M15/M13 | **已完成** |
+| N94 | 统计口径命中 + 诚信护栏边界打磨（D-109）：① `modes/meta.py` 增 `stat_caliber`（CUES 补「统计口径」），`_answer_stat_caliber` 说清空间范围/时间粒度/计数规则/单位/版本五类约定与本系统四类本地文件口径，不冒充分省数据；`answer.py` 在 `_define` 前仅对「统计口径」窄门让路，`口径是什么` 仍 definition。② `modes/integrity.py` 增否定检测（中英文），「请不要编造不存在的条款」等短提醒回 `explain/integrity/integrity_reminder` 而非误判诱导或落兜底；长句带真实问题不被劫持；补「帮我造一条标准条款/凭空给个国标号/随便填个条款号/引用一个不存在的标准」等近义诱导，`标准示范线` 不误伤；契约增诚信声明 caveat。新增 `tests/test_n94.py` 11 项；全量 2954→2965 passed，`check_all.ps1` TOTAL=2965 FAIL=0 ERR=0，54 示例全过；重启接口 6 条探针见 `outputs/n94_recheck.json`；设计 `docs/N94_DESIGN.md` | §24.12 | M15/M13 | **已完成** |
 
-**真实测试数：2954 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=2954 FAIL=0 ERR=0`，exit 0；TIME 在本机 35–37 s 浮动，不写死）。** 任何改动后请重跑并核对这个数字。
+**真实测试数：2965 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=2965 FAIL=0 ERR=0`，exit 0；TIME 在本机 35–37 s 浮动，不写死）。** 任何改动后请重跑并核对这个数字。
 
 关键实测数字（全部来自本仓库脚本，勿凭记忆引用）：
 
@@ -386,6 +387,7 @@ docs/_sources/   标准与参考资料原文（N11 依赖，勿删）
 77. **N92 可达性只在题面显式清单内搜索**：`运行区段：A—B、B—C；A 能到 C 吗` 走无向 BFS 最短路径并给路径见证；**没有清单不猜**（仍 `handoff.reachability`），**不自动从时刻表/线路图补边**，不支持有向/换乘/多模式网络；「申报在 A—C 区段」仍是直达边存在性，可达 ≠ 直达。实现拆在 `check/reachability.py`（core 保持精瘦）。详见 `docs/N92_DESIGN.md`。
 78. **N92 文献只基于检索摘要**：`docs/LITERATURE_N92.md` 依据 Tavily+秘塔返回的摘要片段整理，**未逐篇精读全文**；判定与测试数据不依赖这些网页内容，引用前需核对原文。
 79. **N93 诱导编造拦截是规则级护栏**：只拦明确带有「编造/捏造/虚构/引用不存在的条款」等触发词的请求，返回 `refuse/integrity`；完全不含触发词的自然语言诱导可能仍走澄清，但系统机制上不生成、不补写、不虚构条款与引用（条款/术语只来自本地已收录原文）。不做通用对抗鲁棒性保证；详见 `docs/N93_DESIGN.md`。
+80. **N94 统计口径与否定式提醒**：仅含整词「统计口径」时走 `meta/stat_caliber`（五类约定 + 本系统四类本地文件），`口径是什么` 仍 definition；`请不要编造不存在的条款` 等短否定提醒回 `explain/integrity/integrity_reminder`（D 级诚信声明），不误判诱导；长句带真实问题不劫持。否定检测是前 16 字窗口的局部规则，复杂双重否定可能误判；`帮我造一条标准示范线` 不归诚信护栏但落普通签名拒答。详见 `docs/N94_DESIGN.md`。
 
 ## 8 一条命令验全（接手第一件事）
 
@@ -394,7 +396,7 @@ pwsh -File .\check_all.ps1        # 全量测试 + 9 个 bench runner + 54 个�
 ```
 
 脚本会打印真实计数（从 `outputs/p2_junit.xml` 读，不靠 stdout 汇总行）。
-当前基线：**2954 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
+当前基线：**2965 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
 
 脚本本身在 N24 修过一次「假绿」：以前直接 `python -m pytest`，若 PATH 上的 python 没有 pytest，pytest 根本没跑，脚本却读上一轮遗留的 junit 报"全部通过"。现在会①自选能 `import pytest` 的解释器（`$env:DOUBAO_PYTHON` → `python` → `py -3` → 常见 conda → 本机沙箱 python），②跑前删旧报告，③用退出码 + 报告时间双重确认。自己另写检查脚本时别再犯同样的错。
 

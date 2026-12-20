@@ -198,6 +198,10 @@ def caveats_of(ans) -> list[str]:
             add("这是拒绝编造：没有生成、补写或引用任何不存在的条款/依据")
         elif getattr(ans, "mode", None) != "handoff":
             add("已拒答：缺证据或缺权限，不做猜测")
+    # N94：对「请不要编造」短提醒的诚信声明，明说这是系统声明（P 级），不是判定结论。
+    if (getattr(ans, "action", None) == "explain"
+            and getattr(ans, "mode", None) == "integrity"):
+        add("这是系统的诚信声明（D 级）：不生成、补写或引用任何不存在的条款/依据")
     # N73（D-88）：归一是"换了个说法再说一遍"，必须让人看见换成了什么。
     # 藏在 detail 里不够——正文里那句结论是照着规范句算出来的。
     nlu = (getattr(ans, "detail", None) or {}).get("nlu") or {}
