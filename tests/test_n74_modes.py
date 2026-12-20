@@ -143,7 +143,7 @@ class TestNoRegression:
 
     def test_契约升到1点2并带模式(self):
         p = ask_json("列车是什么")
-        assert p["schema_version"] == "1.2"
+        assert p["schema_version"] == "1.3"
         assert (p["mode"], p["grade"]) == ("definition", "A")
         assert any("标准原句" in c for c in p["caveats"])
 

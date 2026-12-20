@@ -37,7 +37,8 @@ from ..explain.answer import answer as _answer
 
 #: 契约版本。字段增删必须升版本号，上游据此判断能否解析。
 #: 1.2（N74 / D-89）：新增 `mode` / `grade`——回答不再只有"判定"一种。
-SCHEMA_VERSION = "1.2"
+#: 1.3（N75 / D-90）：新增 `compute`——数值答案的可复算卡（输入/公式/逐项校验/复跑命令）。
+SCHEMA_VERSION = "1.3"
 
 #: 工具名（function calling 用）
 TOOL_NAME = "tfm_check"
@@ -76,6 +77,19 @@ def clarify_of(ans) -> list[dict] | None:
     # （`route=check` 走这里）。都没有才返回空列表——它表示"要问但列不出来"。
     slots = getattr(ans, "slots", ()) or (getattr(ans, "detail", None) or {}).get("missing")
     return [dict(s) for s in slots] if slots else []
+
+
+def compute_of(ans) -> dict | None:
+    """数值答案的可复算卡（N75 / D-90）。不是计算题就返回 `None`。
+
+    卡里给的是**同一份 proof**：输入、公式、逐项复算结果、一句能直接粘进终端的复跑命令。
+    上游要核数时不必解析中文，也不必相信"4/4 项通过"这句话。
+    """
+    if getattr(ans, "mode", None) != "compute":
+        return None
+    detail = getattr(ans, "detail", None) or {}
+    box = detail.get("compute")
+    return dict(box) if isinstance(box, dict) else None
 
 
 def caveats_of(ans) -> list[str]:
@@ -178,6 +192,12 @@ def caveats_of(ans) -> list[str]:
         add("本条照抄标准原句，未作改写；条款号与行号可回溯")
     if grade == "D" and getattr(ans, "mode", None) == "definition":
         add("本条未收录：这是「库里没有」，不是「这个概念不存在」")
+    # N75（D-90）：B 级 = 可复算。说清"复算通过"只覆盖算式，不覆盖口径选择。
+    if grade == "B" and getattr(ans, "mode", None) == "compute":
+        add("数值结论来自确定性计算并已独立复算；复算覆盖算式与单位，不覆盖「该不该用这个口径」")
+    # N76（D-91）：能力自述是本系统的自报，不是第三方评测。
+    if getattr(ans, "mode", None) == "capability":
+        add("这是系统的能力自述（P 级）：清单取自当前代码与题库规模，不是第三方评测结论")
     return out
 
 
@@ -197,6 +217,7 @@ def ask_json(question: str, *, store=None, **kwargs) -> dict:
         "route": ans.route,
         "mode": getattr(ans, "mode", None),
         "grade": getattr(ans, "grade", None),
+        "compute": compute_of(ans),
         "trace": list(ans.trace),
     })
 

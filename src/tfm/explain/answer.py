@@ -215,42 +215,7 @@ def _load_facts(compiled):
     return FactStore.load(tsrl_parse(to_tsrl(compiled)), source="utterance")
 
 
-def _answer_numeric(text: str) -> Answer | None:
-    res = solve(text)
-    if res.task == "none":
-        return None
-    trace = [f"numeric:task={res.task}"]
-
-    # 数值任务也可能"不能用数值回答"：缺参数要澄清、域外要拒答。
-    # 首版一律 explain，把"参数不足"说成了"结论"，这是 N6 实测抓到的一个错。
-    if res.status == "NOT_APPLICABLE":
-        act = action_for(res.diagnostics)
-        missing = list(res.proof.get("missing", ()))
-        if act == "clarify":
-            return Answer("clarify", render_questions(missing, context=res.note),
-                          res.status, None, res.diagnostics,
-                          tuple(f"{k}={v}" for k, v in res.proof.items()),
-                          "numeric", 0, tuple(trace))
-        return Answer("refuse", render_refusal(res.diagnostics, what=res.task),
-                      res.status, None, res.diagnostics, (), "numeric", 0, tuple(trace))
-
-    checks = verify(res)
-    if all(c.ok for c in checks):
-        return Answer("explain", render_numeric(res, checks), res.status, res.value,
-                      res.diagnostics, tuple(f"{k}={v}" for k, v in res.proof.items()),
-                      "numeric", 0, tuple(trace))
-    # 一次有界修复：重解一次并重跑复算；仍不通过就拒答，不交出一个没核对过的数
-    trace.append("repair:resolve-once")
-    res2 = solve(text)
-    checks2 = verify(res2)
-    if all(c.ok for c in checks2):
-        return Answer("explain", render_numeric(res2, checks2), res2.status, res2.value,
-                      res2.diagnostics, tuple(f"{k}={v}" for k, v in res2.proof.items()),
-                      "numeric", 1, tuple(trace))
-    codes = tuple(sorted({*res2.diagnostics, "numeric"}))
-    return Answer("refuse", render_refusal(codes, what="数值复算未通过"), res2.status,
-                  None, codes, (), "numeric", 1, tuple(trace + ["repair:failed"]))
-
+from .numeric_route import answer_numeric as _answer_numeric
 
 def _question_windows(text: str) -> dict:
     """题面里写了、且能参与算术的占用窗（N45 / D-58）。
@@ -767,11 +732,17 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
     N74 / D-89：先分"这是哪一类问题"。释义题（`X 是什么`）不进判定管线——
     以前它们掉进判定器兜底，被说成"我没读准"。
     """
+    from ..modes import answer_capability as _capability
     from ..modes import answer_definition as _define
 
     defined = _define(text)
     if defined is not None:
         return defined
+    # N76（D-91）：问"你能干什么"属于自述，不是判定，也不是"没读准"。
+    # 放在释义之后，因为「什么是列车」这类句子里也可能出现能力词；释义更具体，优先。
+    capable = _capability(text)
+    if capable is not None:
+        return capable
 
     res = _answer_once(text, store=store, rules=rules, ontology=ontology,
                        as_of=as_of, agent=agent, allow_repair=allow_repair)

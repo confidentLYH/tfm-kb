@@ -157,6 +157,17 @@ def terms() -> dict:
             "n_project": len(items) - n_clause, "items": items}
 
 
+def capability_text() -> str:
+    """能力自述正文（N76）。**从代码里生成**，不在这里另写一份，避免两处说法打架。"""
+    try:
+        sys.path.insert(0, str(ROOT / "src"))
+        from tfm.modes.capability import render  # noqa: PLC0415
+        return render()
+    except Exception as exc:  # pragma: no cover
+        print(f"[warn] 能力自述生成失败（{exc}）", file=sys.stderr)
+        return ""
+
+
 def samples() -> dict:
     inp = _read_jsonl(ROOT / "bench" / "samples" / "input.jsonl")
     gold = {g["sample_id"]: g for g in _read_jsonl(ROOT / "bench" / "samples" / "gold.jsonl")}
@@ -284,6 +295,7 @@ def main() -> int:
     lim = limits()
     mt = meta(clauses, know, bch, smp, lim)
     mt["counts"]["terms"] = trm["n"]
+    mt["capability"] = capability_text()
 
     files = {
         "meta": write_json("meta.json", mt),

@@ -513,7 +513,10 @@ function viewHelp(){
     return '<details class="row"><summary><span class="qt"><b>'+esc(q)+'</b></span></summary>'+
            '<div class="body"><div style="color:var(--tx2)">'+a+'</div></div></details>';
   };
-  return '<h2 class="sec">这是什么，怎么用</h2>'+
+  return '<h2 class="sec">它能答什么（这段由代码现场生成，不是手写宣传）</h2>'+
+    '<div class="card" style="color:var(--tx2);white-space:pre-wrap;font-size:13px;line-height:1.75">'+
+      esc(meta.capability || "（未生成）")+'</div>'+
+    '<h2 class="sec">这是什么，怎么用</h2>'+
     '<div class="card" style="color:var(--tx2)">'+
       '这是一套 <b style="color:var(--tx)">可验证的交通语义推理内核</b>：把问句解析成 TSRL 事实，'+
       '拿事实去撞标准条款与约束，给出「成立 / 不成立 / 冲突 / 判不了」四类结论，并附上可复核的依据。'+

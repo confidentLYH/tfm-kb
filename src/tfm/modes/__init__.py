@@ -1,14 +1,24 @@
-"""应答模式层（N74 / D-89）。
+"""应答模式层（N74 释义 / N75 计算卡 / N76 能力自述）。
 
-    from tfm.modes import answer_definition, looks_definitional, terms
+    from tfm.modes import answer_definition, answer_capability, terms
 
-目前只接了 M1 释义（`define`）。M2 判定仍走原管线（`explain.answer`），
-M3 计算走 `numeric`，M4/M5 尚未实现。**不在这里假装有 M4/M5**。
+分工：
+
+- **M1 释义**（`define`）：查 `data/terms/terms.jsonl`，A 级照抄原文 / P 级自曝是项目定义 / D 级说没收录。
+- **M3 计算**（`numeric`）：不算在本层，但「可复算卡」在 `numeric.card`，答案由
+  `explain.answer._answer_numeric` 标成 `mode="compute"`、`grade="B"`。
+- **M6 自述**（`capability`）：问"你能干什么"时给结构化能力清单，数字取自当前代码。
+- **M2 判定**仍走原管线，不从这里分叉。
+- **M4 估计 / M5 方案**尚未实现，**不在这里假装有**。
+
+路由顺序：释义 → 自述 → （落到）判定/计算。释义与自述都不许抢带数字的句子。
 """
 
-from . import define, router, terms
+from . import capability, define, router, terms
+from .capability import answer_capability, looks_capability
 from .define import answer as answer_definition
 from .router import looks_definitional, target_of
 
 __all__ = ["answer_definition", "looks_definitional", "target_of",
-           "define", "router", "terms"]
+           "answer_capability", "looks_capability",
+           "capability", "define", "router", "terms"]
