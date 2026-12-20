@@ -4895,3 +4895,20 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：全量 **3236 passed / 0 failed**（3218→3236）；`check_all.ps1` `TOTAL=3236 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
 
 **遗留（如实）**：仍是进程内惰性清理、停进程即清；HTTP 不做请求取消/队列；`/api/health` 与 `/api/ask` 无鉴权；`too_large` 之外畸形请求边界未穷举；GitHub 远端 DNS 不可达，未 push。
+
+
+## N103
+
+**目标**：补第 9 轮试用报告 §5 剩余两条——S17 容量题后接「最小间隔改成 4 分钟呢」的跨题型追问被当补格吞掉、L12「有没有一条国标说最小间隔 2 分钟」被带数字守卫挡回拒答（D-118）。
+
+**改动**：
+- `src/tfm/nlu/followup.py`：新增 `_CROSS_GAP`/`_CROSS_CAP`、`_cross_target`、`_cross_synthesize`、`_cross_plan`；「最小间隔改成 4 分钟呢」「容量改成 1 呢」这类短改写沿用上一轮 `canonical` 的区段与占用窗，拼出目标题型规范句交回同一个 `answer()` 判定（容量↔最小间隔）；完整新题（带占用窗或含「区段/是否/超容量」）不抢；缺上下文返回 `cross_need_context`，不设等待态。
+- `src/tfm/serve/session.py`：`plan` 为空但 `_cross_target(req.question)` 命中时返回 `action=clarify, mode=followup` 的缺上下文提示（不进入 `section` 等待态），覆盖英文轮/计算题/空会话上一问不可承接，下一句不再被「〔没收〕」。
+- `src/tfm/modes/meta.py`：新增 `_STD_WORDS`/`_STD_CLAIM_CUES`/`_STD_TOPICS`/`_looks_standard_claim` 窄口（带数字 + 标准词 + 追问依据词 + 数值主题，且不含占用窗），`looks_meta` 放行；新增 `_answer_standard_claim`，现场读 53 条 T/ITS 0293 铁路条款，如实说没有最小间隔数值规定、不造条款号、不替其他标准下结论，容量问法只指出 6.2 `HasTrainCapacity` 是列车容量而非区段阈值。
+- `tests/test_n103.py`：新增 14 项；同步把 `tests/test_n82.py` 的「改容量接在间隔题后不承」改为 `cross_to_capacity`，`tests/test_n99.py` 三处 section 补答用例首句换成「最小间隔是多少」以继续钉住原机制。
+
+**复核**：Python 探针 S17 三步为 `ENTAILED`→最小间隔 `REFUTED`→容量 `CONFLICT`（`waiting` 均 None，`followed` 含「跨题型承接」）；非重叠窗间隔 3 分钟 `ENTAILED`/4 分钟 `REFUTED`；英文可达性轮→中文跨题型短句只提示缺上下文且下一句完整题正常；L12 五种问法均 `explain/meta/standard_claim`，含 53 条、无相关数值规定、不编条款号、两条可核对路径；8765 重启后 HTTP `/api/health` 与问答复核通过。
+
+**测试结果**：全量 **3250 passed / 0 failed**（3236→3250）；`check_all.ps1` `TOTAL=3250 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
+
+**遗留（如实）**：跨题型承接只支持容量↔最小间隔，其他换题型只提示缺上下文、需完整题面；`standard_claim` 只查本地铁路 53 条，不覆盖其他标准/部分，也不宣称「没有规定」；完全不带标准词的问句不走该出口；GitHub 远端 DNS 不可达，未 push。

@@ -94,9 +94,16 @@ class TestPlan:
         assert p.question is None
         assert "至少留一段" in p.note
 
-    def test_改容量但上一轮是间隔题就不承(self):
-        # 「容量改成 1」接在间隔题后面是换话题，不是补一格
-        assert F.plan("容量改成 1", _turn(Q_GAP)) is None
+    def test_改容量接在间隔题后按N103跨题型承接(self):
+        # N103（D-118）：上一轮是间隔题，下一句「容量改成 1」沿用同区段与占用窗按容量改判；
+        # 这里两段窗重叠，峰值 2 > 容量 1，应落 CONFLICT（旧行为是整句不承接，用户要重写全题）。
+        p = F.plan("容量改成 1", _turn(Q_GAP))
+        assert p is not None
+        assert p.kind == "cross_to_capacity"
+        assert "AB 区段容量为 1" in p.question
+        assert "T1 占用 [0,10)，T2 占用 [8,20)" in p.question
+        assert "超容量" in p.question
+        assert "跨题型承接" in p.note
 
     def test_没关系的话不当承接(self):
         assert F.plan("进路是什么", _turn(Q_CAP)) is None

@@ -65,7 +65,7 @@ class TestSectionSupply:
 
     def test_waiting_section_rejects_junk_then_accepts_new_full_question(self):
         outs = _session_ask([
-            "最小间隔改成 4 分钟呢",
+            "最小间隔是多少",
             "容量改成 1 呢",
             "BC 区段容量 2，T1 [0,8)，T2 [6,10)，超容量吗",
         ])
@@ -82,7 +82,7 @@ class TestSectionSupply:
 
     def test_waiting_section_accepts_short_answer_and_advances(self):
         outs = _session_ask([
-            "最小间隔改成 4 分钟呢",
+            "最小间隔是多少",
             "BC",
         ])
         first, second = [x["response"] for x in outs]
@@ -93,7 +93,7 @@ class TestSectionSupply:
 
     def test_two_junk_replies_release_the_wait(self):
         outs = _session_ask([
-            "最小间隔改成 4 分钟呢",
+            "最小间隔是多少",
             "不是区段",
             "还是不是区段",
         ])

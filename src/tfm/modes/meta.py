@@ -78,6 +78,60 @@ _PRED = re.compile(r"\b([A-Z][A-Za-z0-9]{2,}|[a-z][a-z0-9_]{2,})\b")
 #: 只要句子里有数字或 `[`，就不是问系统自己——那是问题目（与 N74/N76/N77 同一条护栏）。
 _NUM = re.compile(r"\d|\[")
 
+#: N103：唯一允许带数字进元信息的窄口——「有没有标准说最小间隔 2 分钟」这类问标准依据的句子。
+#: 不是放开数字护栏：必须同时出现标准词 + 追问依据词 + 数值主题，且不带占用窗 `[`。
+_STD_WORDS = ("国标", "国家标准", "标准", "规范", "条文", "条款", "T/ITS", "0293")
+_STD_CLAIM_CUES = ("有没有", "有哪", "哪条", "哪本", "是不是", "是否", "规定", "要求",
+                   "写着", "写了", "提到", "写有", "怎么说", "说了", "说", "多少", "是多少", "数值")
+_STD_TOPICS = ("最小间隔", "间隔", "容量", "限速", "速度", "阈值", "分钟")
+
+
+def _looks_standard_claim(text: str) -> bool:
+    t = (text or "").strip()
+    if not t or "[" in t or "]" in t:
+        return False
+    if not any(w in t for w in _STD_WORDS):
+        return False
+    if not any(c in t for c in _STD_CLAIM_CUES):
+        return False
+    return any(k in t for k in _STD_TOPICS)
+
+
+def _answer_standard_claim(text: str, c: dict) -> str:
+    """问「标准/国标有没有规定某个数值」：只查本地条款库并如实说查不到，不编条款号。"""
+    rows = _standards()
+    if any(k in text for k in ("最小间隔", "间隔", "分钟", "headway", "gap")):
+        topic = "最小间隔的分钟数值"
+        hits = [r for r in rows
+                if any(k in (str(r.get("text")) + str(r.get("desc")) + str(r.get("pred")))
+                       for k in ("最小间隔", "间隔", "分钟", "headway", "gap"))]
+    elif "容量" in text:
+        topic = "区段容量的数值阈值"
+        hits = [r for r in rows
+                if "容量" in (str(r.get("text")) + str(r.get("desc")))]
+    else:
+        topic = "该数值阈值"
+        hits = []
+    if hits:
+        found = "；".join(f"条款 {r.get('clause')} {r.get('pred')}：{str(r.get('text'))[:60]}"
+                         for r in hits[:3])
+        body = f"本地条款库有 {len(hits)} 条与「{topic}」字样相关的条目：{found}。"
+        body += ("其中 `HasTrainCapacity`（6.2）定义的是「列车容量」，不是区段容量阈值或最小间隔数值。"
+                 if "容量" in text else "")
+    else:
+        body = (f"逐条查了本地保存并抽取的 T/ITS 0293 铁路部分（{len(rows)} 条），"
+                f"没有出现与「{topic}」相关的数值规定，不能替你造一条国标条款或数值。")
+    return (
+        "这个不能按题面直接说「有」或「没有」到整本国标；只就本系统能核的范围如实说：\n"
+        f"    · {body}\n"
+        "    · 本系统判定用的最小间隔/容量阈值是你题面给的数（或项目操作性定义，Grade P），不是标准规定的国标值；"
+        "所以题面里「国标说某个固定数值」这类说法，在本条款库里找不到依据。\n"
+        "    · 如果你想判某个阈值满不满足，请把区段、阈值和占用窗写全，例如："
+        "`BC 区段最小间隔 3 分钟，T1 [0,3)，T2 [6,8)，是否满足最小间隔`。\n"
+        "    · 原文在 `docs/_sources/T_ITS 0293*.txt`，抽取表在 `bench/standards/its0293_1_rail.jsonl`，可逐行核对；"
+        "其他标准或别的部分本系统没收录，不替它们下结论。"
+    )
+
 
 def _standards() -> list[dict]:
     """读标准条目。读不到就返回空表——宁可说"查不到"，也不编条款号。"""
@@ -426,8 +480,13 @@ def _answer_greeting(text: str) -> str:
 
 def looks_meta(text: str) -> bool:
     t = (text or "").strip()
-    if not t or _NUM.search(t):
+    if not t:
         return False
+    claim = _looks_standard_claim(t)
+    if _NUM.search(t) and not claim:
+        return False
+    if claim:
+        return True
     if _pred_in(t) and any(k in t for k in ("条款", "定义", "出处", "哪条", "哪来的")):
         return True
     return _hits(t, CUES)
@@ -443,6 +502,8 @@ def answer_meta(text: str):
     pred = _pred_in(t)
     if pred and any(k in t for k in ("条款", "定义", "出处", "哪条", "哪来的")):
         body, kind = _answer_clause(pred), "clause_of_pred"
+    elif _looks_standard_claim(t):
+        body, kind = _answer_standard_claim(t, c), "standard_claim"
     elif len(t) <= 10 and any(k in t for k in ("你好", "您好", "谢谢", "感谢", "再见", "拜拜")):
         body, kind = _answer_greeting(t), "greeting"
     elif "统计口径" in t:

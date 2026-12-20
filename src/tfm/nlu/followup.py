@@ -184,6 +184,62 @@ def _strip_change(text: str, span: tuple[int, int]) -> str:
 
 _REWRITE_CUES = ("换成", "改成", "改为", "变成", "如果是", "如果", "若是", "假设", "假如", "按", "那")
 
+#: N103：跨题型短改写（上一问容量题，下一句「最小间隔改成 4 分钟呢」；或反过来）。
+_CROSS_GAP = re.compile(
+    r"(?:最小间隔|间隔)\s*(?:改成|改为|变成|换成|调成|调整为|是|为)?\s*(\d+(?:\.\d+)?)\s*(?:分钟|min|分(?!钟))?")
+_CROSS_CAP = re.compile(
+    r"(?:容量|上限)\s*(?:改成|改为|变成|换成|调成|调整为|是|为)?\s*(\d+(?:\.\d+)?)")
+
+
+def _cross_target(t: str) -> tuple[str, str] | None:
+    """识别「只换一个跨题型阈值」的短句：返回 (目标题型, 阈值)。"""
+    if _WIN.search(t):
+        return None
+    if not (any(c in t for c in _REWRITE_CUES) or t.rstrip("？? ").endswith(("呢", "怎么样", "如何"))):
+        return None
+    if any(k in t for k in ("是否", "超容量", "满足", "判", "区段", "段")):
+        return None
+    mg, mc = _CROSS_GAP.search(t), _CROSS_CAP.search(t)
+    if mg and not mc:
+        return "gap", mg.group(1)
+    if mc and not mg:
+        return "capacity", mc.group(1)
+    return None
+
+
+def _cross_synthesize(turn: Turn, target: str, val: str) -> str | None:
+    """沿用上一问的区段与占用窗，拼出目标题型的规范句；缺区段或缺窗就不拼（不猜）。"""
+    c = turn.canonical or ""
+    if not c:
+        return None
+    head, _rest = _head_and_rest(c)
+    m = re.match(r"^\s*([^\s，。]+?)\s*区段", head)
+    wins = _windows_segment(c)
+    if not m or not wins:
+        return None
+    sec = m.group(1)
+    if target == "gap":
+        return f"{sec} 区段最小间隔为 {val}。" + "，".join(wins) + "，是否满足最小间隔？"
+    return f"{sec} 区段容量为 {val}。" + "，".join(wins) + "，是否超容量？"
+
+
+def _cross_plan(turn: Turn, t: str) -> Plan | None:
+    got = _cross_target(t)
+    if got is None:
+        return None
+    target, val = got
+    if turn.kind == target:
+        return None
+    q = _cross_synthesize(turn, target, val)
+    label = "最小间隔" if target == "gap" else "容量"
+    if q is None:
+        return Plan(
+            "cross_need_context", None,
+            f"这是一次跨题型改写（上一问是 {turn.kind}，这句改成 {target}），但上一问里没有可沿用的区段/占用窗，"
+            "我不凭空补——请把新问题完整写出（区段、阈值与占用窗），这句不会被当成补格。")
+    return Plan(f"cross_to_{target}", q,
+                f"跨题型承接：沿用上一问的区段与占用窗，按{label}阈值 {val} 改判「{label}」")
+
 
 def _is_rewrite_sentence(t: str, span: tuple[int, int]) -> bool:
     """剥掉「被换掉的那个数」后什么都不剩，**并且**句子带着改写口气（或就是个「…呢」）。
@@ -546,7 +602,11 @@ def plan(text: str, turn: Turn | None) -> Plan | None:
 
     if turn.is_compute:
         # N84：计算题的第二句（换成 100 km/h 呢）按上一问原话换一个数，再走同一条算术管线
-        return _plan_compute(t, turn)
+        got = _plan_compute(t, turn)
+        if got is not None:
+            return got
+        # N103：计算题后突然改问容量/最小间隔阈值——不把下一句吞成补格
+        return _cross_plan(turn, t)
 
     if turn.kind == "speed":
         # N89：超速题的第二句（限速改成 100 呢 / 速度改成 60 呢）
@@ -595,6 +655,11 @@ def plan(text: str, turn: Turn | None) -> Plan | None:
         new_head = re.sub(r"最小间隔为\s*\d+(?:\.\d+)?", f"最小间隔为 {m.group(1)}", head)
         if new_head != head:
             return Plan("set_gap", new_head + rest, f"间隔阈值改成 {m.group(1)}")
+
+    # ③b 跨题型换阈值（容量 ↔ 最小间隔）：沿用上一问区段与占用窗；缺上下文就说明而不吞下一句
+    got = _cross_plan(turn, t)
+    if got is not None:
+        return got
 
     # ④ 换区段（整句就是「那 X 段呢」）
     m = _SEC.match(t)

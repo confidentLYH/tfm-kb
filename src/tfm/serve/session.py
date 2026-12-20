@@ -209,6 +209,12 @@ class _Session:
                 return got
 
         plan = _followup.plan(req.question, self.last)
+        # N103：上一问不可承接（例如英文题）或没有区段/占用窗可沿用，但下一句是「最小间隔改成 4 分钟呢」
+        # 这种跨题型短改写：说明缺上下文，不进 clarify 等待态（否则再下一句会被当补格没收）。
+        if plan is None and _followup._cross_target(req.question) is not None:
+            note = ("〔承接〕这是一次跨题型改写，但上一问没有可沿用的区段/占用窗（或上一问不是可承接的判定题），"
+                    "我不凭空补——请把新问题完整写出（区段、阈值与占用窗），这句不会被当成补格。")
+            return self._envelope(req, _notice(req.question, note), followed=note)
         if plan is not None and plan.kind == "orphan":
             return self._envelope(req, _notice(req.question, plan.note), followed=plan.note)
         if plan is not None and plan.kind == "need_window":
