@@ -96,6 +96,10 @@ _SPEED_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(km/h|千米/时|公里/小时|m/s|�
 _HOURS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(小时|h)")
 _MIN_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(分钟|min|分)")
 
+#: N81（D-96）：占用窗写法，`T1 [0,8)` / `[0,8)` / `T1 [0,8]` / `T1 (0,8)`。名字可省。
+_INTERVAL_RE = re.compile(
+    r"([A-Za-z][A-Za-z0-9_]*)?\s*([\[(])\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*([\])])")
+
 _DIST_TO_M = {"km": 1000.0, "千米": 1000.0, "公里": 1000.0, "m": 1.0, "米": 1.0}
 _SPEED_TO_MPS = {"km/h": 1000 / 3600, "千米/时": 1000 / 3600, "公里/小时": 1000 / 3600,
                  "m/s": 1.0, "米/秒": 1.0}
@@ -263,8 +267,59 @@ def _p_under_specified(t: str) -> NumericResult | None:
               note="缺参数，需澄清")
 
 
+def _p_interval_overlap(t: str) -> NumericResult | None:
+    """N81（D-96）：两段占用窗「重叠吗 / 会不会被判成重叠」——纯区间代数，可复算。
+
+    12 人试用里数学系学生问「T1 [0,8) 和 T2 [8,10) 会不会被判成重叠」，系统回
+    「这句我没读准」。可这是个**有唯一答案的判定**：左闭右开下 `[0,8)` 与 `[8,10)`
+    只在 8 这一个点相接，而 8 不属于前者，所以不重叠。答不上来不是难，是没做。
+
+    判定与全系统同一口径（`check/contacts.py` 的区间运算）：
+        overlap = max(a, c) < min(b, d)
+    端点相接（max == min）不算重叠——这与「占用窗左闭右开」是同一条约定，
+    不是这里另立的规矩。
+    """
+    if not any(k in t for k in ("重叠", "相交", "交叠", "撞上")):
+        return None
+    found = _INTERVAL_RE.findall(t or "")
+    if len(found) < 2:
+        return None
+    n1, o1, a1, b1, c1 = found[0]
+    n2, o2, a2, b2, c2 = found[1]
+    n1, n2 = (n1 or "第一段"), (n2 or "第二段")
+    a1f, b1f, a2f, b2f = float(a1), float(b1), float(a2), float(b2)
+    if b1f < a1f or b2f < a2f:
+        return _r("interval_overlap", "NOT_APPLICABLE", diag=("reversed",),
+                  proof={"a1": a1f, "b1": b1f, "a2": a2f, "b2": b2f,
+                         "reason": "窗写反了（止 < 起），先修数据"},
+                  note=f"{n1} 或 {n2} 的止点早于起点，判不了重叠")
+    lo, hi = max(a1f, a2f), min(b1f, b2f)
+    # 两个端点是否算「在窗里」：起点看方括号，止点看方括号（右开则止点不算）。
+    def _in(a: float, b: float, lo_inc: str, hi_inc: str, p: float) -> bool:
+        left = p > a or (p == a and lo_inc == "[")
+        right = p < b or (p == b and hi_inc == "]")
+        return left and right
+
+    proof = {"a1": a1f, "b1": b1f, "a2": a2f, "b2": b2f, "lo": lo, "hi": hi,
+             "span": round(hi - lo, 6), "n1": n1, "n2": n2,
+             "ends": [o1, c1, o2, c2]}
+    i1, i2 = f"{n1} {o1}{a1f:g},{b1f:g}{c1}", f"{n2} {o2}{a2f:g},{b2f:g}{c2}"
+    if hi - lo > EPS:
+        return _r("interval_overlap", "ENTAILED", round(hi - lo, 6), proof, ("numeric",),
+                  note=f"{i1} 与 {i2} 重叠 {hi - lo:g} 个单位（{lo:g}–{hi:g}）")
+    if abs(hi - lo) <= EPS:
+        if _in(a1f, b1f, o1, c1, hi) and _in(a2f, b2f, o2, c2, hi):
+            return _r("interval_overlap", "ENTAILED", 0.0, proof, ("numeric",),
+                      note=f"{i1} 与 {i2} 在 {hi:g} 这一点相接，两端都含该点，算重叠（长度为 0）")
+        return _r("interval_overlap", "REFUTED", 0.0, proof, ("numeric",),
+                  note=f"{i1} 与 {i2} 在 {hi:g} 这一点相接，但该点不属于两者（开区间端），不算重叠")
+    return _r("interval_overlap", "REFUTED", 0.0, proof, ("numeric",),
+              note=f"{i1} 与 {i2} 不重叠：相距 {lo - hi:g} 个单位（{b1f:g} 之后才开始另一段）")
+
+
 TASKS = (_p_milp, _p_travel_time, _p_speed_from_time, _p_headway_capacity,
-         _p_capacity, _p_unit_convert, _p_sum, _p_under_specified)
+         _p_interval_overlap, _p_capacity, _p_unit_convert, _p_sum,
+         _p_under_specified)
 
 
 def solve(text: str) -> NumericResult:
@@ -372,6 +427,27 @@ def verify(res: NumericResult) -> list[Check]:
             checks.append(Check("取整后不超发", n * h <= 1.0 + 1e-9, f"{n}×{h:g}={n * h:g}"))
             checks.append(Check("再开一列就超", (n + 1) * h > 1.0 + 1e-9,
                                 f"{(n + 1)}×{h:g}={(n + 1) * h:g}"))
+
+    elif res.task == "interval_overlap":
+        # 独立复算：不碰 solve() 的 lo/hi，改成「拿一条采样序列去问每个点属于谁」。
+        # 步长取两端点差的最小非零量的一半，保证一定能落到重叠区间内部或落不进去。
+        a1, b1 = p.get("a1"), p.get("b1")
+        a2, b2 = p.get("a2"), p.get("b2")
+        if None in (a1, b1, a2, b2):
+            checks.append(Check("重叠所需端点齐全", False, f"{a1},{b1},{a2},{b2}"))
+        else:
+            o1, c1, o2, c2 = p.get("ends") or ["[", ")", "[", ")"]
+            step = 0.5
+            ps = [a1 + step * i for i in range(int((b1 - a1) / step) + 1)]
+            both = [x for x in ps if (a1 <= x < b1 or (x == b1 and c1 == "]"))
+                    and (a2 <= x < b2 or (x == b2 and c2 == "]"))]
+            checks.append(Check("采样点复核重叠与否",
+                                bool(both) == (res.status == "ENTAILED"),
+                                f"落在两者内的采样点 {len(both)} 个"))
+            span = res.value or 0.0
+            overlap_len = max(0.0, min(b1, b2) - max(a1, a2))
+            checks.append(Check("重叠长度可重算", abs(span - overlap_len) < 1e-6,
+                                f"{span:g} vs {overlap_len:g}"))
 
     elif res.task == "capacity_demand":
         c, d = p["capacity"], p["demand"]

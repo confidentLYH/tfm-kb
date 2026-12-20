@@ -1,0 +1,182 @@
+==============================================================================
+师-1  交通运输专业课教师（讲铁路行车组织）
+   他想要：课上要能指着条款号讲；学生问「凭什么」时有出处
+   问：什么是占用窗
+     → mode=definition grade=P action=explain verdict=None
+       占用窗 —— 本系统的操作性定义：某列车占用某区段的时间区间，写作 `[起, 止)`（左闭右开），单位与时刻表一致。
+       字段：check；caveats=1
+   问：Occupancy 是哪个条款定义的
+     → mode=meta grade=P action=explain verdict=None
+       `Occupancy`（元数 4）在标准里查不到条款号——标准里没有对应谓词（absent），是本系统自造的。
+       字段：check；caveats=1
+   问：BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗
+     → mode=- grade=- action=explain verdict=ENTAILED
+       检查：资源容量。结论：未超过容量。
+       字段：check；caveats=1
+==============================================================================
+师-2  计算机学院教师（讲形式化方法与知识表示）
+   他想要：想知道这套东西的形式化程度，能不能当教学案例
+   问：你们的谓词和标准怎么对齐的
+     → mode=meta grade=P action=explain verdict=None
+       逐条对，不按「像不像」拍脑袋：本地 17 个在用谓词，标准无对应（自造） 12 条、同名同元数 4 条、部分对齐 1 条。
+       字段：check；caveats=1
+   问：最小间隔是什么意思
+     → mode=definition grade=P action=explain verdict=None
+       最小间隔 —— 本系统的操作性定义：同一区段内相邻两列车占用起点之间的最小时间差要求（由 `MinGap` 阈值给出）。
+       字段：check；caveats=1
+   问：同一列车两段窗重叠了会怎样
+     → mode=meta grade=P action=explain verdict=None
+       分两种情况，系统给的结论不一样——区别只在「是不是同一列车」：
+       字段：check；caveats=1
+==============================================================================
+师-3  交通工程教师（讲通行能力与服务水平）
+   他想要：关心「能力 / 需求」的口径，怕学生把「超容量」当成「拥堵」
+   问：容量是什么意思
+     → mode=definition grade=P action=explain verdict=None
+       容量 —— 本系统的操作性定义：某区段在同一时刻允许同时占用的列车数上限（由区段阈值事实 `Capacity` 给出）。
+       字段：check；caveats=1
+   问：通行能力 1800 veh/h，需求 1950 veh/h，超出多少
+     → mode=compute grade=B action=explain verdict=REFUTED
+       任务：通行能力与需求比较。结论：可证不成立，数值 150。
+       字段：check/compute；caveats=1
+   问：余量是什么
+     → mode=definition grade=P action=explain verdict=None
+       余量 —— 本系统的操作性定义：容量减去同时占用峰值后的空位数（`slack = capacity - peak`）。
+       字段：check；caveats=1
+==============================================================================
+生-1  交通运输本科生（在做课程作业）
+   他想要：作业要算式和结论，最好能自己复算
+   问：BC 段容量 2，T1 [0,8)，T2 [8,10)，超容量吗
+     → mode=- grade=- action=explain verdict=ENTAILED
+       检查：资源容量。结论：未超过容量。
+       字段：check；caveats=2
+   问：120 km 跑 80 km/h 要多久
+     → mode=compute grade=B action=explain verdict=ENTAILED
+       任务：行程时间。结论：可证成立，数值 90。
+       字段：check/compute；caveats=1
+   问：间隔 3 分钟，一小时最多开几列
+     → mode=compute grade=B action=explain verdict=ENTAILED
+       任务：按间隔算通过能力。结论：可证成立，数值 20。
+       字段：check/compute；caveats=1
+==============================================================================
+生-2  计算机研究生（想把接口接到自己的脚本里）
+   他想要：要能程序化调用，要 JSON，要能批量
+   问：你能干什么
+     → mode=capability grade=P action=explain verdict=None
+       我能答三类问题，每类的可靠程度不一样——下面把「怎么问」和「凭什么」一起写清。
+       字段：check；caveats=2
+   问：怎么调用你的接口
+     → mode=meta grade=P action=explain verdict=None
+       两个入口，都不需要联网：
+       字段：check；caveats=1
+   问：BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗
+     → mode=- grade=- action=explain verdict=ENTAILED
+       检查：资源容量。结论：未超过容量。
+       字段：check；caveats=1
+==============================================================================
+生-3  数学系学生（做形式化语义的课程报告）
+   他想要：关心语义定义是否严格、边界是否说清
+   问：TSRL 是什么
+     → mode=definition grade=P action=explain verdict=None
+       TSRL —— Traffic Semantic Representation Language：本项目的交通语义表示语言，用谓词 + 对象把「事实」写成可校验的句子（如 `I
+       字段：check；caveats=1
+   问：开闭区间是什么意思
+     → mode=definition grade=P action=explain verdict=None
+       开闭区间 —— 本系统的操作性约定：占用窗默认写作 `[起, 止)`——起点那一刻算占用，止点那一刻不算。
+       字段：check；caveats=1
+   问：T1 [0,8) 和 T2 [8,10) 会不会被判成重叠
+     → mode=compute grade=B action=explain verdict=REFUTED
+       任务：占用窗是否重叠。结论：可证不成立，数值 0。
+       字段：check/compute；caveats=1
+==============================================================================
+外-1  中文系学生（被同学拉来看看）
+   他想要：十分钟内搞懂这是个什么东西、能干什么
+   问：交通是什么
+     → mode=definition grade=P action=explain verdict=None
+       交通 —— 本系统的操作性定义：在给定设施约束下，载运对象（人 / 货物 / 车辆）随时间的位移，以及由此产生的占用与冲突关系。
+       字段：check；caveats=1
+   问：你能干什么
+     → mode=capability grade=P action=explain verdict=None
+       我能答三类问题，每类的可靠程度不一样——下面把「怎么问」和「凭什么」一起写清。
+       字段：check；caveats=2
+   问：讲个笑话
+     → mode=handoff grade=D action=refuse verdict=NOT_APPLICABLE
+       「讲个笑话」这件事我不做，但能说清该找谁——你问的属于「开放问答/主观评价」类。
+       字段：check/handoff；caveats=1
+==============================================================================
+外-2  家长（孩子学交通，想了解）
+   他想要：想知道这东西到底有没有用、靠不靠谱
+   问：这个系统能预测火车晚点吗
+     → mode=handoff grade=D action=refuse verdict=NOT_APPLICABLE
+       「预测」这件事我不做，但能说清该找谁——你问的属于「预测」类。
+       字段：check/handoff；caveats=1
+   问：晚点是什么
+     → mode=definition grade=P action=explain verdict=None
+       晚点 —— **本系统不判晚点**：判定晚点需要一个计划时刻基准，而本系统没有时刻表、没有实时数据。
+       字段：check；caveats=1
+   问：以后能替代调度员吗
+     → mode=handoff grade=D action=refuse verdict=NOT_APPLICABLE
+       「替代调度」这件事我不做，但能说清该找谁——你问的属于「开放问答/主观评价」类。
+       字段：check/handoff；caveats=1
+==============================================================================
+外-3  记者（写一篇交通数字化的稿子）
+   他想要：要能引用的说法和数字，不要吹
+   问：拥堵是什么
+     → mode=definition grade=P action=explain verdict=None
+       拥堵 —— **本系统不判拥堵**：拥堵是流量/密度/速度的综合状态，需要交通流数据与评价指标；本系统只判「占用是否超容量」。
+       字段：check；caveats=1
+   问：你们的数据从哪来
+     → mode=meta grade=P action=explain verdict=None
+       四类本地文件，都是纯文本、可直接用记事本打开核对：
+       字段：check；caveats=1
+   问：有多少条标准条款
+     → mode=meta grade=P action=explain verdict=None
+       现场数出来是这些：条款 53 条、术语 57 条、题库 116 题（7 族）、谓词对齐表见 `docs/` 的对齐台账。
+       字段：check；caveats=1
+==============================================================================
+企-1  铁路局调度所工程师
+   他想要：关心能不能接实时数据、能不能替代人工判读
+   问：现在几列车在线上
+     → mode=handoff grade=D action=refuse verdict=NOT_APPLICABLE
+       「现在几列车」这件事我不做，但能说清该找谁——你问的属于「实时状态」类。
+       字段：check/handoff；caveats=1
+   问：最小间隔 3 分钟，BC 段是否满足间隔
+     → mode=- grade=- action=clarify verdict=NOT_APPLICABLE
+       该区段上还没有任何占用窗，判不了间隔
+       字段：check；caveats=3
+   问：帮我排个运行图
+     → mode=handoff grade=D action=refuse verdict=NOT_APPLICABLE
+       「排个运行图」这件事我不做，但能说清该找谁——你问的属于「优化」类。
+       字段：check/handoff；caveats=1
+==============================================================================
+企-2  设计院交通规划师
+   他想要：要能进报告的数，且口径经得起评审追问
+   问：某区段通行能力 1800 veh/h，需求 1950 veh/h，超出多少
+     → mode=compute grade=B action=explain verdict=REFUTED
+       任务：通行能力与需求比较。结论：可证不成立，数值 150。
+       字段：check/compute；caveats=1
+   问：这算拥堵吗
+     → mode=meta grade=P action=explain verdict=None
+       「这算不算拥堵」我给不出结论——本系统不判拥堵。
+       字段：check；caveats=1
+   问：能不能做方案比选
+     → mode=handoff grade=D action=refuse verdict=NOT_APPLICABLE
+       「方案比选」这件事我不做，但能说清该找谁——你问的属于「优化」类。
+       字段：check/handoff；caveats=1
+==============================================================================
+企-3  创业公司技术负责人（想集成）
+   他想要：关心集成成本、契约稳定性、数据是否出内网
+   问：你的接口返回什么字段
+     → mode=meta grade=P action=explain verdict=None
+       契约版本 `1.4`。一行回答的顶层字段：
+       字段：check；caveats=1
+   问：schema 版本是多少
+     → mode=meta grade=P action=explain verdict=None
+       契约版本 `1.4`。一行回答的顶层字段：
+       字段：check；caveats=1
+   问：能不能私有化部署
+     → mode=meta grade=P action=explain verdict=None
+       可以私有化：纯 Python 标准库实现，`pyproject.toml` 里 `dependencies = []`，不调任何外部模型与外部 API。
+       字段：check；caveats=1
+==============================================================================
+合计 12 位用户 / 36 个问题；带判定 36、带复算卡 5、转交交接单 6

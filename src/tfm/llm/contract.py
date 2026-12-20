@@ -191,7 +191,10 @@ def caveats_of(ans) -> list[str]:
     if getattr(ans, "action", None) == "clarify":
         add("信息不足，尚未作答")
     if getattr(ans, "action", None) == "refuse":
-        add("已拒答：缺证据或缺权限，不做猜测")
+        # N77（D-92）：转交是「不做这一类」，不是「缺证据或缺权限」。
+        # 那句通用注释会把"我没这个能力"读成"你没给权限"，试用人当场就问「我要开什么权限？」
+        if getattr(ans, "mode", None) != "handoff":
+            add("已拒答：缺证据或缺权限，不做猜测")
     # N73（D-88）：归一是"换了个说法再说一遍"，必须让人看见换成了什么。
     # 藏在 detail 里不够——正文里那句结论是照着规范句算出来的。
     nlu = (getattr(ans, "detail", None) or {}).get("nlu") or {}

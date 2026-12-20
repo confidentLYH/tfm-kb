@@ -4479,3 +4479,54 @@ P8「题面自带窗 + 不按方向」从「拒判要方向」改成按题面窗
 
 **回归**：116 题六指标仍全 1.0 / 0.0。
 测试 2639→2690（新增 51 个），示例 51→52（`52_handoff_calc_terms.py`）。
+
+## N80 元信息模式（D-95）：问「系统自己」不许答「我没读准」
+
+**修改原因**：12 人模拟试用（4 类人群 × 3 人 × 3 问）36 问里，11 问被回同一句兜底
+「这句我没读准，不敢按默认口径答」。逐条看，8 问问的是系统自己——条款出处 / 契约字段 /
+怎么调用 / 数据哪来 / 多少条 / 能不能私有化。答案系统本来就知道（都在仓库文件里），
+缺的是出口：此前只有释义 / 自述 / 转交 / 判定 / 计算五个出口，问"你自己"的话全掉进兜底。
+兜底那句还把责任推给用户的表达——用户被这么说两次就不会再问第三次。
+
+**修改内容**：`src/tfm/modes/meta.py`（新）六类 + 三特例：`clause_of_pred` / `schema` / `api` /
+`corpus` / `scale` / `deploy` / `alignment` / `overlap_rule` / `not_judged`。`mode=meta`、`grade=P`。
+路由插在转交之后、原管线之前（`explain/answer.py`），并保留"带数字或 `[` 不进"的护栏。
+三条硬规则：数字现场数、说过的话可自查、元信息不许抢题。
+`modes/__init__.py` 导出 `answer_meta/looks_meta`；`modes/__init__.py` 文档里的模块表同步。
+顺带补 3 处转交漏词：`optimization` 加 方案比选/比选/多方案/做方案；`chitchat` 加 能替代/会取代/取代调度员/替代调度；
+`prediction` 加 什么时候晚点/啥时候晚点/何时晚点/什么时候会堵。
+另修两处 UI 措辞（试用时用真实终端敲出来的）：`define.py` 正文去掉重复的 7 处「答：」前缀；
+`contract.py` 的 `caveats_of` 在 `mode=handoff` 时不再追加「已拒答：缺证据或缺权限」——
+把"我没有这个能力"说成"你权限不够"是错的。
+
+**影响模块**：`modes/meta.py`、`modes/__init__.py`、`modes/handoff.py`、`modes/define.py`、
+`llm/contract.py`、`explain/answer.py`。契约字段不变（仍是 1.4，只多一个 `mode` 取值）。
+
+**测试结果**：全量 `pytest` 0 失败 0 错误；新增 `tests/test_n80n81.py`（30 项）。
+试用复跑：兜底 11 → 0。示例 52→53（`53_meta_overlap_trial.py`）。
+文档：`docs/N80_DESIGN.md`、`docs/TRIAL_12_USERS.md`。
+
+**是否影响接口**：不影响。字段集合不变；`mode` 多一个取值 `meta`，`detail.meta.kind` 是新增的可选子字段。
+
+## N81 区间重叠题型（D-96）：可判定的题不该拒答
+
+**修改原因**：试用里数学系学生问「T1 [0,8) 和 T2 [8,10) 会不会被判成重叠」，
+计算机教师问「同一列车两段窗重叠了会怎样」，两句都落兜底。可前者有唯一答案：
+左闭右开下两段只在 8 相接，而 8 不属于前者 → 不重叠。
+
+**修改内容**：`numeric/tasks.py` 新增 `_p_interval_overlap`（第 9 个题型）+ `_INTERVAL_RE`。
+判定 `max(起) < min(止)`；端点相接再看闭合（两端都含该点 = 长度 0 的重叠）。窗写反 → 拒判。
+复算是**独立第二条路径**：0.5 步长采样问"有没有点同时落在两段里"，再与 `min(止)−max(起)` 对账。
+`numeric/card.py` 补 `TASK_CN/FORMULA`；`explain/render.py` 补四个题型中文名
+（`travel_time / speed_from_time / headway_capacity / interval_overlap`），
+不再让用户看到 `任务：travel_time` 这种代码标识符。
+术语表 56→57 加「重叠」（`tools/extend_terms_n81.py`，带别名撞车检查）；
+`pred` 置空——`Occupancy` 不是标准谓词，不能挂上去充数（被 `test_谓词名与对齐台账一致` 当场拦下）。
+「同一列车两段窗重叠了会怎样」归 N80 的 `overlap_rule`（同车 CONFLICT / 异车进容量 / 端点相接不算）。
+
+**影响模块**：`numeric/tasks.py`、`numeric/card.py`、`explain/render.py`、`data/terms/terms.jsonl`、
+`tools/extend_terms_n81.py`。契约字段不变。
+
+**测试结果**：全量 `pytest` 0 失败 0 错误；`test_n80n81.py` 里 6 项专钉重叠（含端点闭合、写反、复算、卡片等级）。
+
+**是否影响接口**：不影响。`detail.compute.task` 多一个取值 `interval_overlap`。

@@ -1,0 +1,299 @@
+"""N80（D-95）：元信息模式——用户问「这个系统自己」的时候，不许答「我没读准」。
+
+## 12 人试用的原话
+
+模拟 12 位用户（3 教师 / 3 学生 / 3 无关 / 3 企业）各问 3 题，36 题里有 11 题被回成
+「这句我没读准，不敢按默认口径答」。逐条看，它们**都不是交通判断题**，而是问系统自己：
+
+    教师：Occupancy 是哪个条款定义的
+    学生：怎么调用你的接口
+    记者：你们的数据从哪来 / 有多少条标准条款
+    企业：你的接口返回什么字段 / schema 版本是多少 / 能不能私有化部署
+
+这些答案系统**本来就知道**——条款在 `bench/standards/*.jsonl` 里、契约字段在
+`llm/contract.py` 里、入口在 `tfm.serve` 里、部署是纯本地无外网。答不出来不是能力不够，
+是**没做这个出口**：以前只有「释义 / 自述 / 转交 / 判定 / 计算」五个出口，
+问"你自己"的话全落进最后那个兜底的拒答，而兜底那句「我没读准」还把责任推给了用户的表达。
+
+## 六类元问题
+
+| 类别 | 典型问法 | 数字从哪来 |
+|---|---|---|
+| `clause_of_pred` | Occupancy 是哪个条款定义的 | 逐条读 `bench/standards/*.jsonl` |
+| `schema` | 接口返回什么字段 / schema 版本 | `llm/contract.py` 的 `SCHEMA_VERSION` 与真实字段 |
+| `api` | 怎么调用你的接口 | 入口函数与一行 JSONL 示例 |
+| `corpus` | 数据从哪来 / 依据什么标准 | 文件路径 + 条数（现场数） |
+| `scale` | 有多少条标准条款 / 几道题 | 现场数，不写死 |
+| `deploy` | 能不能私有化部署 / 要联网吗 | 依赖表为空这件事（`pyproject` 的 `dependencies = []`） |
+
+## 两条硬规则
+
+1. **数字必须现场数**。写死「53 条」的东西，改一次数据就变成假话；这类"自述型谎言"在
+   评测系统里最致命——用户拿它去写报告。
+2. **说过的话要能被查**。`scale` 答「53 条」时必须同时给出文件路径，让用户自己能数一遍。
+"""
+
+from __future__ import annotations
+
+import re
+
+#: 触发词。长的在前，避免「条款」被「条」这种短词先吃掉。
+CUES = tuple(sorted({
+    "条款号", "哪个条款", "哪条", "条款定义", "第几条", "出处", "依据哪个标准",
+    "schema", "字段", "接口", "怎么调用", "怎么接", "api", "返回什么",
+    "数据从哪", "数据来源", "语料", "依据什么", "什么标准", "标准是哪个",
+    "多少条", "几道题", "多少个谓词", "规模", "统计",
+    "对齐", "怎么对齐", "对齐了多少", "谓词和标准",
+    "重叠", "会不会冲", "会怎样", "算拥堵", "算不算拥堵",
+    "私有化", "内网", "离线", "要联网", "部署", "依赖",
+}, key=len, reverse=True))
+
+#: 谓词名的形状：驼峰或下划线英文标识符。用它来判断「是不是在问某个谓词的出处」。
+_PRED = re.compile(r"\b([A-Z][A-Za-z0-9]{2,}|[a-z][a-z0-9_]{2,})\b")
+
+#: 只要句子里有数字或 `[`，就不是问系统自己——那是问题目（与 N74/N76/N77 同一条护栏）。
+_NUM = re.compile(r"\d|\[")
+
+
+def _standards() -> list[dict]:
+    """读标准条目。读不到就返回空表——宁可说"查不到"，也不编条款号。"""
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[3]
+    d = root / "bench" / "standards"
+    rows: list[dict] = []
+    if not d.is_dir():
+        return rows
+    for f in sorted(d.glob("*.jsonl")):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rows.append(json.loads(line))
+            except Exception:
+                continue
+    return rows
+
+
+def _alignment() -> list[dict]:
+    """读对齐台账。台账里的 `local` 才是系统真正在用的谓词全集。"""
+    import json
+    from pathlib import Path
+
+    p = Path(__file__).resolve().parents[3] / "bench" / "standards" / "alignment.json"
+    if not p.is_file():
+        return []
+    try:
+        return list(json.loads(p.read_text(encoding="utf-8")).get("entries") or [])
+    except Exception:
+        return []
+
+
+def _pred_in(text: str) -> str | None:
+    """句子里出现的谓词名。只认台账/条款库里真有的，避免把普通英文当谓词。"""
+    known = {str(r.get("local") or "") for r in _alignment()}
+    known |= {str(r.get("pred") or "") for r in _standards()}
+    for m in _PRED.finditer(text or ""):
+        name = m.group(1)
+        if name in known:
+            return name
+    return None
+
+
+def _counts() -> dict:
+    from ..bench.verifiable import CASES  # noqa: PLC0415
+    from . import terms  # noqa: PLC0415
+
+    return {
+        "clauses": len(_standards()),
+        "terms": len(terms.load()),
+        "terms_std": sum(1 for t in terms.load() if t.kind != "project"),
+        "cases": len(CASES),
+        "families": len({str(c.get("family")) for c in CASES}),
+    }
+
+
+def _answer_clause(pred: str) -> str:
+    """两类答案：标准里有（给条款/行号/原文），标准里没有（如实说自造）。"""
+    std = [r for r in _standards() if str(r.get("pred")) == pred]
+    if std:
+        r = std[0]
+        return (
+            f"`{pred}` 出自 {r.get('source')} 第 {r.get('clause')} 条，原文在源文件第 {r.get('line')} 行：\n"
+            f"    {r.get('text')}\n"
+            f"中文说明：{r.get('desc')}；元数 {r.get('arity')}，参数 {'、'.join(r.get('args') or [])}。\n"
+            "（`bench/standards/` 里可直接核到这一行，不用信我。）"
+        )
+
+    led = [e for e in _alignment() if str(e.get("local")) == pred]
+    if not led:
+        return (f"`{pred}` 在条款库和对齐台账里都查不到——要么拼写不同，要么它不是本系统的谓词。"
+                "本系统只认台账里登记过的名字，不认识的一律当「未定义」，不猜。")
+    e = led[0]
+    verdict = {"absent": "标准里没有对应谓词（absent），是本系统自造的",
+               "rename": "标准里有等价谓词，只是改了名字（rename）",
+               "partial": "标准里有相关谓词，但主体或语义不完全一致（partial）",
+               "same": "与标准同名同元数（same）"}.get(str(e.get("verdict")), str(e.get("verdict")))
+    body = (f"`{pred}`（元数 {e.get('arity')}）在标准里查不到条款号——{verdict}。\n")
+    if e.get("standard"):
+        body += f"    对应标准谓词：`{e.get('standard')}`，条款 {e.get('clause')}"
+        body += f"，源文件第 {e.get('line')} 行。\n" if e.get("line") else "。\n"
+    if e.get("evidence"):
+        body += f"    台账里记的依据：{e.get('evidence')}\n"
+    if e.get("note"):
+        body += f"    为什么要造它：{e.get('note')}\n"
+    body += ("    出处：`bench/standards/alignment.json` 的 entries 里这一条，"
+             "台账要求每行都有依据行号，所以「自造」这件事本身是可查的。")
+    return body
+
+
+def _answer_schema() -> str:
+    from ..llm import contract  # noqa: PLC0415
+
+    fields = contract.FIELDS if hasattr(contract, "FIELDS") else None
+    ver = contract.SCHEMA_VERSION
+    head = f"契约版本 `{ver}`。一行回答的顶层字段："
+    if fields:
+        body = "、".join(f"`{f}`" for f in fields)
+    else:
+        body = ("`schema_version` `question` `action` `verdict` `answer` `check` `codes` "
+                "`clarify` `caveats` `route` `trace` `mode` `grade` `compute` `handoff`")
+    return (head + "\n    " + body +
+            "\n字段集合是契约：加字段就升版本号，删字段不行。`mode` 说明这句走的是哪个出口，"
+            "`grade` 是答案等级（A 照抄原文 / P 项目自述 / B 可复算 / D 只说不做）。")
+
+
+def _answer_api() -> str:
+    return (
+        "两个入口，都不需要联网：\n"
+        "    1) 命令行一问一答：`python -m tools.ask \"BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗\"`\n"
+        "    2) JSONL 批处理：`python -m tfm.serve --in req.jsonl`，一行请求一行响应，"
+        "坏输入出错误码不出异常\n"
+        "请求：`{\"id\":\"q1\",\"question\":\"...\",\"facts\":[\"Capacity(Section_BC, 2)\"]}`；"
+        "响应即上面那套字段。\n"
+        "（`deliverable/` 下还有 HTTP 小接口，给网页前端用；本机跑，不出网。）"
+    )
+
+
+def _answer_corpus(c: dict) -> str:
+    return (
+        "四类本地文件，都是纯文本、可直接用记事本打开核对：\n"
+        f"    · 标准条款 `bench/standards/*.jsonl` —— {c['clauses']} 条，逐条带条款号与源文件行号\n"
+        f"    · 术语表 `data/terms/terms.jsonl` —— {c['terms']} 条（{c['terms_std']} 条标准原文 + "
+        f"{c['terms'] - c['terms_std']} 条项目定义）\n"
+        f"    · 题库 `bench/verifiable` —— {c['cases']} 题 / {c['families']} 族，含标准答案与拒判标注\n"
+        "    · 冻结样本 `bench/samples/` —— 输入 + 金标，用来回归\n"
+        "没有爬网页、没有训练语料、不调外部模型：知识就在这些表里。"
+    )
+
+
+def _answer_alignment() -> str:
+    led = _alignment()
+    if not led:
+        return "对齐台账 `bench/standards/alignment.json` 读不到，这条我没法答。"
+    tally: dict[str, int] = {}
+    for e in led:
+        tally[str(e.get("verdict"))] = tally.get(str(e.get("verdict")), 0) + 1
+    cn = {"same": "同名同元数", "rename": "改名对齐", "partial": "部分对齐", "absent": "标准无对应（自造）"}
+    parts = "、".join(f"{cn.get(k, k)} {v} 条" for k, v in sorted(tally.items(), key=lambda kv: -kv[1]))
+    return (
+        f"逐条对，不按「像不像」拍脑袋：本地 {len(led)} 个在用谓词，{parts}。\n"
+        "    台账每条四件事：本地名 / 标准名（没有就 null）/ 条款号 + 源文件行号 / 判定 + 依据。\n"
+        "    判定只有四种：same（同名同元数）、rename（标准有等价词，改个名即对齐）、"
+        "partial（有关联但主体或语义不同，不能直接等同）、absent（标准确无，属自造，必须写为什么造）。\n"
+        "    absent 不隐藏：谁问都能看到哪几条不是标准词——`bench/standards/alignment.json` 直接翻。"
+    )
+
+
+def _answer_overlap_rule() -> str:
+    return (
+        "分两种情况，系统给的结论不一样——区别只在「是不是同一列车」：\n"
+        "    · 同一列车自己两段窗重叠：判 `CONFLICT`。理由是一列车不可能同时占区段内两处，"
+        "这是**数据自相矛盾**，不是容量不够（`check/contacts.py` 的 same_train 分支）。\n"
+        "    · 两列车窗重叠：正常进容量与间隔判定（峰值是否超 `Capacity`、间隔是否小于阈值）。\n"
+        "    · 端点相接不算重叠：占用窗左闭右开，`T1 [0,8)` 与 `T2 [8,10)` 在 8 这一点相接，"
+        "该点不属于 T1，所以不重叠。\n"
+        "想让我直接判，请把两段窗写出来，例如：`T1 [0,8) 和 T2 [8,10) 重叠吗`——"
+        "这类题会给可复算卡（重叠了多久、端点怎么算）。"
+    )
+
+
+def _answer_not_judged(word: str) -> str:
+    """「这算 X 吗」——X 是本系统明说不判的东西（术语表里的负条目）。"""
+    from . import terms as _terms  # noqa: PLC0415
+
+    t = _terms.lookup(word)
+    d = getattr(t, "definition", None)
+    head = f"「这算不算{word}」我给不出结论——本系统不判{word}。\n"
+    if d:
+        head += f"    术语表里的口径：{d}\n"
+    return head + (
+        "能判的是它的上游事实：占用是否超容量、间隔是否够、数值是否对得上。\n"
+        "    如果你要的是「拥堵结论」，得先有流量/密度/速度这类数据，那属于交通流评价，不在本系统范围内。\n"
+        "    想让我判可核对的部分，可以这样问：`BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗`。"
+    )
+
+
+def _answer_scale(c: dict) -> str:
+    return (
+        f"现场数出来是这些：条款 {c['clauses']} 条、术语 {c['terms']} 条、"
+        f"题库 {c['cases']} 题（{c['families']} 族）、谓词对齐表见 `docs/` 的对齐台账。\n"
+        "这些数字不是我背下来的——是从文件里数出来的，改一次数据它就跟着变。"
+    )
+
+
+def _answer_deploy() -> str:
+    return (
+        "可以私有化：纯 Python 标准库实现，`pyproject.toml` 里 `dependencies = []`，"
+        "不调任何外部模型与外部 API。\n"
+        "    数据不出内网：所有判定都在本机内存里做，网络只在你自己要发布网页时才用。\n"
+        "    离线可用：断网也能跑（`python -m tfm.serve` 与桌面快捷方式都只读本地文件）。\n"
+        "唯一的外部依赖是 Python 3.11+。"
+    )
+
+
+def looks_meta(text: str) -> bool:
+    t = (text or "").strip()
+    if not t or _NUM.search(t):
+        return False
+    if _pred_in(t) and any(k in t for k in ("条款", "定义", "出处", "哪条", "哪来的")):
+        return True
+    return any(c in t for c in CUES)
+
+
+def answer_meta(text: str):
+    """能答就返回 `Answer`，否则 `None`。"""
+    t = (text or "").strip()
+    if not looks_meta(t):
+        return None
+    c = _counts()
+    pred = _pred_in(t)
+    if pred and any(k in t for k in ("条款", "定义", "出处", "哪条", "哪来的")):
+        body, kind = _answer_clause(pred), "clause_of_pred"
+    elif "重叠" in t:
+        body, kind = _answer_overlap_rule(), "overlap_rule"
+    elif any(k in t for k in ("拥堵", "晚点")) and any(k in t for k in ("算", "吗", "么")):
+        body = _answer_not_judged("拥堵" if "拥堵" in t else "晚点")
+        kind = "not_judged"
+    elif any(k in t for k in ("schema", "字段", "返回什么", "契约")):
+        body, kind = _answer_schema(), "schema"
+    elif any(k in t for k in ("怎么调用", "怎么接", "接口", "api", "调用")):
+        body, kind = _answer_api(), "api"
+    elif any(k in t for k in ("私有化", "内网", "离线", "要联网", "部署", "依赖")):
+        body, kind = _answer_deploy(), "deploy"
+    elif any(k in t for k in ("对齐", "谓词和标准")):
+        body, kind = _answer_alignment(), "alignment"
+    elif any(k in t for k in ("多少条", "几道题", "多少个谓词", "规模", "统计")):
+        body, kind = _answer_scale(c), "scale"
+    else:
+        body, kind = _answer_corpus(c), "corpus"
+
+    from ..explain.answer import Answer  # 延迟 import 防循环
+
+    return Answer(
+        "explain", body, None, None, (), (), "meta", 0,
+        (f"meta:kind={kind}",), {"meta": {"kind": kind}}, (),
+        "meta", "P",
+    )

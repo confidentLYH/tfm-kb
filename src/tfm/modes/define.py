@@ -17,7 +17,7 @@ def _ask_snippet() -> str:
 
 
 def _render(t: terms.Term, *, intro: str = "") -> str:
-    head = f"答：{t.term} —— {t.definition}"
+    head = f"{t.term} —— {t.definition}"
     lines = [intro + head if intro else head]
     if t.authoritative:
         lines.append(f"出处：{t.source_text}")
@@ -41,11 +41,11 @@ def _pair(a: str, b: str):
         return None
     if ta.term == tb.term:
         alias = b if a == ta.term else a
-        return (f"答：「{ta.term}」和「{alias}」是同一条术语——「{alias}」是别名。\n"
+        return (f"「{ta.term}」和「{alias}」是同一条术语——「{alias}」是别名。\n"
                 f"定义：{ta.definition}\n"
                 f"出处：{ta.source_text}\n"
                 f"〔模式〕definition〔等级〕{ta.grade}", ta.grade)
-    lines = ["答：两条都在库里，差别就是各自的定义："]
+    lines = ["两条都在库里，差别就是各自的定义："]
     for t in (ta, tb):
         lines.append(f" · {t.term} —— {t.definition}（{t.source_text}）")
     # 只有这一对本系统自己辨析过（两条 note 里写明了），别的对不替用户归纳。
@@ -93,7 +93,7 @@ def answer(text: str):
     # 抓前三条——那样会给用户「乘客、乘客的位置、乘客的目的地」，等于没说。
     near = terms.search(target, 3) or [x for x in everything if not x.authoritative][:3]
     lines = [
-        f"答：本库没有收录「{target or '（空）'}」这一术语。",
+        f"本库没有收录「{target or '（空）'}」这一术语。",
         f"本库现有 {len(everything)} 条术语：{n_clause} 条取自 ITS 0293.1（6.1–6.4 与附录 B），"
         f"{n_proj} 条是本系统的操作性定义（容量 / 最小间隔 / 占用窗 / 口径 等）。",
         "相近的可以查：" + "、".join(x.term for x in near),
