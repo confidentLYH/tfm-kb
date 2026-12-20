@@ -4945,3 +4945,19 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **复核**：探针「超速怎么判 / 怎么判断超速 / 容量怎么判 / 最小间隔怎么判 / 可达性怎么判 / 判定规则是什么」全部 `explain/meta/judge_rule`；「how do you judge speeding / How is capacity judged? / how do you judge minimum gap / how do you judge reachability」英文同源；「超速判定规则是什么」也走规则说明；带数值题如「限速 80 km/h，T1 速度 100 km/h，超速了吗」仍走 `speed_unit` 判定、「运行区段 A—B、B—C；A 能到 C 吗」仍走 `topology` 判定；「红绿灯是什么」仍 `refuse/no_term`。
 
 **测试结果**：全量 **3287 passed / 0 failed**（3259→3287）；`check_all.ps1` 全绿；8765 重启后 HTTP `/api/ask` 复核规则说明与带数值判定题。
+
+
+## N106
+
+**目标**：补计算类问题的「怎么算」出口——「通行能力怎么算」被误当容量缺值题、单位换算/同单位求和/最小延误回 `clarify/compute/unbound`、单线延误回 `refuse/signature`、 「每小时能力怎么算」漏词（D-121）。
+
+**改动**：
+- 新增 `src/tfm/modes/calc_rules.py`：中英窄词表 `CUES_ZH`/`CUES_EN`、`looks_formula_zh`/`looks_formula_en`、`formula_zh`/`formula_en`；逐类给出九种已登记确定性算式（行程时间、平均速度、每小时能力、通行能力与需求比、速度单位换算、时间单位换算核对、同单位求和、区间重叠、单线顺序占用最小延误）及输入要求/可照抄示例；保留原有三条测试钉住的文案。
+- `src/tfm/modes/meta.py`、`meta_en.py`：并入计算规则词表；`formula` 分支改调 `calc_rules`，删除本地 `_answer_formula`/`_formula_en`（`meta_en.py` 回落到 768 行）；补上原先漏掉的「每小时能力怎么算」「每小时能发几列怎么算」。
+- `src/tfm/modes/capability.py`：判定/计算两节各加一行指路（「超速怎么判」「通行能力怎么算」）。
+- `tools/web_template.html`：使用指南新增计算公式行，「问一句」新增「公式说明（怎么算）」芯片；重跑 `tools/export_web.py` 同步 `web/`。
+- 新增 `tests/test_n106.py` 40 项；同步 `docs/N106_DESIGN.md`、`HANDOFF.md`（N106 行 + 限制 #92 + 基线）、`README.md`、`docs/MODULE_ROADMAP.md`。
+
+**复核**：探针「通行能力怎么算 / 怎么算通行能力 / 单位换算怎么算 / 速度单位换算怎么算 / 同单位求和怎么算 / 单线延误怎么算 / 每小时能力怎么算 / 计算公式是什么」全部 `explain/meta/formula`；英文 `how do you calculate capacity vs demand` / `how to convert km/h to m/s` / `how is minimum delay calculated` / 原有 `What is the formula for travel time?` 同源；带数字七道计算题仍为 `explain/compute` 且附独立复算卡；「成本怎么算」不误接。
+
+**测试结果**：全量 **3327 passed / 0 failed**（3287→3327）；`check_all.ps1` 全绿；8765 重启后 HTTP `/api/ask` 复核公式说明与带数字计算题。

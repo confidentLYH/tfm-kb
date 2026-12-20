@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 
 from ..llm import contract
-from . import capability, judge_rules, meta, terms
+from . import calc_rules, capability, judge_rules, meta, terms
 from .terms_en import load as load_en
 
 _NUM = re.compile(r"\d|\[")
@@ -219,28 +219,6 @@ def _visual_en() -> str:
         "line charts or diagrams.\n"
         "    To plot results, take the JSON returned by `/api/ask` or `web/data/*.json` and use your own chart library—this "
         "system does not pretend to be an image-generation or visualisation model."
-    )
-
-
-def _formula_en(text: str) -> str:
-    low = _low(text)
-    if "average speed" in low:
-        body = ("average speed = distance ÷ time (distance in km, time converted to hours; result in km/h). "
-                "Example: \"120 km takes 2 hours, what is the average speed?\".")
-    elif "travel" in low or "duration" in low:
-        body = ("travel time = distance ÷ speed (unify units first: km with km/h; convert the hour result to minutes). "
-                "Example: \"120 km at 80 km/h, how long does it take?\" → 1.5 hours = 90 min; the system attaches an "
-                "independent recomputation card.")
-    elif "per hour" in low or "trains" in low or "capacity" in low:
-        body = ("trains per hour = floor(60 ÷ minimum headway in minutes); example: "
-                "\"minimum headway 3 minutes, how many trains per hour?\".")
-    else:
-        body = ("every numeric question runs a deterministic formula with an independent re-check; see the computation "
-                "list under 'What can you do?'.")
-    return (
-        "This is a registered deterministic formula, not a guess:\n    " + body + "\n"
-        "    When the required unit-bearing values are missing, the system only asks for the missing quantity "
-        "(it does not guess units); no formula is forced onto an unregistered question type."
     )
 
 
@@ -475,6 +453,8 @@ _META_CUES = (
     "citation format", "how to cite", "how do i cite", "how to reference", "reference format",
     # N105：四类判定的规则说明（词表与文案独立在 judge_rules.py）
     *judge_rules.CUES_EN,
+    # N106：计算题公式说明（词表与文案独立在 calc_rules.py）
+    *calc_rules.CUES_EN,
 )
 
 
@@ -560,10 +540,8 @@ def answer_meta_en(text: str, Answer):
     elif any(k in low for k in ("alignment", "predicate alignment", "aligned",
                                 "alignment with the standard")):
         body, kind = _alignment_en(), "alignment"
-    elif any(k in low for k in ("formula", "how is travel time calculated",
-                                "how is average speed calculated", "how do you calculate",
-                                "calculation formula")):
-        body, kind = _formula_en(t), "formula"
+    elif calc_rules.looks_formula_en(low):
+        body, kind = calc_rules.formula_en(t), "formula"
     elif any(k in low for k in ("how many", "number of", "size of", "knowledge base size",
                                 "how big", "how large", "what is in your knowledge base")):
         body, kind = _scale_en(c), "scale"

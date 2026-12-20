@@ -37,7 +37,7 @@ from __future__ import annotations
 
 import re
 
-from . import judge_rules
+from . import calc_rules, judge_rules
 
 #: 触发词。长的在前，避免「条款」被「条」这种短词先吃掉。
 CUES = tuple(sorted({
@@ -60,6 +60,7 @@ CUES = tuple(sorted({
     "引用格式", "怎么引用", "如何引用", "引用模板", "怎么标注", "如何标注", "citation",
     # N105：四类判定的规则说明（词表与文案独立在 judge_rules.py，只讲规则不替用户补数值）
     *judge_rules.CUES_ZH,
+    *calc_rules.CUES_ZH,
     "能出图", "出图", "画图", "生成图", "图表", "可视化",
     "行程时间怎么算", "平均速度怎么算", "怎么算行程时间", "怎么算平均速度", "计算公式", "公式是什么",
     "可靠吗", "可信吗", "准不准", "准确吗", "会不会错", "有幻觉", "幻觉",
@@ -444,22 +445,6 @@ def _answer_visual() -> str:
     )
 
 
-def _answer_formula(text: str) -> str:
-    if "平均速度" in text:
-        body = "平均速度 = 距离 ÷ 用时（距离用 km、用时统一成小时，结果单位 km/h）。示例：`120 km 用了 2 小时，平均速度是多少`。"
-    elif "行程时间" in text:
-        body = ("行程时间 = 距离 ÷ 速度（单位先统一：km 对 km/h，结果小时再换算成分钟）。"
-                "示例：`120 km 跑 80 km/h 要多久` → 1.5 小时 = 90 min，系统会附独立复算卡。")
-    elif "每小时" in text or "能力" in text:
-        body = "每小时能力 = 60 ÷ 最小间隔（分钟），向下取整；示例：`最小间隔 3 分钟，每小时能发几列`。"
-    else:
-        body = "可复算的数值题都走确定性算式并独立复算；具体题型见「你能干什么」里的计算清单。"
-    return (
-        "这是本系统已登记的确定性算式，不是拍脑袋估：\n    " + body + "\n"
-        "    没有给全带单位的数值时，系统只追问缺的量（不猜单位）；没有对应题型的公式不会被硬套。"
-    )
-
-
 def _answer_reliability(c: dict) -> str:
     return (
         "分开看「能不能核」和「能覆盖多少」：\n"
@@ -560,10 +545,8 @@ def answer_meta(text: str):
         body, kind = _answer_deploy(), "deploy"
     elif any(k in t for k in ("对齐", "谓词和标准")):
         body, kind = _answer_alignment(), "alignment"
-    elif any(k in t for k in ("行程时间怎么算", "平均速度怎么算", "怎么算行程时间",
-                              "怎么算平均速度", "计算公式", "公式是什么",
-                              "每小时能力怎么算", "每小时能发几列怎么算")):
-        body, kind = _answer_formula(t), "formula"
+    elif calc_rules.looks_formula_zh(t):
+        body, kind = calc_rules.formula_zh(t), "formula"
     elif any(k in t for k in ("多少条", "几道题", "多少个谓词", "谓词有多少", "多少个术语",
                               "多少术语", "有多少个术语", "多少道题", "有多少道题", "多少题",
                               "题库有多少", "多少样本", "规模", "统计")):
