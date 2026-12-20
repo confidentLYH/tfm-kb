@@ -718,7 +718,7 @@ def _answer_once(text: str, *, store=None, rules=None, ontology=None, as_of: flo
 
 def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | None = None,
            agent: str | None = None, allow_repair: bool = True,
-           paraphrase: bool = True) -> Answer:
+           paraphrase: bool = True, shorthand_windows: bool = True) -> Answer:
     """对一句中文给出可交付的答复（或明确拒答）。
 
     N30 / D-38：`as_of` 没显式给时，从**问句**里读时刻（"15 时"/"14:30"/"下午 3 点"）。
@@ -797,4 +797,4 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
         return _answer_once(q, store=store, rules=rules, ontology=ontology,
                             as_of=as_of, agent=agent, allow_repair=allow_repair)
 
-    return _nlu_retry(text, res, _again, enabled=paraphrase)
+    return _nlu_retry(text, res, _again, enabled=paraphrase, shorthand_windows=shorthand_windows)

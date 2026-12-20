@@ -5058,3 +5058,22 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：`tests/test_n110.py` 15 passed；全量 **3406 passed / 0 failed**（3391→3406）；`check_all.ps1` 全绿；重跑 `tools/export_web.py` 后 `web/data/meta.json` limits 95→96；`dialog.py` 保持 800 行护栏。
 
 **遗留（如实）**：M07 英文词表外回应落 `en_unsupported`（连拒两次自动当新问题，既有设计）；S18-2 `unit_ambiguous` 为安全拒判；M04 并行为同任务同步触发、非慢网压测；第 12 轮仍为固定画像脚本非真人实验；GitHub 远端 DNS 不可达未 push。
+
+## N112 简写占用窗与反序拒答自查收口（D-127）
+
+**目标**：继续对「用户明明写了却被告知没写」「拒答只有一句空话」两类风险做自查，收口两处窄缺口，不改判定规则、不猜值。
+
+**改动**：
+- `src/tfm/nlu/retry.py`：在 `clarify → clarify` 分支新增窄条件——中文整句原追问包含「还没有任何占用窗」且同义归一已读出窗（`reading.windows` 非空）时，改用规范化追问（如「只看到 T1 一条占用窗，判不了最小间隔」）；`retry()` 增加 `shorthand_windows: bool = True` 开关。
+- `src/tfm/explain/answer.py`：`answer()` 增加内部参数 `shorthand_windows: bool = True` 并透传给 `_nlu_retry`（`dialog.py` 行数护栏不变）。
+- `src/tfm/modes/bilingual.py`：英文入口 `answer_english` 调 `_answer` 时传 `shorthand_windows=False`，保持英文单窗原澄清与等待槽位，不混入中文规范追问。
+- `src/tfm/explain/policy.py`：`CODE_POLICY` 新增 `reversed → ("refuse", "占用窗的止点早于起点（写反了）：坏窗不参与计算，请把端点改成「起 < 止」再重算")`，`PRECEDENCE` 加入 `reversed`；`tests/test_explain.py` 的检查层独有码显式集合同步加 `reversed`。
+- `src/tfm/explain/render.py`：提取 `_NUMERIC_TASK_ZH` 与 `task_zh()`，供 `render_numeric` 标题与数值拒答共用。
+- `src/tfm/explain/numeric_route.py`：数值拒答 `render_refusal(..., what=task_zh(res.task))`，`reversed` 现在输出「本次不作答（占用窗是否重叠）：占用窗的止点早于起点（写反了）……」。
+- `tests/test_n112.py` 新增 11 项；`docs/N112_DESIGN.md` 新建；`HANDOFF.md`（N112 行 + 限制 #98 + 基线 3434）、`README.md`（N112 要点 + 测试数 3434）、`docs/MODULE_ROADMAP.md`（N112 行）同步。
+
+**测试结果**：`tests/test_n112.py` 11 passed；全量 **3434 passed / 0 failed**（3423→3434）；`check_all.ps1` 全绿；重跑 `tools/export_web.py` 后 `web/data/meta.json` limits 97→98。
+
+**真实网页复核**：N112 代码重启 8765 后在内置浏览器「问一句」页签逐轮点击：单条简写窗间隔/容量题均先 `clarify`（「只看到 T1 一条占用窗」）并在补第二条窗后分别 `explain/ENTAILED`、`explain/CONFLICT`；重叠题反序 `[12,8)` 拒答明确显示「占用窗是否重叠：止点早于起点（写反了）……起 < 止」，改对 `[8,12)` 后 `explain/REFUTED`（数值 0，端点相接不算重叠）。
+
+**遗留（如实）**：简写窗修复仅限同义归一已能读出的中文整句（完全无括号口语仍走原澄清、不猜）；英文入口保持原单窗英文澄清与槽位、英文整句仍中英对照；`reversed` 仍拒绝计算、只补理由与改法（起 < 止），不自动交换端点；未登记数值任务名 `task_zh()` 原样返回；第 13 轮画像模拟、非慢网压测、GitHub 未 push 等边界保持。

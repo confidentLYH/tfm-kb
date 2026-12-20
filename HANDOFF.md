@@ -126,8 +126,9 @@
 | N109 | 第 12 轮 90 人 + 31 项误操作真实网页试用与四处承接/提示收口（D-124）：90 位模拟画像（10 教师/20 相关学生/20 无关/10 企业/30 其他）×3 问在 8765 真实页面逐轮点击，修复后 270 轮 `signature 0/270`、`explain 219 / clarify 15 / refuse 36`、`ENTAILED 46 / REFUTED 23 / CONFLICT 3`；N109 ① `nlu/followup.py` 混写流量题中文改需求/改通行能力在替换失败时从原话读出 `capacity/demand` 两值并重写中文规范句，再接「为什么」；② 计算题追问名义与单位矛盾（「距离改成 90 km/h 呢」）不再默默改口，明确说矛盾并给正确改法；③ `modes/handoff.py` 闲聊转交补「冷笑话/段子」；④ `tools/web_template.html` 等待提示按槽位给示例（`train` → `T1`、`speed_unit` → `km/h 或 m/s` 等）并重导 `web/`；新增 `tests/test_n109.py` 13 项；全量 3378→3391 passed，`check_all.ps1` 全绿；报告 `docs/TRIAL_ROUND12_USERS.md`，设计 `docs/N109_DESIGN.md` | M1/M6/M15 | 已完成 |
 | N110 | 第 12 轮遗留三类边界收口（D-125）：① `nlu/utterance.py` 新增泛指区段 `_GENERIC_SECTION_RE` 与占位名 `Section_未命名`，`_show_section()` 显示为 `X 区段`（不冒充 BC/DE），完整题可直接判、缺字段追问用「该区段」且不露内部名，显式字母区段优先；② `modes/meta.py` 新增 `_looks_rule_howto()` 窄口，带数字的纯规则问法（「最小间隔 3 分钟怎么判」「容量 2 怎么判」）走规则说明 `explain/meta`，带问号/吗/是否、占用窗、车次或区段字母的具体题仍走原判定管线；③ `serve/session.py` 新增 `_is_cancel()` 与非澄清态取消提示「现在没有待补的格。」（英文 `nothing pending to cancel`），等待态取消仍放弃补格；新增 `tests/test_n110.py` 15 项，全量 3391→3406 passed，`check_all.ps1` 全绿；真实网页 8765 复核 9 轮（证据 `outputs/n110_web_checks.json`）；设计 `docs/N110_DESIGN.md` | M1/M6/M15 | 已完成 |
 | N111 | 第 13 轮 90 人 ×3 问 + 41 项误操作真实网页试用收口（D-126）：① `nlu/followup.py` / `serve/session.py`：`_ADD_CUE` 支持「加 T3 占用 [8,12) 呢」追加与「加 T3 呢」漏窗追问、重叠改写保留/接受「占用」、被拒改写（反序窗）不覆盖上一问、`_plan_speed` 支持补单位双写并记住车次、单线延误改单数提前提示完整重写；② `numeric/tasks.py` `_p_milp` 兼容无括号口语写法；③ `modes/followup_en.py` `Convert ...` 作完整新换算题；④ `compile/compiler.py:_p_occupy` 免疫容量/间隔/重叠/超速判定词，缺容量只问容量；⑤ `nlu/retry.py:_ask` 澄清码改 `missing`（signature 2→0）；⑥ `modes/meta.py` 加早晚问候；⑦ `check/core.py` 保留 `DE 段` 人话名；⑧ `modes/define.py` 中英混写术语 vs 谓词辨析（capacity 是 Occupancy 吗）；新增 `tests/test_n111.py` 17 项，全量 3406→3423 passed；真实网页 270 轮 + 41 项误操作最终 `signature 0/270`、`explain 222/clarify 11/refuse 37`、错误气泡 0；报告 `docs/TRIAL_ROUND13_USERS.md`、矩阵 `outputs/trial13_matrix.md`、设计 `docs/N111_DESIGN.md` | M1/M6/M15 | 已完成 |
+| N112 | 第 13 轮后续自查收口（D-127）：① `nlu/retry.py` 对中文简写窗（如单条 `T1 [0,2)`）补窄口——原追问声称「还没有任何占用窗」且同义归一已读出窗时改用规范化追问（「只看到 T1 一条占用窗」），等待补第二条窗可收敛；`explain/answer.py` 加内部开关 `shorthand_windows`，英文入口 `modes/bilingual.py` 传 `False` 保持英文原槽位与渲染不动；② `explain/policy.py` 登记 `reversed → refuse` 理由（止点早于起点、写反了、改成起 < 止），`explain/render.py` 提取 `task_zh()` 共享数值任务中文名，`explain/numeric_route.py` 拒答用中文任务名（「占用窗是否重叠」），不再退化成「没有可交付的结论」；新增 `tests/test_n112.py` 11 项，全量 3423→3434 passed；设计 `docs/N112_DESIGN.md` | M1/M6 | 已完成 |
 
-**真实测试数：3423 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=3423 FAIL=0 ERR=0`，exit 0；TIME 在本机 35–38 s 浮动，不写死）。** 任何改动后请重跑并核对这个数字。
+**真实测试数：3434 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=3434 FAIL=0 ERR=0`，exit 0；TIME 在本机 35–38 s 浮动，不写死）。** 任何改动后请重跑并核对这个数字。
 
 关键实测数字（全部来自本仓库脚本，勿凭记忆引用）：
 
@@ -422,6 +423,7 @@ docs/_sources/   标准与参考资料原文（N11 依赖，勿删）
 95. **N109 仍只做承接与提示收口，不扩成通用理解**：混写流量题改参数依赖原话能读出一对 `capacity/demand` 数值（读不到仍回承接说明、不猜值）；计算题名义/单位矛盾只覆盖速度/距离/用时三类词，无单位或复合单位仍拒判；「冷笑话/段子」只是转交、不生成笑话；网页等待示例映射固定十类槽位，英文槽位未映射只写「直接回这一格」；T05 教材泛指「某段」仍缺区段名、M20 未带问号规则问法仍可能被补格拒收一次、M26 非澄清态「取消」仍 `signature`；M04 并发仍是同任务同步触发、非慢网压测；第 12 轮仍是固定画像脚本非真人实验。详见 `docs/N109_DESIGN.md`、`docs/TRIAL_ROUND12_USERS.md`。
 96. **N110 收口三处窄边界，不扩成通用理解**：泛指区段只用占位名 `X`，不绑定真实区段、不替用户选 `BC/DE`，显式字母区段优先；带数字规则问法只在无判定问法标记（吗/？/是否/行吗等）、无占用窗、无车次 `T\d+` 或区段字母时才进规则说明，写了具体题标记即仍走判定/澄清；非澄清态「取消」只给提示、不下结论、不清历史；M07 英文词表外回应落 `en_unsupported`、S18 `unit_ambiguous` 安全拒判、M04 非慢网压测仍保持既有边界；第 12 轮仍是固定画像脚本非真人实验。详见 `docs/N110_DESIGN.md`。
 97. **N111 收口第 13 轮 13 处窄缺口，不扩为通用对话**：`加 [车次]` 仅认句首/标点后的「加」口令，`加 T3 呢` 只追问不编时间；反序窗仍拒算并保留上一问供改正，不自动交换端点；`Convert ...` 仅对英文 `convert` 开头的新换算题放行；`_p_occupy` 只对含容量/间隔/重叠/超速判定词的句子让路，不改变纯时点占用断言；澄清码改 `missing` 不改变等待态与线索；术语 vs 谓词仅限已登记谓词/术语且任一边查不到即返回不猜；英文整句仍中英对照；第 13 轮为固定画像脚本非真人、并发非慢网压测。详见 `docs/N111_DESIGN.md`、`docs/TRIAL_ROUND13_USERS.md`。
+98. **N112 只收口简写窗与反序拒答文案，不扩成英文或通用理解**：简写窗修复仅作用于「同义归一已能读出的中文整句」——完全无括号的口语窗仍走原澄清，不猜；英文入口保持原有单窗英文澄清与等待槽位（`shorthand_windows=False`），英文整句仍中英对照；`reversed` 仍拒绝计算，只补足理由与改法（起 < 止），不自动交换端点；未登记的数值任务名 `task_zh()` 原样返回；第 13 轮画像模拟、非慢网压测、GitHub 未 push 等边界保持。详见 `docs/N112_DESIGN.md`。
 
 ## 8 一条命令验全（接手第一件事）
 
@@ -430,7 +432,7 @@ pwsh -File .\check_all.ps1        # 全量测试 + 9 个 bench runner + 54 个�
 ```
 
 脚本会打印真实计数（从 `outputs/p2_junit.xml` 读，不靠 stdout 汇总行）。
-当前基线：**3423 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
+当前基线：**3434 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
 
 脚本本身在 N24 修过一次「假绿」：以前直接 `python -m pytest`，若 PATH 上的 python 没有 pytest，pytest 根本没跑，脚本却读上一轮遗留的 junit 报"全部通过"。现在会①自选能 `import pytest` 的解释器（`$env:DOUBAO_PYTHON` → `python` → `py -3` → 常见 conda → 本机沙箱 python），②跑前删旧报告，③用退出码 + 报告时间双重确认。自己另写检查脚本时别再犯同样的错。
 

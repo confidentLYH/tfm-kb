@@ -473,8 +473,9 @@ def answer_english(text: str, *, store=None, rules=None, ontology=None,
                 return got
     zh, info = translate(t)
     if zh is not None:
+        # N112：英文题的槽位渲染与追问等待态由双语层自己管；中文简写窗的规范化追问只用于中文整句。
         res = _answer(zh, store=store, rules=rules, ontology=ontology,
-                      as_of=as_of, agent=agent, allow_repair=allow_repair)
+                      as_of=as_of, agent=agent, allow_repair=allow_repair, shorthand_windows=False)
         if getattr(res, "mode", None) == "handoff":
             hk = ((res.detail or {}).get("handoff") or {}).get("kind")
             if hk in meta_en._HANDOFF_EN:

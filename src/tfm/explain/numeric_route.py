@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from ..numeric import solve, verify
 from .policy import action_for
-from .render import render_numeric, render_questions, render_refusal
+from .render import render_numeric, render_questions, render_refusal, task_zh
 
 __all__ = ["answer_numeric"]
 
@@ -42,7 +42,7 @@ def answer_numeric(text: str):
                           tuple(f"{k}={v}" for k, v in res.proof.items()),
                           "numeric", 0, tuple(trace), {"compute": box}, (),
                           "compute", "D")
-        return Answer("refuse", render_refusal(res.diagnostics, what=res.task),
+        return Answer("refuse", render_refusal(res.diagnostics, what=task_zh(res.task)),
                       res.status, None, res.diagnostics, (), "numeric", 0, tuple(trace),
                       {"compute": box}, (), "compute", "D")
 

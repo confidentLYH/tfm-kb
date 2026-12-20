@@ -27,6 +27,10 @@ CODE_POLICY: dict[str, tuple[str, str]] = {
     "unit_ambiguous": ("clarify", "数值没写单位，且两种读法的结论相反，必须先问清单位"),
     "unit_conflict": ("clarify", "同一对象被声明了多个单位，必须先统一数据"),
     # N40（D-52）：窗写反是数据错，补救动作是「改」而不是「补」，所以不能说成「缺」。
+    # N112：数值重叠题里窗写反（`[12,8)`）只用诊断码 `reversed`，原先不在本表，
+    # 拒答退化成「没有可交付的结论」。补进表里，拒答必须说清是止点早于起点、怎么改。
+    "reversed": ("refuse",
+                 "占用窗的止点早于起点（写反了）：坏窗不参与计算，请把端点改成「起 < 止」再重算"),
     "inverted": ("clarify", "占用窗端点写反（止早于起）：须先改正那条窗，不能拿坏窗算计"),
     # N44（D-56）：窗写了但它是空的——这也是「改」，不是「补」。补一条新的解决不了那条空窗。
     "empty_window": ("clarify", "占用窗起止相同且端点开，是空窗：它不占任何时刻，须改端点或删掉"),
@@ -98,7 +102,7 @@ CODE_POLICY: dict[str, tuple[str, str]] = {
 
 #: 从最贵到最便宜的次序；第一个命中的码决定动作
 PRECEDENCE: tuple[str, ...] = (
-    "permission", "numeric", "space", "timeout",
+    "permission", "numeric", "space", "timeout", "reversed",
     "signature", "negation", "unbound", "unit_conflict", "unit_ambiguous",
     "inverted", "empty_window", "threshold_conflict", "time", "evidence",
     "rule", "unsupported_mix", "syntax", "vague_threshold",

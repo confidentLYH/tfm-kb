@@ -127,7 +127,7 @@ def _unsupported(text: str, reading: Reading, res):
                     trace=tuple(res.trace) + ("nlu:unsupported",))
 
 
-def retry(text: str, res, again, *, enabled: bool = True):
+def retry(text: str, res, again, *, enabled: bool = True, shorthand_windows: bool = True):
     """管线结果 → （必要时）归一后重判一次。
 
     `again` 是"重新走一遍管线"的可调用对象，由 `explain.answer` 传入；
@@ -169,8 +169,16 @@ def retry(text: str, res, again, *, enabled: bool = True):
             return _adopt("已按同义说法归一为")
         return _ask(text, reading, res)
     # ② 原来追问：只有在"我们读出了它没读出的数值"时才换，避免把更准的追问换掉
-    if res.action == "clarify" and res2.action == "clarify" and _gain(text, reading):
-        return _adopt("已按同义说法归一为")
+    if res.action == "clarify" and res2.action == "clarify":
+        # N112：结构检查只认「T1 占用 [0,2)」，同义归一已读出简写窗（如单条 `T1 [0,2)`），
+        # 原追问却会说「还没有任何占用窗」——把用户写了的窗说成没写。这是事实性误报，
+        # 与阈值是否已读出无关，必须换成规范化后的追问（如「只看到 T1 一条占用窗」）。
+        # 只限中文整句：英文题走独立的双语渲染通道，不能被中文规范追问顶掉。
+        zh_text = re.search(r"[\u4e00-\u9fff]", text or "") is not None
+        if _gain(text, reading) or (shorthand_windows and zh_text
+                                    and "还没有任何占用窗" in (res.text or "")
+                                    and bool(getattr(reading, "windows", ()))):
+            return _adopt("已按同义说法归一为")
     return res
 
 

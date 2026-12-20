@@ -61,13 +61,25 @@ def render_decision(d, store=None) -> str:
     return "\n".join(lines)
 
 
+#: 数值任务名的人读写法；`render_numeric` 的标题与拒答里的任务名共用一张表。
+_NUMERIC_TASK_ZH = {
+    "sum": "求和", "capacity_demand": "通行能力与需求比较",
+    "unit_convert": "单位换算核对", "speed_convert": "速度单位换算",
+    "milp_order": "单线区段顺序占用最小总延误", "travel_time": "行程时间",
+    "speed_from_time": "平均速度", "headway_capacity": "按间隔算通过能力",
+    "interval_overlap": "占用窗是否重叠", "under_specified": "参数不足",
+    "none": "非数值任务",
+}
+
+
+def task_zh(task: str) -> str:
+    """数值任务名 → 人读中文；未登记的任务名原样返回（不猜）。"""
+    return _NUMERIC_TASK_ZH.get(task, task)
+
+
 def render_numeric(res, checks=None) -> str:
     """数值结果 → 解释。必须把"用了哪些数、复算过没有"说出来。"""
-    head = {"sum": "求和", "capacity_demand": "通行能力与需求比较",
-            "unit_convert": "单位换算核对", "speed_convert": "速度单位换算", "milp_order": "单线区段顺序占用最小总延误",
-            "travel_time": "行程时间", "speed_from_time": "平均速度",
-            "headway_capacity": "按间隔算通过能力", "interval_overlap": "占用窗是否重叠",
-            "under_specified": "参数不足", "none": "非数值任务"}.get(res.task, res.task)
+    head = task_zh(res.task)
     body = f"任务：{head}。结论：{verdict_zh(res.status)}"
     if res.value is not None:
         body += f"，数值 {res.value:g}"

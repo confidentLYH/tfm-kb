@@ -48,7 +48,9 @@ class TestPolicy:
         # N47：`partial_witness` 是"已见的那几条就足以违反"的边界提示，动作也是 explain。
         # N53：`vague_threshold` 是检查层独有码（阈值是模糊说法），动作 clarify。
         # N50：`same_train_overlap` 是检查层独有码（同一列车两段重叠），动作 clarify。
+        # N112：`reversed` 是数值重叠题独有码（窗写反，止 < 起），动作 refuse 并在拒答里说清。
         assert set(PRECEDENCE) - set(CODES) == {
+            "reversed",
             "negation", "threshold_conflict", "unit_ambiguous", "unit_conflict",
             "inverted", "empty_window", "kb_disagrees", "unsupported_mix",
             "partial_occupancy", "partial_witness", "same_train_overlap",
