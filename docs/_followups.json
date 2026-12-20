@@ -1,0 +1,183 @@
+{
+  "dialogues": [
+    {
+      "who": "师-1 专业课教师",
+      "turns": [
+        {
+          "q": "BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗",
+          "kind": "first",
+          "head": "检查：资源容量。结论：未超过容量。",
+          "fallback": false
+        },
+        {
+          "q": "为什么",
+          "kind": "why",
+          "replay": true
+        },
+        {
+          "q": "再加 T3 [10,12) 呢",
+          "kind": "add_window",
+          "rewritten": "BC 区段容量为 2。T1 占用 [0,8)，T2 占用 [6,10)，T3 占用 [10,12)，是否超容量？",
+          "head": "检查：资源容量。结论：未超过容量。",
+          "same": true,
+          "fallback": false
+        },
+        {
+          "q": "容量改成 1",
+          "kind": "set_capacity",
+          "rewritten": "BC 区段容量为 1。T1 占用 [0,8)，T2 占用 [6,10)，T3 占用 [10,12)，是否超容量？",
+          "head": "检查：资源容量。结论：同时占用超过容量，容量约束被违反。",
+          "same": true,
+          "fallback": false
+        }
+      ],
+      "carried": 2,
+      "fallback": 0
+    },
+    {
+      "who": "师-2 计算机教师",
+      "turns": [
+        {
+          "q": "AB 段最小间隔 3，T1 [0,10)，T2 [8,20)，满足最小间隔吗",
+          "kind": "first",
+          "head": "检查：最小间隔。结论：存在同时占用同一区段的占用对，间隔约束被违反（不是间隔不足）。",
+          "fallback": false
+        },
+        {
+          "q": "间隔改成 12",
+          "kind": "set_gap",
+          "rewritten": "AB 区段最小间隔为 12。T1 占用 [0,10)，T2 占用 [8,20)，是否满足最小间隔？",
+          "head": "检查：最小间隔。结论：存在同时占用同一区段的占用对，间隔约束被违反（不是间隔不足）。",
+          "same": true,
+          "fallback": false
+        },
+        {
+          "q": "去掉 T2",
+          "kind": "drop_window",
+          "rewritten": "AB 区段最小间隔为 12。T1 占用 [0,10)，是否满足最小间隔？",
+          "head": "只看到 T1 一条占用窗，判不了最小间隔",
+          "same": true,
+          "fallback": false
+        },
+        {
+          "q": "去掉 T1",
+          "kind": "drop_window",
+          "refused": "去掉之后一段占用都不剩，判不了——请至少留一段窗。"
+        }
+      ],
+      "carried": 2,
+      "fallback": 0
+    },
+    {
+      "who": "生-1 交通运输本科生",
+      "turns": [
+        {
+          "q": "BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗",
+          "kind": "first",
+          "head": "检查：资源容量。结论：未超过容量。",
+          "fallback": false
+        },
+        {
+          "q": "那 XY 段呢",
+          "kind": "set_section",
+          "rewritten": "XY 区段容量为 2。T1 占用 [0,8)，T2 占用 [6,10)，是否超容量？",
+          "head": "检查：资源容量。结论：未超过容量。",
+          "same": true,
+          "fallback": false
+        },
+        {
+          "q": "再加 T5 [7,9) 呢",
+          "kind": "add_window",
+          "rewritten": "XY 区段容量为 2。T1 占用 [0,8)，T2 占用 [6,10)，T5 占用 [7,9)，是否超容量？",
+          "head": "检查：资源容量。结论：同时占用超过容量，容量约束被违反。",
+          "same": true,
+          "fallback": false
+        }
+      ],
+      "carried": 2,
+      "fallback": 0
+    },
+    {
+      "who": "生-3 数学系学生",
+      "turns": [
+        {
+          "q": "BC 段容量 1，T1 [0,8)，T2 [6,10)，超容量吗",
+          "kind": "first",
+          "head": "检查：资源容量。结论：同时占用超过容量，容量约束被违反。",
+          "fallback": false
+        },
+        {
+          "q": "容量改成 2",
+          "kind": "set_capacity",
+          "rewritten": "BC 区段容量为 2。T1 占用 [0,8)，T2 占用 [6,10)，是否超容量？",
+          "head": "检查：资源容量。结论：未超过容量。",
+          "same": true,
+          "fallback": false
+        },
+        {
+          "q": "为什么",
+          "kind": "why",
+          "replay": true
+        }
+      ],
+      "carried": 1,
+      "fallback": 0
+    },
+    {
+      "who": "企-1 铁路局工程师",
+      "turns": [
+        {
+          "q": "A—B 段容量 3，T1 [0,5)，T2 [3,8)，T3 [7,12)，超容量吗",
+          "kind": "first",
+          "head": "检查：资源容量。结论：未超过容量。",
+          "fallback": false
+        },
+        {
+          "q": "去掉 T1",
+          "kind": "drop_window",
+          "rewritten": "AB 区段容量为 3。T2 占用 [3,8)，T3 占用 [7,12)，是否超容量？",
+          "head": "检查：资源容量。结论：未超过容量。",
+          "same": true,
+          "fallback": false
+        },
+        {
+          "q": "容量改成 2",
+          "kind": "set_capacity",
+          "rewritten": "AB 区段容量为 2。T2 占用 [3,8)，T3 占用 [7,12)，是否超容量？",
+          "head": "检查：资源容量。结论：未超过容量。",
+          "same": true,
+          "fallback": false
+        }
+      ],
+      "carried": 2,
+      "fallback": 0
+    },
+    {
+      "who": "外-2 记者",
+      "turns": [
+        {
+          "q": "BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗",
+          "kind": "first",
+          "head": "检查：资源容量。结论：未超过容量。",
+          "fallback": false
+        },
+        {
+          "q": "为什么",
+          "kind": "why",
+          "replay": true
+        },
+        {
+          "q": "进路是什么",
+          "kind": "new",
+          "head": "本库没有收录「进路」这一术语。",
+          "fallback": false
+        }
+      ],
+      "carried": 0,
+      "fallback": 0
+    }
+  ],
+  "turns": 20,
+  "carried": 9,
+  "fallback": 0
+}

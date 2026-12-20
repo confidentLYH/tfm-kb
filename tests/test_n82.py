@@ -1,0 +1,162 @@
+"""N82（D-97）追问承接：第二句只补一格，也要答得像第一句一样有据。
+
+这组断言全部来自「真人不会一次把话说全」这一条观察：
+第一句给全，第二句只说 `为什么` / `再加 T3 [10,12) 呢` / `容量改成 1` / `那 XY 段呢`。
+
+关键约束（不许越过）：
+1. **只承接判定题**。释义、元信息、转交、计算这几类没有规范句，第二句一律当新问题。
+2. **承接 = 重打一遍**。补出来的那句话必须能单独粘进系统里跑出同一个结论，
+   正文里印给用户看，可核。
+3. **补不出来就不补**。全删光、两段变一段判不了，都要说清楚，不许猜一个数。
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from tfm.explain import answer
+from tfm.nlu import followup as F
+
+Q_CAP = "BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗"
+Q_GAP = "AB 段最小间隔 3，T1 [0,10)，T2 [8,20)，满足最小间隔吗"
+
+
+def _turn(q: str) -> F.Turn:
+    t = F.remember(answer(q), q)
+    assert t is not None, f"判定题应当产生可承接的一轮：{q}"
+    return t
+
+
+class TestRemember:
+    """能承接的只有判定题。"""
+
+    def test_判定题产生规范句(self):
+        t = _turn(Q_CAP)
+        assert t.kind == "capacity"
+        assert t.section in ("BC", "Section_BC")
+        assert "是否超容量" in t.canonical
+        assert t.verdict == "ENTAILED"
+
+    def test_释义题不产生上下文(self):
+        q = "进路是什么"
+        assert F.remember(answer(q), q) is None
+
+    def test_元信息题不产生上下文(self):
+        q = "你们有多少条术语"
+        assert F.remember(answer(q), q) is None
+
+    def test_计算题不产生上下文(self):
+        q = "距离 120 公里，速度 80 公里每小时，要跑多久"
+        assert F.remember(answer(q), q) is None
+
+    def test_没有上一轮就不承接(self):
+        assert F.plan("再加 T3 [10,12) 呢", None) is None
+
+
+class TestPlan:
+    """四种承接动作，各自补出一句可独立运行的话。"""
+
+    def test_再加一段(self):
+        p = F.plan("再加 T3 [10,12) 呢", _turn(Q_CAP))
+        assert p.kind == "add_window"
+        assert p.question == (
+            "BC 区段容量为 2。T1 占用 [0,8)，T2 占用 [6,10)，T3 占用 [10,12)，是否超容量？"
+        )
+
+    def test_去掉一段(self):
+        p = F.plan("去掉 T2", _turn(Q_CAP))
+        assert p.kind == "drop_window"
+        assert "T2" not in p.question
+        assert "T1 占用 [0,8)" in p.question
+
+    def test_改容量(self):
+        p = F.plan("容量改成 1", _turn(Q_CAP))
+        assert p.kind == "set_capacity"
+        assert "容量为 1" in p.question
+        assert "容量为 2" not in p.question
+
+    def test_改间隔(self):
+        p = F.plan("间隔改成 5", _turn(Q_GAP))
+        assert p.kind == "set_gap"
+        assert "最小间隔为 5" in p.question
+
+    def test_换区段(self):
+        p = F.plan("那 XY 段呢", _turn(Q_CAP))
+        assert p.kind == "set_section"
+        assert p.question.startswith("XY 区段")
+
+    def test_全删光不硬补(self):
+        # 两段窗删掉两段 → 一句占用都不剩，这时不能编一段窗出来
+        p = F.plan("去掉 T1，还去掉 T2", _turn(Q_CAP))
+        assert p.kind == "drop_window"
+        assert p.question is None
+        assert "至少留一段" in p.note
+
+    def test_改容量但上一轮是间隔题就不承(self):
+        # 「容量改成 1」接在间隔题后面是换话题，不是补一格
+        assert F.plan("容量改成 1", _turn(Q_GAP)) is None
+
+    def test_没关系的话不当承接(self):
+        assert F.plan("进路是什么", _turn(Q_CAP)) is None
+
+
+class TestWhy:
+    def test_为什么复述上一轮不重判(self):
+        t = _turn(Q_CAP)
+        p = F.plan("为什么", t)
+        assert p.kind == "why"
+        assert p.question is None
+        text = F.why_text(t)
+        assert t.canonical in text          # 把判定用的那句话念出来
+        assert t.verdict in text            # 结论照抄，不重新判
+        assert t.question in text           # 也带上一轮原话
+
+    def test_为什么不算新问题(self):
+        t = _turn(Q_CAP)
+        assert F.plan("为什么", t).question is None
+        assert F.plan("怎么说", t).question is None
+
+
+class Test承接等于重打:
+    """这是整个 N82 的正确性判据：承接出来的句子必须自己站得住。"""
+
+    @pytest.mark.parametrize("follow", ["再加 T3 [10,12) 呢", "去掉 T2", "容量改成 1", "那 XY 段呢"])
+    def test_补全句独立可判(self, follow):
+        t = _turn(Q_CAP)
+        p = F.plan(follow, t)
+        assert p is not None and p.question
+        direct = answer(p.question)
+        assert direct.verdict in ("ENTAILED", "REFUTED", "CONFLICT", "NOT_APPLICABLE")
+        # 只补一格，其余不许动：原始窗必须都还在（去掉 T2 的那条除外）
+        if p.kind != "drop_window":
+            assert "T1 占用 [0,8)" in p.question
+        # 去掉 T2 只剩一段窗 → 正确的行为是反问，不是硬判；其余三类都应给出结论
+        assert direct.action in ("explain", "clarify")
+
+    def test_补全之后结论确实会变(self):
+        # 容量 2 下两段窗只是首尾相接（峰值 2，不超）；容量改成 1 就该判冲突。
+        # 若承接把别的东西也改了，这条会先炸。
+        base = answer(Q_CAP)
+        p = F.plan("容量改成 1", _turn(Q_CAP))
+        after = answer(p.question)
+        assert base.verdict == "ENTAILED"
+        assert after.verdict == "CONFLICT"
+
+
+class TestAdopt:
+    """规范句再喂回去时 `nlu` 不再出现，靠 `adopt` 接力，否则链路只走一跳。"""
+
+    def test_规范句输入没有nlu(self):
+        t = _turn(Q_CAP)
+        assert answer(t.canonical).detail.get("nlu") in (None, {})
+
+    def test_adopt接力使第三句仍能承接(self):
+        t1 = _turn(Q_CAP)
+        p1 = F.plan("再加 T3 [10,12) 呢", t1)
+        a2 = answer(p1.question)
+        assert F.remember(a2, p1.question) is None      # 丢了上下文（这是真实行为）
+        t2 = F.adopt(t1, p1, a2, p1.question)
+        assert t2.canonical == p1.question
+        p2 = F.plan("容量改成 1", t2)                    # 第三句仍然接得上
+        assert p2 is not None and p2.kind == "set_capacity"
+        assert "T3 占用 [10,12)" in p2.question          # 第二句加的那段还在

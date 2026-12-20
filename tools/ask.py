@@ -46,13 +46,13 @@ def build_store(facts: list[str]) -> FactStore:
     return store
 
 
-def show(q: str, store, as_json: bool) -> None:
+def show(q: str, store, as_json: bool, plan=None, prev=None):
     # 用 `ask_json` 而不是 `answer`：只有它有 `caveats`（「容量取自题面」这类边界话）
     # 和 `clarify`（追问的槽位）。只打印 `answer.text` 会把这些丢掉。
     out = ask_json(q, store=store)
     if as_json:
         print(json.dumps(out, ensure_ascii=False))
-        return
+        return out
 
     print(f"\n问：{q}")
     print(f"答：{out.get('answer')}")
@@ -62,6 +62,41 @@ def show(q: str, store, as_json: bool) -> None:
         print(f"〔缺一格〕{slot.get('slot')} → {slot.get('ask')}")
     for c in out.get("caveats") or []:
         print(f"〔注意〕{c}")
+
+    # N82：把这一轮收成「可承接的上一轮」。非判定题（释义 / 元信息 / 转交 / 计算）
+    # 没有规范句，`remember` 返回 None —— 下一句追问就不会硬接。
+    from tfm.explain import answer as _answer
+    from tfm.nlu import followup as _followup
+
+    ans = _answer(q, store=store)
+    turn = _followup.remember(ans, q)
+    if turn is None and plan is not None and prev is not None:
+        turn = _followup.adopt(prev, plan, ans, q)
+    return turn
+
+
+def _handle(line: str, store, last, as_json: bool):
+    """交互模式的一句：先看是不是承接上一轮，再决定「复述 / 补全后重判 / 当新问题」。"""
+    from tfm.nlu import followup as _followup
+
+    plan = _followup.plan(line, last)
+    if plan is not None and plan.kind == "why" and last is not None:
+        if as_json:
+            print(json.dumps({"question": line, "action": "explain_previous",
+                              "answer": _followup.why_text(last)}, ensure_ascii=False))
+            return last
+        print(f"\n问：{line}")
+        print(_followup.why_text(last))
+        return last  # 复述不改上下文
+
+    if plan is not None and plan.kind != "why":
+        if plan.question is None:
+            print(f"\n〔承接〕{plan.note}")
+            return last
+        print(f"\n〔承接〕{plan.note}——按上一问补成：{plan.question}")
+        return show(plan.question, store, as_json, plan=plan, prev=last)
+
+    return show(line, store, as_json)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -78,6 +113,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     print("交互模式：一行一个问题。/facts 事实串… 设事实，/store 看事实，/quit 退出。")
+    print("可以直接接着上一句问：为什么 / 再加 T3 [10,12) / 去掉 T2 / 容量改成 1 / 那 XY 段呢")
+    last = None
     while True:
         try:
             line = input("> ").strip()
@@ -95,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
             store = build_store(line[len("/facts "):].split(";"))
             print(f"已加载 {len(store)} 条事实")
             continue
-        show(line, store, args.json)
+        last = _handle(line, store, last, args.json)
     return 0
 
 

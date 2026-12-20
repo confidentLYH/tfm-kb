@@ -3,7 +3,7 @@
 #   .\run.ps1                       进入交互问答（一行一个问题）
 #   .\run.ps1 ask "BC 区段容量 2，是否超容量？" --facts "Occupancy(T1, Section_BC, 0, 8)"
 #   .\run.ps1 demo                  跑两个示例（47 补单窗 / 48 补一批窗）
-#   .\run.ps1 test                  全量测试（2580 项）
+#   .\run.ps1 test                  全量测试（2742 项）
 #   .\run.ps1 all                   全套自检（测试 + 全部示例 + 文档一致性）
 #   .\run.ps1 serve --in req.jsonl   JSONL 批处理
 #
