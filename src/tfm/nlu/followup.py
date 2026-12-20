@@ -57,11 +57,13 @@ _CAP = re.compile(r"(?:容量|上限)\s*(?:改成|改为|变成|换成|是|为)\
 _GAP = re.compile(r"(?:最小间隔|间隔)\s*(?:改成|改为|变成|换成|是|为)\s*(\d+(?:\.\d+)?)")
 #: N89：超速题的阈值/速度改写。「限速改成 100 呢」「速度改成 60 km/h 呢」。
 _SU = r"(?:\s*(km/h|千米/小时|公里/小时|千米每小时|公里每小时|m/s|米/秒))?"
+#: N111：`加 T3 占用 [8,12) 呢` 里的「加」也是追加口令（原先只认「再加/加上/还有」）。
+_ADD_CUE = re.compile(r"(?:^|[\s，,])加(?:上)?\s*[A-Za-z]")
 _LIMIT_CHG = re.compile(
-    r"(?:限速|限制速度|限速值)\s*(?:改成|改为|变成|换成|调成|调到|提高到|提到|放宽到|降到)"
+    r"(?:限速|限制速度|限速值)\s*(?:改成|改为|变成|换成|调成|调到|提高到|提到|放宽到|降到|是|为)"
     rf"\s*(\d+(?:\.\d+)?){_SU}")
 _SPEED_CHG = re.compile(
-    rf"(?:速度|车速|跑|记为)\s*(?:改成|改为|变成|换成|调成|调到)\s*(\d+(?:\.\d+)?){_SU}")
+    rf"(?:速度|车速|跑|记为)\s*(?:改成|改为|变成|换成|调成|调到|是|为|记为)\s*(\d+(?:\.\d+)?){_SU}")
 _LIMIT_ORIG = re.compile(
     r"(限速(?:值)?\s*)\d+(?:\.\d+)?(?:\s*(?:km/h|千米/小时|公里/小时|千米每小时|公里每小时|m/s|米/秒))?")
 _SPEED_ORIG = re.compile(
@@ -302,6 +304,10 @@ def _unsupported(turn: Turn) -> str:
 def _plan_compute(t: str, turn: Turn) -> Plan | None:
     """计算题的第二句：`换成 100 km/h 呢` / `距离改成 240 km 呢` / `改成 4 分钟呢`。"""
     params = _TASK_PARAMS.get(turn.task) or {}
+    # N111：单线延误（milp_order）不支持改单数，给出明确承接说明，别漏成新题澄清。
+    if turn.task == "milp_order" and re.search(r"\d", t) \
+            and any(c in t for c in _REWRITE_CUES) and len(t) <= 40:
+        return Plan("compute_unsupported", None, _unsupported(turn))
 
     # ① 通行能力 vs 需求：`需求改成 2000`
     if turn.task == "capacity_demand":
@@ -394,11 +400,14 @@ def _plan_compute(t: str, turn: Turn) -> Plan | None:
             return Plan("compute_need", None,
                         "要换哪一段窗？带上车次号我才能换，例如：「T2 换成 [9,12) 呢」。")
         _n0, op, a, b, cl = mw.groups()
-        pat = re.compile(rf"{re.escape(name)}\s*[\[(]\s*{_N}\s*,\s*{_N}\s*[\])]")
-        if not pat.search(turn.question):
+        pat = re.compile(rf"{re.escape(name)}\s*(占用)?\s*[\[(]\s*{_N}\s*,\s*{_N}\s*[\])]")
+        mt = pat.search(turn.question)
+        if not mt:
             return Plan("compute_unsupported", None,
                         f"上一问里没有叫「{name}」的占用窗，换不了。上一问是：{turn.question}")
-        raw = f"{name} {op}{a},{b}{cl}"
+        # 原句写「T2 占用 [..)」就保留「占用」，原句写「T2 [..)」就保持原写法。
+        word = " 占用" if mt.group(1) else ""
+        raw = f"{name}{word} {op}{a},{b}{cl}"
         new_q = pat.sub(raw, turn.question, count=1)
         return Plan("compute_rewrite", new_q, f"把 {name} 的占用窗换成 {op}{a},{b}{cl}，其余不动，再算一遍")
 
@@ -601,26 +610,34 @@ def _head_and_rest(canonical: str) -> tuple[str, str]:
 
 
 def _plan_speed(t: str, turn: Turn) -> Plan | None:
-    """超速题的改写：只换限速或只换实测速度，其余（车次、单位、另一项）不动。
+    """超速题的改写：只换限速或只换实测速度（也可两项同时补单位/改写），其余不动。
 
     在**上一问原话**上改，不在 NLU 规范句上改：规范句里单位被规整掉了
     （`T1 速度记为 90，限速 80，是否超速？` 不带 km/h），改写后重判会因为
     「90 没写单位」被拒；原话里若写了 km/h / m/s 就原样保留。
     """
-    m = _LIMIT_CHG.search(t)
-    if m:
-        val = m.group(1) + (f" {m.group(2)}" if m.group(2) else "")
-        new_q, n = _LIMIT_ORIG.subn(lambda mm: mm.group(1) + val, turn.question, count=1)
-        if n and new_q != turn.question:
-            return Plan("set_limit", new_q, f"把「限速」改成 {val}，其余不动，再判一遍")
-    m = _SPEED_CHG.search(t)
-    if m:
-        val = m.group(1) + (f" {m.group(2)}" if m.group(2) else "")
-        new_q, n = _SPEED_ORIG.subn(lambda mm: mm.group(1) + val, turn.question, count=1)
-        if n and new_q != turn.question:
+    m_l = _LIMIT_CHG.search(t)
+    m_s = _SPEED_CHG.search(t)
+    if not (m_l or m_s):
+        return None
+    new_q, notes = turn.question, []
+    if m_l:
+        val = m_l.group(1) + (f" {m_l.group(2)}" if m_l.group(2) else "")
+        new_q2, n = _LIMIT_ORIG.subn(lambda mm: mm.group(1) + val, new_q, count=1)
+        if n and new_q2 != new_q:
+            new_q = new_q2
+            notes.append(f"把「限速」改成 {val}")
+    if m_s:
+        val = m_s.group(1) + (f" {m_s.group(2)}" if m_s.group(2) else "")
+        new_q2, n = _SPEED_ORIG.subn(lambda mm: mm.group(1) + val, new_q, count=1)
+        if n and new_q2 != new_q:
+            new_q = new_q2
             who = turn.canonical.split("，")[0].split()[0]
-            return Plan("set_speed", new_q, f"把「{who} 的速度」改成 {val}，其余不动，再判一遍")
-    return None
+            notes.append(f"把「{who} 的速度」改成 {val}")
+    if not notes or new_q == turn.question:
+        return None
+    kind = "set_speed_limit" if m_l and m_s else ("set_limit" if m_l else "set_speed")
+    return Plan(kind, new_q, "、".join(notes) + "，其余不动，再判一遍")
 
 
 def plan(text: str, turn: Turn | None) -> Plan | None:
@@ -666,7 +683,8 @@ def plan(text: str, turn: Turn | None) -> Plan | None:
 
     # ① 加一段窗（带「再加」直接算；只丢一段窗和「呢」也算——补一句占用是这里最常做的事）
     if _WIN.search(t) and (
-            any(k in t for k in ("再加", "加上", "还有", "同时", "另外")) or _is_bare_window(t)):
+            any(k in t for k in ("再加", "加上", "还有", "同时", "另外"))
+            or _ADD_CUE.search(t) or _is_bare_window(t)):
         add = [_norm_window(*m.groups()) for m in _WIN.finditer(t)]
         if add:
             new_rest = base + "，" + "，".join(add) + ("，" + tail if tail else "")
@@ -676,7 +694,8 @@ def plan(text: str, turn: Turn | None) -> Plan | None:
     # ①b 说要加，但没给车次或起止——问清楚，不猜
     if _is_bare_window(t) and not _WIN.search(t):
         return Plan("need_window", None, _NEED_TRAIN_NOTE)
-    if any(k in t for k in ("再来", "再加", "加一段", "多一列", "再多")) or _START_ONLY.search(t):
+    if any(k in t for k in ("再来", "再加", "加一段", "多一列", "再多")) \
+            or _ADD_CUE.search(t) or _START_ONLY.search(t):
         return Plan("need_window", None, _NEED_WINDOW_NOTE)
 
     # ② 去掉一段窗

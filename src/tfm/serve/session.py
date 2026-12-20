@@ -106,7 +106,9 @@ def _ask_and_turn(q: str, store, kwargs: dict, plan=None, prev=None):
             sess.ask()
     ans = _answer(q, store=store, **kwargs)
     turn = _followup.remember(ans, q)
-    if turn is None and plan is not None and prev is not None:
+    # N111：被拒的改写（如反序窗）不替换上一问，用户改对后还能接着承接。
+    if turn is None and plan is not None and prev is not None \
+            and getattr(ans, "action", "") != "refuse":
         turn = _followup.adopt(prev, plan, ans, q)
     return out, turn, sess
 
@@ -286,7 +288,9 @@ class _Session:
                                       followed=plan.note)
             out, turn, sess = _ask_and_turn(plan.question, store, kwargs, plan=plan,
                                             prev=self.last)
-            self.last = turn
+            # N111：改写已被拒（如反序窗）时保留上一问，用户改对后还能接着承接。
+            if turn is not None:
+                self.last = turn
             self.clarify = sess
             self.pending = out if sess is not None else None
             return self._envelope(req, out, followed=plan.note, question=plan.question)

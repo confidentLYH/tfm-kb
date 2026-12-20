@@ -32,6 +32,7 @@ _WH_QUESTION = re.compile(
     re.I)
 
 _TRAIN = re.compile(r"\b(T\d+)\b", re.I)
+_CONVERT_Q = re.compile(r"^\s*convert\b", re.I)
 _WIN_RAW = re.compile(rf"[\[(]\s*(-?{_N})\s*,\s*(-?{_N})\s*[\])]")
 _WIN_NAMED = re.compile(
     rf"\b(T\d+)\b\s*(?:occup(?:y|ies|ying)|us(?:e|es|ing)|reserv(?:e|es|ing)|"
@@ -543,6 +544,9 @@ def plan(text: str, turn) -> tuple[str, str | None, str] | None:
         return None
     if _WHY.match(t):
         return ("why", None, _WHY_NOTE)
+    # N111：`Convert 36 km/h to m/s` 是完整的新换算题，不是上一问的改数追问。
+    if _CONVERT_Q.match(t):
+        return None
     if getattr(turn, "is_compute", False):
         return _plan_compute(t, turn)
     return _plan_judgment(t, turn)

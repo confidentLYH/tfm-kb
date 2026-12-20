@@ -103,7 +103,10 @@ def _ask(text: str, reading: Reading, res):
         body += f"\n（{reading.note}）"
     detail = dict(res.detail or {})
     detail["nlu"] = _nlu_detail(reading)
+    # N111：按类追问的码是「缺信息」，不沿用编译器拒答的 signature——
+    # 否则网页诊断把正常澄清误统计成未读懂签名。
     return _replace(res, action="clarify", text=body, detail=detail,
+                    codes=("missing",),
                     slots=tuple(dict(s) for s in slots),
                     trace=tuple(res.trace) + ("nlu:clarify-by-kind",))
 

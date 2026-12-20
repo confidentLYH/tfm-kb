@@ -58,7 +58,9 @@ def _p_milp(t: str) -> NumericResult | None:
     if "最小" not in t or "延误" not in t:
         return None
     jobs = [(m.group(1), float(m.group(2)), float(m.group(3)))
-            for m in re.finditer(r"(T\d+)\s*[（(]\s*计划\s*(\d+(?:\.\d+)?)\s*时进入[，,]\s*占用\s*(\d+(?:\.\d+)?)\s*[）)]", t)]
+            for m in re.finditer(
+                r"(T\d+)\s*[（(]?\s*计划\s*(\d+(?:\.\d+)?)\s*时?\s*进入"
+                r"\s*[，,、\s]?\s*占用\s*(\d+(?:\.\d+)?)\s*[）)]?", t)]
     if len(jobs) < 2:
         return _r("milp_order", "NOT_APPLICABLE", diag=("unbound",),
                   proof={"reason": "列车及其计划/占用未给全"}, note="优化题缺决策对象")

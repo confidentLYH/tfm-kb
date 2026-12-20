@@ -9,7 +9,46 @@
 
 from __future__ import annotations
 
+import re
+
 from . import router, terms
+
+#: N111：中英混写的「capacity 是 Occupancy 吗」——左边是术语、右边是已登记谓词，不是同一个东西。
+_PRED_COMPARE_RE = re.compile(
+    r"^\s*(.+?)\s*(?:是|是不是|等于)\s*([A-Za-z][A-Za-z0-9_]*)\s*吗[？?]?\s*$")
+
+
+def _term_vs_predicate(text: str):
+    """术语 vs 谓词的辨析；不是这种问法或任一边查不到就返回 None（不猜）。"""
+    if not text or re.search(r"\d|\[", text):
+        return None
+    m = _PRED_COMPARE_RE.match(text.strip())
+    if not m:
+        return None
+    left, right = m.group(1).strip(), m.group(2).strip()
+    t = terms.lookup(left)
+    alias = None
+    if t is None:
+        from . import terms_en  # 延迟导入，避免循环
+        got = terms_en.lookup(left)
+        if got is not None:
+            t, _g = got
+            alias = left
+    if t is None:
+        return None
+    from . import meta as _meta  # 延迟导入：只查已登记谓词，不猜
+    pred = _meta._pred_in(right)
+    if pred is None or pred.lower() != right.lower():
+        return None
+    who = f"「{left}」在英文侧车对应术语「{t.term}」" if alias else f"「{left}」对应术语「{t.term}」"
+    body = "\n".join([
+        f"不是同一个东西：{who}，而 `{pred}` 是本系统的谓词名——术语是概念/阈值，谓词是事实或规则里的关系名。",
+        f" · 术语「{t.term}」—— {t.definition}（{t.source_text}）",
+        " · 谓词说明：",
+        _meta._answer_clause(pred),
+        "〔模式〕definition〔等级〕P",
+    ])
+    return body, t, pred
 
 
 def _ask_snippet() -> str:
@@ -63,9 +102,17 @@ def _pair(a: str, b: str):
 
 def answer(text: str):
     """释义题的答复；不是释义题返回 `None`（交回原管线）。"""
+    from ..explain.answer import Answer  # 延迟导入，避开 answer ↔ modes 的循环
+
+    vs = _term_vs_predicate(text)
+    if vs is not None:
+        body, t, pred = vs
+        return Answer("explain", body, None, None, (), (), "define", 0,
+                      ("mode:definition", f"term:{t.term}", f"predicate:{pred}", "terms:vs_predicate"),
+                      {"mode": "definition", "term": t.term, "predicate": pred},
+                      (), "definition", "P")
     if not router.looks_definitional(text):
         return None
-    from ..explain.answer import Answer  # 延迟导入，避开 answer ↔ modes 的循环
 
     pair = router.split_pair(text)
     if pair:

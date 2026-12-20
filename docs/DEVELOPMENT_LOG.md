@@ -5020,6 +5020,28 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 
 **遗留（如实）**：第 12 轮仍为固定画像脚本非真人；T05 教材泛指「某段」不被 `_section()` 认作区段名；S18-2 显式限速+无单位速度触发 `unit_ambiguous` 属安全拒判；M20 规则问法带数字不走规则说明、未带问号的写法可能被补格拒收一次；M26 非澄清态「取消」仍 `signature`；M07 英文词表外回应落 `en_unsupported`；M04 并发为同任务同步触发、非慢网压测；GitHub 远端 DNS 不可达未 push。
 
+## N111 第 13 轮 90 人 + 41 项误操作收口（D-126）
+
+**目标**：按 10 教师 / 20 相关学生 / 20 无关 / 10 企业 / 30 其他共 90 人 ×3 问重新出题，全部在内置浏览器真实网页 8765 逐轮点击，并做 41 项误操作（31 回归 + 10 新增）；逐项收口暴露的窄缺口，不改判定规则、不猜值。
+
+**改动**：
+- `src/tfm/nlu/followup.py`：新增 `_ADD_CUE` 支持「加 T3 占用 [8,12) 呢」与「加 T3 呢」漏窗追问；重叠改窗接收/保留「占用」；`_plan_speed` 支持「速度是/限速是」并同时替换两项；单线延误（`milp_order`）改单数返回明确承接提示；`_plan_compute` 不误伤其他计算任务。
+- `src/tfm/serve/session.py`：改写被拒（`action=refuse`）时不再 `adopt` 覆盖上一问，`step()` 保留旧 `self.last`，反序窗拒答后改对仍承接。
+- `src/tfm/numeric/tasks.py`：`_p_milp` 兼容无括号、无「时」、无逗号的口语写法（`T1 计划 0 进入占用 3，T2 计划 2 进入占用 2` → 数值 2）。
+- `src/tfm/modes/followup_en.py`：`Convert ...` 开头的完整换算题在追问前返回 `None`，平均速度后换算不被当改数拒收。
+- `src/tfm/compile/compiler.py`：`_p_occupy` 对含容量/间隔/重叠/超速判定词的句子让路，缺容量只问容量，不再误报缺占用窗。
+- `src/tfm/nlu/retry.py`：`_ask` 按类澄清码改 `missing`，不再沿用 `signature`。
+- `src/tfm/modes/meta.py`：问候词表补「早上好/上午好/下午好/晚上好/早安」。
+- `src/tfm/check/core.py`：区段正则接受「DE 段」，缺窗澄清保留「DE 区段」。
+- `src/tfm/modes/define.py`：新增 `_term_vs_predicate`，`capacity 是 Occupancy 吗` 输出术语「容量」与已登记谓词 `Occupancy`（元数 4、标准 absent 台账）的辨析；任一边查不到返回 `None`。
+- `tests/test_n111.py` 新增 17 项；`docs/N111_DESIGN.md`、`docs/TRIAL_ROUND13_USERS.md` 新建；`HANDOFF.md`（N111 行 + 限制 #97 + 基线 3423）、`README.md`、`docs/MODULE_ROADMAP.md` 同步。
+
+**真实网页复核**：修复前 270 轮 `signature 2/270`、`explain 213 / clarify 19 / refuse 38`；最终以 N111 代码重启 8765、8767 `RESET=1` 重跑 270 轮 + 41 项误操作：`signature 0/270`、`explain 222 / clarify 11 / refuse 37`、错误气泡 0；结论 `ENTAILED 47 / REFUTED 23 / CONFLICT 4 / NOT_APPLICABLE 41 / — 155`；模式 `meta 95 / definition 43 / handoff 32 / compute 32 / capability 10 / bilingual 5 / integrity 4 / followup 1 / — 48`。误操作 41 项全部符合预期：31 项回归通过；新增 M32 缺容量乱答后补对、M33 规则说明后取消、M34 单线延误改单数后完整重写、M35 反序窗拒答后改对、M36 加车漏窗先追问再补窗、M37 全角括号、M38 脚本标签不执行、M39 无上文为什么、M40 表情后恢复、M41 示例芯片改数提交。
+
+**测试结果**：`tests/test_n111.py` 17 passed；全量 **3423 passed / 0 failed**（3406→3423）；`check_all.ps1` 全绿；重跑 `tools/export_web.py` 后 `web/data/meta.json` limits 96→97；`dialog.py` 仍 800 行护栏。
+
+**遗留（如实）**：第 13 轮是固定画像脚本非真人、并发非慢网压测；M35 反序窗拒算不自动交换端点；M36 漏窗只追问不编时间；M40 表情按范围外拒答；英文整句中英对照；术语 vs 谓词只限已登记项；GitHub 远端 DNS 不可达未 push。
+
 ## N110 第 12 轮遗留三类边界收口（D-125）
 
 **目标**：收口 `docs/TRIAL_ROUND12_USERS.md` 如实保留的三条边界——教材泛指区段「某段」、带数字的纯规则问法、非澄清态「取消」。**不改判定规则、不猜值**。

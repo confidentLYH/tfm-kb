@@ -66,6 +66,7 @@ CUES = tuple(sorted({
     "可靠吗", "可信吗", "准不准", "准确吗", "会不会错", "有幻觉", "幻觉",
     "怎么来的", "谁做的", "谁开发的", "项目背景", "来历",
     "你好", "您好", "谢谢", "感谢", "再见", "拜拜",
+    "早上好", "上午好", "下午好", "晚上好", "早安",
     "批量", "http", "HTTP", "开源", "许可证", "许可", "license", "LICENSE",
 }, key=len, reverse=True))
 
@@ -529,7 +530,9 @@ def answer_meta(text: str):
         body, kind = _answer_clause(pred), "clause_of_pred"
     elif _looks_standard_claim(t):
         body, kind = _answer_standard_claim(t, c), "standard_claim"
-    elif len(t) <= 10 and any(k in t for k in ("你好", "您好", "谢谢", "感谢", "再见", "拜拜")):
+    elif len(t) <= 10 and any(k in t for k in (
+            "你好", "您好", "谢谢", "感谢", "再见", "拜拜",
+            "早上好", "上午好", "下午好", "晚上好", "早安")):
         body, kind = _answer_greeting(t), "greeting"
     elif "统计口径" in t:
         body, kind = _answer_stat_caliber(c), "stat_caliber"

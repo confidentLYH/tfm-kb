@@ -191,6 +191,10 @@ def _p_over_speed(t: str) -> Compiled | None:
 def _p_occupy(t: str) -> Compiled | None:
     if "占用" not in t:
         return None
+    # N111：带容量/间隔/重叠/超速判定词的句子不是「某时点占用」断言；
+    # 交给结构检查/问法归一，避免把缺容量误报成「缺占用起始时刻」。
+    if any(k in t for k in ("容量", "间隔", "重叠", "超速")):
+        return None
     if negated(t, "占用"):
         return Compiled("NOT_APPLICABLE", (), (), "occupy", ("negation",),
                         "否定断言无法表达：「未占用」不得当占用上报")

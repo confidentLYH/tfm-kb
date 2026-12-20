@@ -68,12 +68,12 @@ class CheckResult:
 
 
 #: 题面里的区段名（"BC 区段" → `BC`）。只用于把澄清问句说得更具体，不参与判定。
-_SECTION_RE = re.compile(r"([A-Z]{1,3})\s*区段")
+_SECTION_RE = re.compile(r"([A-Z]{1,3})\s*(?:区段|段)")
 _TRAIN_RE = re.compile(r"(T\d+)")
 
 #: 区段的**人话名**：`B—C 区段`、`B-C 区段`、`BC 区段` 都要原样取出来。
 #: 上面那条 `_SECTION_RE` 只取短名（`B—C` → `C`），用于判定；问句要用这条。
-_SEC_LABEL_RE = re.compile(r"([A-Za-z]{1,3}(?:\s*[—–\-]\s*[A-Za-z]{1,3})?)\s*区段")
+_SEC_LABEL_RE = re.compile(r"([A-Za-z]{1,3}(?:\s*[—–\-]\s*[A-Za-z]{1,3})?)\s*(?:区段|段)")
 
 #: 「只有这一列车」的几种说法（N46 / D-59）。用户说了这句，单窗就能判。
 # N47（D-60）：题面说「共 3 列车」时，那 3 就是已知的总数。只认 1–10 与「列/趟」量词。
