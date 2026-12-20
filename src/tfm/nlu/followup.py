@@ -318,7 +318,21 @@ def _plan_compute(t: str, turn: Turn) -> Plan | None:
             pat = _RE_ORIG_CAP if key == "通行能力" else _RE_ORIG_DEM
             new_q = pat.sub(f"{key} {num}", turn.question, count=1)
             if new_q == turn.question:
-                return Plan("compute_unsupported", None, _unsupported(turn))
+                # N109：上一问用英文标签写过（如 capacity 1800 veh/h，demand 1950 veh/h），
+                # 中文「需求改成 2100 veh/h 呢」在原话里找不到「需求」可替换。
+                # 直接从原话读出两个数、用中文标签重写成规范计算句，仍走同一条数值管线。
+                cm = re.search(rf"(?:通行能力|capacity)\s*(?:为|是|改成|改为|换成|=|:|：)?\s*({_N})",
+                               turn.question, re.I)
+                dm = re.search(rf"(?:需求|demand)\s*(?:为|是|改成|改为|换成|=|:|：)?\s*({_N})",
+                               turn.question, re.I)
+                if not (cm and dm):
+                    return Plan("compute_unsupported", None, _unsupported(turn))
+                cv, dv = cm.group(1), dm.group(1)
+                if key == "通行能力":
+                    cv = num
+                else:
+                    dv = num
+                new_q = f"通行能力 {cv}，需求 {dv}，超出多少"
             return Plan("compute_rewrite", new_q, f"把「{key}」换成 {num}，其余不动，再算一遍")
         # N89：只说「换成 2000 veh/h 呢」——上一问里通行能力、需求都是 veh/h，不猜改哪一个
         bare = re.search(rf"({_N})\s*(?:veh/h|辆/h|辆每小时|pcu/h)", t)
@@ -409,6 +423,28 @@ def _plan_compute(t: str, turn: Turn) -> Plan | None:
     if key not in params:
         return Plan("compute_unsupported", None, _unsupported(turn))
     raw = re.sub(r"\s+", " ", m.group(0)).strip()
+    # N109：名义与单位对不上时别默默替他改口——「距离改成 90 km/h 呢」解析出的
+    # 是速度量（cat=speed），但用户嘴上说的是「距离」。明说矛盾并给两种改法，
+    # 既不算数也不猜。没点名参数（「换成 100 km/h 呢」）仍照旧按单位认。
+    _said = {"speed": r"速度|车速", "distance": r"距离", "time": r"用时|时间|小时数"}
+    _label_cn = {"speed": "速度", "distance": "距离", "time": "用时", "headway": "最小间隔"}
+    said_cats = [k for k, rx in _said.items() if re.search(rx, t)]
+    headway_time = turn.task == "headway_capacity" and said_cats == ["time"]
+    if said_cats and key not in said_cats and not headway_time:
+        wrong = said_cats[0]
+        wrong_label = params.get(wrong) or _label_cn.get(wrong, wrong)
+        right_label = params.get(key) or _label_cn.get(key, key)
+        if wrong in params:
+            return Plan("compute_need", None,
+                        f"你说改「{wrong_label}」，但给的是「{raw}」——那是{right_label}的单位/取值，"
+                        f"不是{wrong_label}。要改{right_label}请说「{right_label}改成 {raw} 呢」；"
+                        f"要改{wrong_label}，请把{wrong_label}写成带对应单位的数值。")
+        allowed = "、".join(params.values())
+        return Plan("compute_need", None,
+                    f"你说改「{wrong_label}」，但这道题能换的只有：{allowed}；"
+                    f"「{wrong_label}」不是这里的输入（或是算出来的结果），不能直接改，"
+                    f"而且「{raw}」给的是{right_label}的单位/取值。"
+                    f"要改{right_label}请说「{right_label}改成 {raw} 呢」。")
     if key == "speed":
         new_q = _RE_ORIG_SPEED.sub(raw, turn.question, count=1)
     elif key == "distance":

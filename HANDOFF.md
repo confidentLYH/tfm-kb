@@ -123,8 +123,9 @@
 | N106 | 计算题公式/规则说明出口（D-121）：新增 `modes/calc_rules.py`（中英窄词表 + 九类确定性算式文案），`meta.py`/`meta_en.py` 的 `formula` 分支改调该模块（补上原先漏词的「每小时能力怎么算」）；「通行能力怎么算 / 单位换算怎么算 / 单线延误怎么算 / 计算公式是什么」及英文问法返回 `explain/meta/formula`，只讲算式不替具体题算数；带数字的七道计算题仍走 `compute` 并附复算卡；`capability.py` 自述两类各加一行指路；网页使用指南与示例芯片加公式说明并重导 `web/`；新增 `tests/test_n106.py` 40 项；全量 3287→3327 passed，`check_all.ps1` 全绿；设计 `docs/N106_DESIGN.md` | M1/M6/M15 | 已完成 |
 | N107 | 第 11 轮 90 人 + 27 项误操作真实网页试用与两处承接修补（D-122）：90 位模拟画像（10 教师/20 相关学生/20 无关/10 企业/30 其他）×3 问在 8765 真实页面逐轮点击，修复后 270 轮 `signature 0/270`、`explain 222 / clarify 12 / refuse 36`、`ENTAILED 45 / REFUTED 19 / CONFLICT 3`，规则说明 17 轮、公式说明 14 轮；修复前归档 T08-3 计算题后「为什么」掉 `followup`；N107 ① `nlu/followup.py` 将 `speed_convert`/`unit_convert`/`sum`/`milp_order` 四类也记成可承接 `Turn`（「为什么」可复述；改数仍提示重写整句）；② `serve/session.py` 等待补格态用只读探针识别能独立判出 `ENTAILED/REFUTED/CONFLICT` 的完整新问题并切走，正常补格/乱答/取消语义不变；修复后整套 270 轮 + M01–M27 重跑；新增 `tests/test_n107.py` 19 项；全量 3327→3346 passed，`check_all.ps1` 全绿；报告 `docs/TRIAL_ROUND11_USERS.md`，设计 `docs/N107_DESIGN.md` | M1/M6/M15 | 已完成 |
 | N108 | 第 11 轮遗留边界收口（D-123）：① 超速缺车次（「限速 80 跑 90 超速吗」）不再回含糊的「速度或限速缺失」，`nlu/retry.py` 对 speed 缺项走按类追问、`utterance.advice()` 例句沿用用户已给数值、`llm/dialog.py` 的 `SUPPLIABLE` 增加 `train`（只收车次、不替用户补主体）、`compile/compiler.py` 分开两种说明；会话里答 `T1` 即判并可接「为什么」。② 等待补格态收到带自己判定问法的新问题（M15：删车等 `other_trains` 时重发单窗容量题），`serve/session.py` 新增 `_explicit_new_question` 窄判别（问号/吗 + 数字 + 判定词），按新问题自己的澄清接手，不再 `〔没收〕`；普通补窗/是/否/取消/「行吗」仍按补格受理。③ 中英混写与英文 `is it enough?` 的流量题直接算：`numeric/tasks.py:_p_capacity` 认带流量单位的 `capacity`+`demand`，`modes/bilingual.py:_tr_capacity_demand` 两个值都在时不再要求比较词；`通行能力怎么算？capacity 1800 veh/h，demand 1950 veh/h` → `explain/REFUTED/compute` 数值 150 独立复算 2/2，铁路区段容量不被抢。`dialog.py` 恰好 800 行护栏；新增 `tests/test_n108.py` 32 项；全量 3346→3378 passed，`check_all.ps1` 全绿；设计 `docs/N108_DESIGN.md` | M1/M6/M15 | 已完成 |
+| N109 | 第 12 轮 90 人 + 31 项误操作真实网页试用与四处承接/提示收口（D-124）：90 位模拟画像（10 教师/20 相关学生/20 无关/10 企业/30 其他）×3 问在 8765 真实页面逐轮点击，修复后 270 轮 `signature 0/270`、`explain 219 / clarify 15 / refuse 36`、`ENTAILED 46 / REFUTED 23 / CONFLICT 3`；N109 ① `nlu/followup.py` 混写流量题中文改需求/改通行能力在替换失败时从原话读出 `capacity/demand` 两值并重写中文规范句，再接「为什么」；② 计算题追问名义与单位矛盾（「距离改成 90 km/h 呢」）不再默默改口，明确说矛盾并给正确改法；③ `modes/handoff.py` 闲聊转交补「冷笑话/段子」；④ `tools/web_template.html` 等待提示按槽位给示例（`train` → `T1`、`speed_unit` → `km/h 或 m/s` 等）并重导 `web/`；新增 `tests/test_n109.py` 13 项；全量 3378→3391 passed，`check_all.ps1` 全绿；报告 `docs/TRIAL_ROUND12_USERS.md`，设计 `docs/N109_DESIGN.md` | M1/M6/M15 | 已完成 |
 
-**真实测试数：3378 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=3378 FAIL=0 ERR=0`，exit 0；TIME 在本机 35–38 s 浮动，不写死）。** 任何改动后请重跑并核对这个数字。
+**真实测试数：3391 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=3391 FAIL=0 ERR=0`，exit 0；TIME 在本机 35–38 s 浮动，不写死）。** 任何改动后请重跑并核对这个数字。
 
 关键实测数字（全部来自本仓库脚本，勿凭记忆引用）：
 
@@ -416,6 +417,7 @@ docs/_sources/   标准与参考资料原文（N11 依赖，勿删）
 92. **N106 公式说明只讲算式、不替具体题算数**：`formula` 出口覆盖本系统九类已登记确定性算式，不扩成通用数学/优化求解器；只认登记问法（如「拥堵怎么算」「成本怎么算」不误接），英文未登记仍 `en_unsupported`；带数字的计算题仍走 `compute` 并附复算卡，不因问过公式就自动补数；中文「区间重叠怎么算」先命中已有 `overlap_rule`（同车/跨车与端点相接口径），英文未命中该出口时给 `max(a,c) < min(b,d)` 代数式，两边口径一致但不完全同文；单线最小延误仍只对很小规模枚举，全排列超上限明说拒绝。详见 `docs/N106_DESIGN.md`。
 93. **N107 第 11 轮仍是画像模拟，等待态切题与计算题 why 只修本轮两类缺口**：90 人是固定脚本画像 × 3 问，经真实网页控件逐轮点击，不是真人实验；修复后整套 270 轮与 M01–M27 在真实页面重跑，修复前原始记录另存 `*_pre_fix.jsonl`。`speed_convert`/`unit_convert`/`sum`/`milp_order` 四类计算题现可承接「为什么」，但仍不支持只改一个数重算（明确提示重写整句）；等待补格态在整句自身能判出真值结论时切题，仍不完整的新问题当时按补格拒收、无车次纯数值超速文案不够精确、公式说明混不完整流量数据走容量澄清——这三条边界已由 N108 收口（见第 94 条）；非澄清态输入「取消」按未识别 `signature` 拒答；`handoff`/释义/英文仍靠登记词表；HTTP 只绑 127.0.0.1、无鉴权，会话进程内 TTL/LRU；GitHub 远端 DNS 不可达未 push。详见 `docs/TRIAL_ROUND11_USERS.md`、`docs/N107_DESIGN.md`。
 94. **N108 补齐的是三类窄边界，不是通用理解**：超速缺车次现在会追问「哪一列车」且可回 `T1` 补上（仍不替用户补车次/速度）；等待补格态的「新问题」只认问号/吗 + 数字 + 判定词的窄句式，写法太口语的新问题仍可能先被没收、连拒两次后自动当新问题；M26 非澄清态「取消」仍是 `signature` 拒答。流量题 `capacity vs demand` 只在带流量单位（veh/h 等）或中文「通行能力/需求」同时出现时走数值计算，裸 `capacity 2` 仍归铁路区段容量；英文只覆盖已登记单位与写法；`dialog.py` 已达 800 行护栏，后续扩槽位前需先拆分。详见 `docs/N108_DESIGN.md`。
+95. **N109 仍只做承接与提示收口，不扩成通用理解**：混写流量题改参数依赖原话能读出一对 `capacity/demand` 数值（读不到仍回承接说明、不猜值）；计算题名义/单位矛盾只覆盖速度/距离/用时三类词，无单位或复合单位仍拒判；「冷笑话/段子」只是转交、不生成笑话；网页等待示例映射固定十类槽位，英文槽位未映射只写「直接回这一格」；T05 教材泛指「某段」仍缺区段名、M20 未带问号规则问法仍可能被补格拒收一次、M26 非澄清态「取消」仍 `signature`；M04 并发仍是同任务同步触发、非慢网压测；第 12 轮仍是固定画像脚本非真人实验。详见 `docs/N109_DESIGN.md`、`docs/TRIAL_ROUND12_USERS.md`。
 
 ## 8 一条命令验全（接手第一件事）
 
@@ -424,7 +426,7 @@ pwsh -File .\check_all.ps1        # 全量测试 + 9 个 bench runner + 54 个�
 ```
 
 脚本会打印真实计数（从 `outputs/p2_junit.xml` 读，不靠 stdout 汇总行）。
-当前基线：**3378 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
+当前基线：**3391 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
 
 脚本本身在 N24 修过一次「假绿」：以前直接 `python -m pytest`，若 PATH 上的 python 没有 pytest，pytest 根本没跑，脚本却读上一轮遗留的 junit 报"全部通过"。现在会①自选能 `import pytest` 的解释器（`$env:DOUBAO_PYTHON` → `python` → `py -3` → 常见 conda → 本机沙箱 python），②跑前删旧报告，③用退出码 + 报告时间双重确认。自己另写检查脚本时别再犯同样的错。
 

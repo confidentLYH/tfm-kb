@@ -842,7 +842,13 @@ function askSend(){
       else if(s.reset === "capacity") meta += "\n· 服务端会话数达到上限，本会话已被淘汰并重新开始（上一轮承接已清空）。";
       if(s.followed) meta += "　承接 "+s.followed;
       if((r.caveats||[]).length) meta += "\n" + r.caveats.map(function(c){return "· "+c;}).join("\n");
-      var wait = s.waiting ? ("〔等你补〕"+s.waiting+" —— 直接回这一格（如 T1 占用 [0,8)，T2 占用 [3,11)），或说「取消」") : "";
+      // N109：等待提示按槽位给对应示例，不再所有槽位都举例「T1 占用 [0,8)」。
+      var askWaitEx = {window_fix: "T1 占用 [0,8)", other_trains: "T2 占用 [6,10)，没有就说「没有」",
+        train: "T1", speed_unit: "km/h 或 m/s", speed: "80 km/h", speed_limit: "80 km/h",
+        capacity: "2", min_gap: "3 分钟", section: "BC", topology: "A—B、B—C",
+        direction_scope: "上行 / 下行 / 不按方向"};
+      var wait = s.waiting ? ("〔等你补〕"+s.waiting+" —— 直接回这一格" +
+        (askWaitEx[s.waiting] ? "（如 "+askWaitEx[s.waiting]+"）" : "") + "，或说「取消」") : "";
       var m = {role:"a", text:String(r.answer||""), meta:meta, wait:wait};
       var canWhy = !!s.followable || (r.trace||[]).some(function(x){ return String(x).indexOf("nlu:canonical=")===0 || String(x).indexOf("numeric:")===0; });
       var next = askNextFor(s, r);

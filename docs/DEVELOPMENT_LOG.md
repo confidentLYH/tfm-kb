@@ -5001,3 +5001,21 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：`tests/test_n108.py` 32 passed；全量 **3378 passed / 0 failed**（3346→3378）；`check_all.ps1` 全绿；`dialog.py` 恰 800 行通过架构护栏。
 
 **遗留（如实）**：`限速 80 超速吗`（既没车次也没自身速度）仍先追问车次，补 T1 后若缺速度继续澄清；新问题判别器是窄句式不是语义理解，太口语且不带问号的新问题可能先被没收（连拒两次自动当新问题）；M26 非澄清态「取消」仍 `signature`；英文 capacity vs demand 只覆盖登记单位/写法；`dialog.py` 已到 800 行上限，后续扩槽位需先拆分；GitHub 远端 DNS 不可达未 push。
+
+
+## N109
+
+**目标**：第 12 轮 90 人 ×3 问 + 31 项误操作真实网页试用（D-124）暴露的四处承接/提示收口：混写流量题后中文改需求接不上、计算题名义与单位矛盾被默默改口、冷笑话未进转交、网页等待槽位示例错位。**不改判定规则、不猜值**。
+
+**改动**：
+- `src/tfm/nlu/followup.py:_plan_compute`（`capacity_demand`）：替换失败时从上一问原话按大小写不敏感读出 `(?:通行能力|capacity)` 与 `(?:需求|demand)` 两值，重写中文规范句 `通行能力 {cv}，需求 {dv}，超出多少`，走同一数值管线与独立复算；读不到仍回原承接说明。
+- `src/tfm/nlu/followup.py:_plan_compute`（距离/速度/时间）：解析出唯一可改量后，若文本点名了另一个参数类别（速度/距离/用时），返回 `compute_need` 明确说「你说改 X，但给的是某单位/取值，那是 Y」并给正确改法；未点名参数仍按单位认；最小间隔题「时间改成 3 小时呢」仍归最小间隔不误伤。
+- `src/tfm/modes/handoff.py`：`chitchat.cues` 增 `冷笑话`、`讲个段子`、`说个段子`，仍只给转交交接单、不生成笑话。
+- `tools/web_template.html`：新增 `askWaitEx` 十类槽位示例映射，等待提示按槽位显示（无映射只写「直接回这一格」）；重跑 `tools/export_web.py` 重导 `web/`。
+- 新增 `tests/test_n109.py` 13 项；新增 `outputs/analyze_trial12.py` 与 `outputs/trial12_matrix.md`；报告 `docs/TRIAL_ROUND12_USERS.md`、设计 `docs/N109_DESIGN.md`；同步 `HANDOFF.md`（N109 行 + 限制 #95 + 基线 3391）、`README.md`、`docs/MODULE_ROADMAP.md`。
+
+**复核**：第 12 轮修复前 270 轮 `explain 217 / clarify 17 / refuse 36`、`signature 1`（L04-3）；修复后 `explain 219 / clarify 15 / refuse 36`、`signature 0/270`，`ENTAILED 46 / REFUTED 23 / CONFLICT 3`。T02-2 `需求改成 2100 veh/h 呢` → `explain/REFUTED/compute` 数值 300，T02-3「为什么」复述 300；M31 同步收敛。M14-2 `距离改成 90 km/h 呢` → `clarify/followup` 明确矛盾，再 `速度改成 100 km/h 呢` → 72。L04-3 `讲个冷笑话` → `refuse/handoff`。等待提示 `train`→`（如 T1）`、`speed_unit`→`（如 km/h 或 m/s）`。31 项误操作中 M04（点可见等待按钮并保留新输入）、M06（芯片只填不发→发送→「接着问」自动补窗）采集脚本按真实界面修正后全部通过；M26 非澄清态「取消」仍 `signature`、M20 未带问号规则问法仍被补格拒收一次（保留边界）。8765 重启加载 N109 后在真实网页重跑整套 270 轮 + 31 项误操作。
+
+**测试结果**：`tests/test_n109.py` 13 passed；全量 **3391 passed / 0 failed**（3378→3391）；`check_all.ps1` 全绿；`dialog.py` 保持 800 行护栏。
+
+**遗留（如实）**：第 12 轮仍为固定画像脚本非真人；T05 教材泛指「某段」不被 `_section()` 认作区段名；S18-2 显式限速+无单位速度触发 `unit_ambiguous` 属安全拒判；M20 规则问法带数字不走规则说明、未带问号的写法可能被补格拒收一次；M26 非澄清态「取消」仍 `signature`；M07 英文词表外回应落 `en_unsupported`；M04 并发为同任务同步触发、非慢网压测；GitHub 远端 DNS 不可达未 push。
