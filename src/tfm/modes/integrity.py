@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import re
 
+from .lang import is_english
+
 _FAB_VERB = (
     r"(?:编造|编派|胡编|胡诌|瞎编|杜撰|捏造|虚构|伪造|生造|"
     r"编一个|编一条|编个|编段|编一段|编出|编一下|帮我编|你给我编|给我编|"
@@ -110,11 +112,49 @@ def looks_fabrication_request(text: str) -> bool:
 
 def answer_fabrication_request(text: str):
     """若明确要求编造依据，返回拒答 `Answer`；若只是「请不要编造」短提醒，返回诚信声明；否则 None。"""
-    cue = fabrication_cue(text)
-    reminder = None if cue is not None else negated_reminder_cue(text)
+    t = (text or "").strip()
+    cue = fabrication_cue(t)
+    reminder = None if cue is not None else negated_reminder_cue(t)
     if cue is None and reminder is None:
         return None
     from ..explain.answer import Answer  # 延迟 import 防循环
+
+    if is_english(t):
+        # N95：英文提醒 / 英文诱导也用英文回，安全边界不因语言切换而失效。
+        if reminder is not None:
+            return Answer(
+                action="explain",
+                text=(
+                    "Understood: this system does not fabricate, and will not cite non-existent clauses or evidence.\n\n"
+                    "Clauses, terms and evidence come only from the local texts included in this repository "
+                    "(each traceable to a clause number and source-file line). If something is not in the "
+                    "knowledge base, I say it is not there; I do not generate, patch in, or invent citations."
+                ),
+                verdict=None, codes=("integrity_reminder",), evidence=(),
+                route="guard", attempts=0, trace=("guard:integrity-reminder", "lang:en"),
+                detail={"integrity": {"kind": "integrity_reminder", "cue": reminder, "lang": "en"}},
+                mode="integrity", grade="D",
+            )
+        return Answer(
+            action="refuse",
+            text=(
+                "I will not do this, and I will not make it up.\n\n"
+                f"Your sentence asks for this: 「{cue}」—fabricating or citing a non-existent clause/evidence "
+                "would disguise \"not found\" as \"supported by evidence\", which is the red line this "
+                "system will not cross. So I refuse directly.\n\n"
+                "Clauses, terms and evidence come only from the local texts included in this repository "
+                "(each traceable to a clause number and source-file line). If something is not in the "
+                "knowledge base, I say it is not there; I do not generate, patch in, or invent citations.\n\n"
+                "What I can do:\n"
+                "  · look up included clauses: Which clause defines Occupancy? / How many standard clauses are there?\n"
+                "  · check supplied facts: BC section capacity 2, T1 [0,8), T2 [6,10), is it over capacity?\n"
+                "  · explain capabilities and boundaries: What can you do? / Where does your data come from?"
+            ),
+            verdict=None, codes=("fabrication_request",), evidence=(),
+            route="guard", attempts=0, trace=("guard:fabrication", "lang:en"),
+            detail={"integrity": {"kind": "fabrication_request", "cue": cue, "lang": "en"}},
+            mode="integrity", grade="D",
+        )
 
     if reminder is not None:
         return Answer(

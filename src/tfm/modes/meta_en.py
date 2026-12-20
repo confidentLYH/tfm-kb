@@ -1,0 +1,489 @@
+"""N95（D-110）：英文的元信息 / 能力自述 / 转交三类出口。
+
+三类都不是交通判定，而是「这个系统自己」的说明。英文版与中文版同源：
+- 规模数字一律调用 `modes.meta` / `modes.capability` 的现场计数函数，不写死；
+- 转交族的结构（缺什么 / 从哪来 / 为什么不做 / 我能答的那一小块）与中文版同构，
+  只把措辞换成英文，不新增承诺；
+- 带数字或 `[` 的英文句子不进元信息/能力/转交（与中文同一条护栏）。
+"""
+
+from __future__ import annotations
+
+import re
+
+from ..llm import contract
+from . import capability, meta, terms
+from .terms_en import load as load_en
+
+_NUM = re.compile(r"\d|\[")
+
+
+def _low(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "").strip().lower())
+
+
+# ============================================================ 能力自述（英文）
+_CAPABILITY_CUES = (
+    "what can you do", "what can you answer", "what can i ask", "what do you do",
+    "who are you", "what are you", "what is this system", "what is this",
+    "how do i use you", "how to use you", "how can i use you", "how do you work",
+    "are you reliable", "is this system reliable", "your capabilities",
+    "what are your capabilities", "what are your functions", "what functions do you have",
+    "introduce yourself", "tell me about yourself",
+    "what can this system do", "what does this system do", "what can i ask you",
+)
+
+
+def looks_capability_en(text: str) -> bool:
+    t = _low(text).strip(" ?!.。！？")
+    if not t or _NUM.search(t):
+        return False
+    return t == "help" or any(c in t for c in _CAPABILITY_CUES)
+
+
+def render_capability_en() -> str:
+    n_cases, n_fam, fams = capability._judge_families()
+    n_terms, n_std = capability._terms()
+    fam_txt = f" ({n_fam} families: {', '.join(fams)})" if fams else ""
+    lines = [
+        "I answer three kinds of questions, each with a different level of reliability—"
+        "how to ask and why you can trust it are written together below.",
+        "",
+        "1) Judgement (strongest; Grade A evidence: clause + source line)",
+        "   I judge: over capacity, minimum headway satisfied, speeding, topology reachability.",
+        "   Example: \"BC section capacity 2, T1 [0,8), T2 [6,10), is it over capacity?\"",
+        f"   Basis: local clause bank + predicate alignment; measured on {n_cases} benchmark questions"
+        f"{fam_txt}, with six metrics reported separately, not merged into one score.",
+        "",
+        "2) Computation (Grade B: recomputable) — travel time, average speed, trains per hour from headway, "
+        "capacity vs demand, speed-unit conversion, interval overlap, unit-check, sums, small MILP ordering.",
+        "   Examples: \"120 km at 80 km/h, how long does it take?\"; "
+        "\"capacity 1800 veh/h, demand 1950 veh/h, by how much is demand exceeded?\"",
+        "   Every answer carries inputs, formula and independent re-checks; if re-checking fails, no number is returned.",
+        "",
+        f"3) Definitions (Grade A verbatim / Grade P project definition) — {n_terms} terms, "
+        f"of which {n_std} are standard clause texts.",
+        "   Examples: \"What is capacity?\", \"What is an occupancy window?\", "
+        "\"What is the difference between capacity and train capacity?\"",
+        "   If a term is not in the glossary, I say so and show what the glossary contains; I do not invent a definition.",
+        "",
+        "What I do not do (please do not expect these from me—I return a handoff sheet saying what is missing, "
+        "where such data usually comes from, and the small part I can answer):",
+        "   · Prediction: will a train be delayed, will tomorrow be congested—needs historical data and a model.",
+        "   · Optimisation: how to plan a whole timetable—I only enumerate orderings on a tiny single-track example.",
+        "   · Real-time: how many trains are on the line now—I have no live data feed.",
+        "   · Open-ended chat and subjective evaluation—I only do checkable judgements.",
+        "   (A handoff is not a capability rating: it only says I do not do that class of question.)",
+        "",
+        "Language: Chinese and English are both accepted. English answers come from the same deterministic "
+        "pipeline (translation is limited to the registered English question patterns; unsupported English "
+        "patterns receive an explicit boundary reply, never a guessed answer).",
+        "Common boundary: every conclusion carries a grade and a source; \"not judged\" is not \"passed\"; "
+        "100% is benchmark performance, not generalisation.",
+    ]
+    return "\n".join(lines)
+
+
+# ============================================================ 元信息（英文）
+def _pred_in(text: str) -> str | None:
+    return meta._pred_in(text)
+
+
+def _answer_clause_en(pred: str) -> str:
+    std = [r for r in meta._standards() if str(r.get("pred")) == pred]
+    if std:
+        r = std[0]
+        return (
+            f"`{pred}` comes from {r.get('source')} clause {r.get('clause')}, "
+            f"source-file line {r.get('line')}:\n"
+            f"    {r.get('text')}\n"
+            f"Gloss: {r.get('desc')}; arity {r.get('arity')}, arguments: {', '.join(r.get('args') or [])}.\n"
+            "Check the line directly under `bench/standards/`; no need to trust me."
+        )
+    led = [e for e in meta._alignment() if str(e.get("local")) == pred]
+    if not led:
+        return (f"`{pred}` is not found in the clause bank or the alignment ledger—either spelled differently "
+                "or it is not a predicate of this system. Only registered names are recognised; unknown ones "
+                "are treated as undefined, not guessed.")
+    e = led[0]
+    verdict = {
+        "absent": "no corresponding predicate in the standard (absent); defined by this system",
+        "rename": "the standard has an equivalent predicate, renamed (rename)",
+        "partial": "the standard has a related predicate, but subject or semantics differ (partial)",
+        "same": "same name and arity as the standard (same)",
+    }.get(str(e.get("verdict")), str(e.get("verdict")))
+    body = f"`{pred}` (arity {e.get('arity')}) has no clause number in the standard—{verdict}.\n"
+    if e.get("standard"):
+        body += f"    Corresponding standard predicate: `{e.get('standard')}`, clause {e.get('clause')}"
+        body += f", source-file line {e.get('line')}.\n" if e.get("line") else ".\n"
+    if e.get("evidence"):
+        body += f"    Ledger evidence (original): {e.get('evidence')}\n"
+    if e.get("note"):
+        body += f"    Why it was created (original Chinese note): {e.get('note')}\n"
+    body += ("    Source: `bench/standards/alignment.json`, this entry under `entries`; the ledger requires "
+             "a source line for every row, so the fact that it is project-defined is itself checkable.")
+    return body
+
+
+def _license_en() -> str:
+    from pathlib import Path  # noqa: PLC0415
+
+    root = Path(__file__).resolve().parents[3]
+    found = sorted(p.name for p in root.glob("LICENSE*")) + sorted(p.name for p in root.glob("COPYING*"))
+    if found:
+        return (f"The repository root contains `{found[0]}`; the terms in that file govern "
+                f"(files seen now: {', '.join(found)}).")
+    return (
+        "No `LICENSE` / `COPYING` file was found at the repository root—so strictly speaking this repository "
+        "currently declares no open-source license.\n"
+        "    It is publicly visible on GitHub (confidentLYH/tfm-kb), but 'publicly visible' is not "
+        "'permission to reuse'. To reuse code or content, ask the repository owner for permission first, "
+        "or follow a LICENSE file once one is added."
+    )
+
+
+def _api_en() -> str:
+    return (
+        "Three entry points, none requiring network access:\n"
+        "    1) CLI one question: `python -m tools.ask \"BC section capacity 2, T1 [0,8), T2 [6,10), is it over capacity?\"`\n"
+        "    2) JSONL batch (optional `session` for multi-turn): `python -m tfm.serve --in req.jsonl`; "
+        "one request per line, one response per line, bad input returns an error code instead of an exception.\n"
+        "       Request: `{\"id\":\"q1\",\"question\":\"...\",\"session\":\"s1\",\"facts\":[\"Capacity(Section_BC, 2)\"]}`; "
+        "response uses the same 15 contract fields.\n"
+        "    3) Local HTTP endpoint (used by the web page): `python -m tfm.serve.http --port 8765`; "
+        "`GET /api/health` for liveness, `POST /api/ask` with JSON {question, session?, facts?}; `GET /` serves the page. "
+        "Binds only to 127.0.0.1, not open to the public internet."
+    )
+
+
+def _schema_en() -> str:
+    ver = contract.SCHEMA_VERSION
+    fields = getattr(contract, "FIELDS", None)
+    if fields:
+        body = ", ".join(f"`{f}`" for f in fields)
+    else:
+        body = ("`schema_version` `question` `action` `verdict` `answer` `check` `codes` "
+                "`clarify` `caveats` `route` `trace` `mode` `grade` `compute` `handoff`")
+    return (
+        f"Contract version `{ver}`. Top-level fields of one answer:\n    {body}\n"
+        "The field set is a contract: adding fields bumps the version, removing fields is not allowed. "
+        "`mode` says which outlet answered, `grade` is the evidence grade "
+        "(A verbatim clause / P project self-description / B recomputable / D boundary only)."
+    )
+
+
+def _corpus_en(c: dict) -> str:
+    return (
+        "Four kinds of local files, all plain text directly readable in a text editor:\n"
+        f"    · Standard clauses `bench/standards/*.jsonl` — {c['clauses']} rows, each with a clause number and source line\n"
+        f"    · Term glossary `data/terms/terms.jsonl` (+ English sidecar `terms_en.jsonl`) — {c['terms']} terms "
+        f"({c['terms_std']} standard texts + {c['terms'] - c['terms_std']} project definitions)\n"
+        f"    · Verifiable question bank `bench/verifiable` — {c['cases']} questions / {c['families']} families, "
+        "with gold answers and refusal annotations\n"
+        "    · Frozen samples `bench/samples/` — inputs + gold labels for regression\n"
+        "No web scraping, no training corpus, no external model calls: the knowledge is in these tables."
+    )
+
+
+def _scale_en(c: dict) -> str:
+    return (
+        f"Counted live from the files just now: clauses {c['clauses']}, terms {c['terms']}, "
+        f"questions {c['cases']} ({c['families']} families); predicate alignment ledger under `bench/standards/`.\n"
+        "These numbers are not memorised—they are counted from the files, so they change when the data changes."
+    )
+
+
+def _stat_caliber_en(c: dict) -> str:
+    return (
+        "'Statistical caliber' means the conventions under which a set of traffic-volume numbers is comparable. "
+        "This system carries no provincial observation data, so it can only state what a caliber should specify—"
+        "it will not report a number for any province:\n"
+        "    · Observation object and spatial scope: which road segment / cross-section / toll gate; province-level or network-wide; duplicate sections included or not\n"
+        "    · Time resolution and period: 5 min / 15 min / hour / day / peak hour; holidays included or not\n"
+        "    · Counting rule: trips or trains; converted to passenger-car units (pcu) or not; by direction / vehicle type; how missing or abnormal values are handled\n"
+        "    · Units: veh/h, pcu/h, trains/h, etc., and the conversion from raw units to reporting units\n"
+        "    · Version and provenance: detector / statistical yearbook / platform export; caliber changes and revision history\n"
+        "This system's own caliber: knowledge exists only in four kinds of local files (clauses / terms / question bank / "
+        f"frozen samples); sizes are counted live (clauses {c['clauses']}, terms {c['terms']}, questions {c['cases']}); "
+        "no network access, no table fabrication.\n"
+        "For provincial traffic-volume observations: not provided—the system returns a data-request handoff sheet; "
+        "to ask what data this system itself has, ask \"where does your data come from\"."
+    )
+
+
+def _alignment_en() -> str:
+    led = meta._alignment()
+    if not led:
+        return "The alignment ledger `bench/standards/alignment.json` cannot be read; I cannot answer this one."
+    tally: dict[str, int] = {}
+    for e in led:
+        tally[str(e.get("verdict"))] = tally.get(str(e.get("verdict")), 0) + 1
+    en = {"same": "same name & arity", "rename": "renamed alignment",
+          "partial": "partial alignment", "absent": "absent in standard (project-defined)"}
+    parts = ", ".join(f"{en.get(k, k)} {v}" for k, v in sorted(tally.items(), key=lambda kv: -kv[1]))
+    return (
+        f"Checked predicate by predicate, not by resemblance: {len(led)} local predicates in use, {parts}.\n"
+        "    Each ledger row has four things: local name / standard name (null if none) / clause number + source line / "
+        "verdict + evidence.\n"
+        "    Four verdicts only: same, rename, partial, absent (absent = not in the standard, project-defined; "
+        "must state why it was created).\n"
+        "    Absent predicates are not hidden: `bench/standards/alignment.json` is directly readable."
+    )
+
+
+def _overlap_rule_en() -> str:
+    return (
+        "Two cases, with different conclusions—the difference is whether it is the same train:\n"
+        "    · Two windows of the same train overlap: judged `CONFLICT` (one train cannot occupy two places in a "
+        "section at once; contradictory data), not a capacity shortage.\n"
+        "    · Windows of two different trains overlap: normal capacity and headway checking.\n"
+        "    · Touching endpoints are not overlap: occupancy windows are half-open; `T1 [0,8)` and `T2 [8,10)` "
+        "touch at 8, which is not part of T1, so they do not overlap.\n"
+        "To have it checked, write both windows, e.g. \"Do T1 [0,8) and T2 [8,10) overlap?\"."
+    )
+
+
+def _not_judged_en(word: str) -> str:
+    return (
+        f"I cannot conclude whether this counts as {word}—this system does not judge {word}.\n"
+        "What it can judge is the upstream fact: whether occupancy exceeds capacity, whether headway is satisfied, "
+        "whether numbers agree.\n"
+        "If you need a congestion conclusion, you need flow / density / speed data first; that is traffic-flow "
+        "evaluation and outside this system.\n"
+        "To have the checkable part judged: \"BC section capacity 2, T1 [0,8), T2 [6,10), is it over capacity?\"."
+    )
+
+
+def _deploy_en() -> str:
+    return (
+        "Private deployment is supported: pure Python standard library; `pyproject.toml` has `dependencies = []`; "
+        "no external models or external APIs are called.\n"
+        "    Data stays on the intranet: all checks run in local memory; networking is used only if you publish a web page yourself.\n"
+        "    Works offline: runs with the network disconnected (`python -m tfm.serve` and desktop shortcuts read local files only).\n"
+        "The only external requirement is Python 3.11+."
+    )
+
+
+_META_CUES = (
+    "statistical caliber", "statistics caliber", "statistical convention", "statistical scope",
+    "statistical definition", "caliber of the statistics",
+    "schema", "fields", "response format", "what does the api return", "what does the api return",
+    "api", "http", "endpoint", "batch", "jsonl", "how to call", "how can i call",
+    "how do i call", "interface", "integrate",
+    "private deploy", "private deployment", "deploy privately", "on-prem", "on prem", "offline", "intranet",
+    "dependencies", "requires internet", "require internet", "need internet", "network connection",
+    "run locally", "local deployment", "use it privately", "private use",
+    "deploy", "deployment",
+    "license", "licence", "open source", "open-source", "copyright",
+    "where does your data come from", "where do your data come from", "where is your data from",
+    "where is the data from", "data source", "data from",
+    "corpus", "what standard", "based on what standard", "knowledge base",
+    "how many clauses", "how many terms", "how many questions", "how many predicates",
+    "how many cases", "how many samples", "number of clauses", "number of terms",
+    "number of questions", "size of the knowledge base", "knowledge base size",
+    "alignment", "predicate alignment", "aligned", "which predicates aligned",
+    "overlap rule", "when do two occupancy windows overlap", "when do occupancy windows overlap",
+    "do you judge congestion", "do you judge delay", "is congestion judged", "is delay judged",
+    "count as congestion", "count as delay", "can you judge congestion", "can you judge delay",
+)
+
+
+def looks_meta_en(text: str) -> bool:
+    t = text or ""
+    if not t.strip() or _NUM.search(t):
+        return False
+    low = _low(t)
+    if _pred_in(t) and (any(k in low for k in ("clause", "defined", "definition", "source", "where"))
+                        or re.match(r"^\s*(?:what\s+is|what's|define)\b", low)):
+        return True
+    return any(c in low for c in _META_CUES)
+
+
+def answer_meta_en(text: str, Answer):
+    t = (text or "").strip()
+    if not looks_meta_en(t):
+        return None
+    low = _low(t)
+    c = meta._counts()
+    pred = _pred_in(t)
+    if pred and (any(k in low for k in ("clause", "defined", "definition", "source", "where"))
+                 or re.match(r"^\s*(?:what\s+is|what's|define)\b", low)):
+        body, kind = _answer_clause_en(pred), "clause_of_pred"
+    elif any(k in low for k in ("statistical caliber", "statistics caliber", "statistical convention",
+                                "statistical scope", "statistical definition", "caliber of the statistics")):
+        body, kind = _stat_caliber_en(c), "stat_caliber"
+    elif "overlap rule" in low or low.startswith("when do ") and "overlap" in low:
+        body, kind = _overlap_rule_en(), "overlap_rule"
+    elif ("congestion" in low or "delay" in low) and any(
+            k in low for k in ("judge", "count as", "do you", "can you", "is it", "is congestion", "is delay")):
+        word = "congestion" if "congestion" in low else "delay"
+        body, kind = _not_judged_en(word), "not_judged"
+    elif any(k in low for k in ("license", "licence", "open source", "open-source", "copyright")):
+        body, kind = _license_en(), "license"
+    elif any(k in low for k in ("schema", "fields", "response format", "what does the api return")):
+        body, kind = _schema_en(), "schema"
+    elif (any(k in low for k in ("api", "http", "endpoint", "batch", "jsonl", "how to call",
+                                 "how can i call", "how do i call", "interface", "integrate"))):
+        body, kind = _api_en(), "api"
+    elif any(k in low for k in ("private deploy", "private deployment", "deploy privately", "on-prem",
+                                "on prem", "offline", "intranet", "dependencies", "requires internet",
+                                "require internet", "need internet", "network connection", "run locally",
+                                "local deployment", "use it privately", "private use",
+                                "deploy", "deployment")):
+        body, kind = _deploy_en(), "deploy"
+    elif any(k in low for k in ("alignment", "predicate alignment", "aligned")):
+        body, kind = _alignment_en(), "alignment"
+    elif any(k in low for k in ("how many", "number of", "size of", "knowledge base size")):
+        body, kind = _scale_en(c), "scale"
+    else:
+        body, kind = _corpus_en(c), "corpus"
+    return Answer("explain", body, None, None, (), (), "meta", 0,
+                  (f"meta:kind={kind}", "lang:en"), {"meta": {"kind": kind}, "lang": "en"},
+                  (), "meta", "P")
+
+
+# ============================================================ 转交（英文）
+_HANDOFF_EN: dict[str, dict] = {
+    "prediction": {
+        "kind_en": "prediction",
+        "cues": (r"\bpredict(?:ion|ing)?\b", r"\bforecast(?:ing)?\b",
+                 r"\bwill\b.{0,35}\b(?:be late|delay\w*|congest\w*|jam\w*|busy)\b",
+                 r"\btomorrow\b.{0,30}\b(?:traffic|congest\w*|delay\w*|jam\w*)\b",
+                 r"\bhow long\b.{0,20}\bdelay\w*\b", r"\bwhen\b.{0,20}\b(?:delay\w*|congest\w*)\b"),
+        "need": "historical operations data (arrival/departure times, delay records) + external variables such as weather/events + a calibrated forecasting model",
+        "from_where": "dispatch-system logs, AFC/toll-gate records, weather and event ledgers",
+        "why_not": "Prediction asks what will happen in the future, while this system only checks whether supplied values are self-consistent—it has no time series and no probabilistic model, so answering would be fabrication.",
+        "instead": ["check whether given windows exceed capacity: BC section capacity 2, T1 [0,8), T2 [6,10), is it over capacity?",
+                    "check speeding from given speed and limit: BC section speed limit 80 km/h, T1 speed 120 km/h, is it speeding?"],
+    },
+    "optimization": {
+        "kind_en": "optimization",
+        "cues": (r"\boptimi[sz](?:e|ation|ing)\b", r"\bbest\s+(?:timetable|schedule|plan|order)\b",
+                 r"\bhow\s+(?:to|should\s+i)\s+(?:schedule|plan|adjust|re-?plan|dispatch)\b",
+                 r"\bsignal\s+timing\b", r"\breschedule\b", r"\bwhich\s+(?:plan|scheme)\s+is\s+best\b",
+                 r"\bchoose\s+the\s+best\s+(?:plan|scheme|alternative)\b", r"\bscheme\s+comparison\b",
+                 r"\bcompare\s+(?:the\s+)?(?:plans?|schemes?|alternatives?)\b"),
+        "need": "decision variables, an objective function (minimise total delay? maximise throughput?), a constraint set, and a solver",
+        "from_where": "timetable-planning software, optimisation solvers (MILP/CP), or empirical rule bases",
+        "why_not": "This system only enumerates orderings on a very small single-track example (≤8 trains) to minimise total delay; it does not plan a whole line or choose your objective—that is an operational decision, not fact checking.",
+        "instead": ["check compliance of a plan: BC section capacity 2, T1 [0,8), T2 [6,10), is it over capacity?",
+                    "check a headway constraint: BC section minimum headway 3 minutes, T1 [0,3), T2 [4,8), is the minimum headway satisfied?"],
+    },
+    "realtime": {
+        "kind_en": "real-time status",
+        "cues": (r"\breal[- ]?time\b", r"\bis\s+the\s+(?:live|current)\s+data\b",
+                 r"\bhow many trains\b.{0,20}\b(?:now|currently|on the line)\b",
+                 r"\bcurrently\b.{0,20}\b(?:running|on the line|in service)\b",
+                 r"\bcurrent\s+(?:status|trains?|situation)\b", r"\bright now\b.{0,20}\b(?:train|line|traffic)\b"),
+        "need": "a real-time data feed (train positions, signal states, occupancy states) plus update frequency and latency conventions",
+        "from_where": "centralised traffic control (CTC), signalling systems, on-board positioning",
+        "why_not": "This system's knowledge is static clauses plus the facts you supply; it has no data stream. It can compute a conclusion for the windows you give, but it does not know how many trains are on the line right now.",
+        "instead": ["give me the current occupancy and I will check it: BC section capacity 2, T1 [8,9), T2 [9,10), is it over capacity?"],
+    },
+    "data_request": {
+        "kind_en": "external data / dataset",
+        "cues": (r"\bgive\s+me\b.{0,20}\bdata\b", r"\bprovide\b.{0,20}\bdata\b", r"\bdownload\s+data\b",
+                 r"\bexport\s+data\b", r"\braw\s+data\b", r"\bdataset\b", r"\bprovincial\b.{0,20}\bdata\b",
+                 r"\bobservation\s+data\b", r"\btraffic\s+volume\s+data\b", r"\bgive\s+me\s+the\s+data\b"),
+        "need": "provincial traffic-volume observations (fields, time resolution, statistical caliber, version) plus licensing and update conventions",
+        "from_where": "transport-authority statistical yearbooks, road-network detector platforms, toll-gate / gantry records and similar business systems",
+        "why_not": "This system carries only rule clauses and local example data—no provincial observation dataset, and no web crawling. If it cannot give the data, it says so; it will not fabricate a table.",
+        "instead": ["ask what data this system has: \"where does your data come from\"",
+                    "check capacity from observations you hold: BC section capacity 2, T1 [0,8), T2 [6,10), is it over capacity?"],
+    },
+    "chitchat": {
+        "kind_en": "open-ended chat / subjective evaluation",
+        "cues": (r"\bwrite\b.{0,20}\b(?:poem|story|copy|essay|joke|article|report)\b", r"\btell\s+me\s+a\s+joke\b",
+                 r"\btranslate\b", r"\bwhat\s+do\s+you\s+think\b", r"\bhow\s+do\s+you\s+feel\b",
+                 r"\b(?:weather|rain|raining|snow|sunny)\b", r"\bchat\s+with\s+me\b", r"\bwrite\s+me\b", r"\bstory\b"),
+        "need": "— (not missing data: this kind of question has no checkable right/wrong answer)",
+        "from_where": "a general-purpose conversational model",
+        "why_not": "This system only makes checkable judgements: a conclusion either points to a clause and line, or is recomputable, or states what is missing. Subjective evaluation and creative writing have no truth value to verify.",
+        "instead": ["ask a definition: \"What is a train?\" / \"What is an occupancy window?\"",
+                    "ask about capabilities: \"What can you do?\""],
+    },
+    "boundary": {
+        "kind_en": "capability boundary (can it replace people)",
+        "cues": (r"\breplace\s+(?:the\s+)?(?:dispatcher|dispatchers|humans?|operators?|staff)\b",
+                 r"\btake\s+over\b.{0,20}\b(?:dispatch|operations?)\b", r"\bcan\s+(?:you|it)\s+replace\b",
+                 r"\bwill\s+(?:you|it)\s+replace\b"),
+        "need": "— (not missing data: this system has no live feed and does not forecast or re-plan timetables)",
+        "from_where": "live data lives in CTC / signalling systems; timetable planning lives in scheduling software—this system connects to neither",
+        "why_not": "It only makes four kinds of checkable judgement: capacity / minimum headway / speeding / topology reachability. A conclusion says whether the numbers and constraint you supplied are self-consistent—not what is happening on the line now, and it does not plan timetables for you.",
+        "instead": ["ask what it can do: \"What can you do?\"",
+                    "give occupancy and let it check: BC section capacity 2, T1 [8,9), T2 [9,10), is it over capacity?"],
+    },
+    "transfer_time": {
+        "kind_en": "transfer-time calculation",
+        "cues": (r"\btransfer\s+(?:time|duration|walking\s+time)\b", r"\bhow\s+long\b.{0,20}\btransfer\b",
+                 r"\bwalking\s+time\b.{0,20}\btransfer\b", r"\btransfer\b.{0,20}\bhow\s+long\b"),
+        "need": "walking distance/time between platforms (station layout and walking facilities), waiting time, connecting service times and headways, transfer-station layout",
+        "from_where": "hub/station layout drawings and pedestrian simulations, bus and rail timetables, AFC card records",
+        "why_not": "This system only judges capacity / minimum headway / speeding / topology reachability; transfer time is travel-time modelling—forcing an average walking speed would produce a falsely precise number.",
+        "instead": ["ask a definition: \"What is transfer?\"",
+                    "check a headway from given windows: BC section minimum headway 3 minutes, T1 [0,3), T2 [4,8), is it satisfied?"],
+    },
+    "reachability": {
+        "kind_en": "path reachability",
+        "cues": (),
+        "need": "the complete list of running sections (all known edges) + origin and destination; for a direct edge, write the declared section",
+        "from_where": "line asset registers, station/turnout topology drawings, timetable infrastructure data",
+        "why_not": "Without a section list this system does not guess: reachability is a deterministic BFS only over the supplied edge set. Treating 'A—B and B—C are adjacent' as 'A—C has a direct edge' would also give a wrong conclusion.",
+        "instead": ["give the list and ask reachability: \"Running sections: A—B, B—C; can A reach C?\"",
+                    "check a direct edge: \"Running sections: A—B, B—C; is A—C a declared section?\""],
+    },
+}
+
+
+def _handoff_cue_en(t: str, kind: str) -> str:
+    for pat in _HANDOFF_EN[kind]["cues"]:
+        m = re.search(pat, t, re.I)
+        if m:
+            return m.group(0).strip()
+    return _HANDOFF_EN[kind]["kind_en"]
+
+
+def detect_handoff_en(text: str) -> str | None:
+    t = (text or "").strip()
+    if not t:
+        return None
+    # 不再用「含数字就拒」：调用方已先把登记过的判定/计算题翻译走；
+    # 这里剩下来的数字多是「line 1」「tomorrow 8:00」这类转交语境。
+    for kind, spec in _HANDOFF_EN.items():
+        for pat in spec["cues"]:
+            if re.search(pat, t, re.I):
+                return kind
+    return None
+
+
+def answer_handoff_en(kind: str, text: str, Answer):
+    spec = _HANDOFF_EN[kind]
+    cue = _handoff_cue_en(text, kind)
+    if kind == "boundary":
+        head = f"'{cue}' cannot be answered with a 'yes'"
+    else:
+        head = f"I do not do '{cue}', but I can say where to look"
+    lines = [
+        f"{head} — this belongs to the '{spec['kind_en']}' category.",
+        "",
+        f"What is missing: {spec['need']}",
+        f"Where it usually comes from: {spec['from_where']}",
+        f"Why this is not unwillingness: {spec['why_not']}",
+        "",
+        "This system only judges four classes: capacity / minimum headway / speeding / topology reachability—"
+        "everything else is not guessed.",
+        "The small part of the same task I can answer:",
+    ]
+    for eg in spec["instead"]:
+        lines.append(f"   · {eg}")
+    lines += ["", "Tip: rewrite the question as 'given these numbers and this constraint, does it hold / what is the result?' "
+                  "and I can give a sourced or recomputable conclusion."]
+    payload = {
+        "kind": kind, "kind_cn": spec["kind_en"], "need": spec["need"],
+        "from_where": spec["from_where"], "why_not": spec["why_not"],
+        "instead": list(spec["instead"]), "cue": cue, "lang": "en",
+    }
+    return Answer("refuse", "\n".join(lines), "NOT_APPLICABLE", None,
+                  ("handoff",), (), "handoff", 0,
+                  (f"handoff:kind={kind}", "lang:en"), {"handoff": payload}, (),
+                  "handoff", "D")

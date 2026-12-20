@@ -401,3 +401,5 @@ W34–W37   P8  实验
 - 选择性风险 = 上述确定回答中的错误数 / 确定回答数（分母为 0 记 NA）
 - 必须**分开报告**：语义等价率、AST 解析率、原子事实准确率（合法语法可表达错误命题）
 - 置信区间按 `family_id` 做家族 bootstrap，不把同族变异当独立样本
+
+| N95 | 中英文双语兼容层（D-110）：新增 `data/terms/terms_en.jsonl`（72 条英文术语侧车）与 `modes/lang.py`、`terms_en.py`、`meta_en.py`、`render_en.py`、`bilingual.py`、`llm/caveats_en.py`；英文问法归一后交回同一条确定性管线，英文正文从同一次 `detail` 渲染并附中文原答；覆盖英文定义/能力元信息/判定/数值/澄清/转交八类/诚信护栏，未登记英文 `en_unsupported`；`answer.py`、`integrity.py`、`contract.py` 最小 hook；网页加中英文提示与英文示例并重导 `web/`；新增 `tests/test_n95.py` 37 项；全量 2965→3002 passed，`check_all.ps1` TOTAL=3002 FAIL=0 ERR=0；设计 `docs/N95_DESIGN.md` | M15/M13 | 已完成 |

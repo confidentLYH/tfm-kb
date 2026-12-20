@@ -140,4 +140,5 @@ class TestColloquialCapability:
     def test_翻译请求转交而不是误判容量(self, q):
         a = answer(q)
         assert a.mode == "handoff" and a.verdict in ("NOT_APPLICABLE", None)
-        assert "不做" in a.text
+        # N95：纯英文问句用英文交接单（I do not do …）；中文问句仍是「不做」。
+        assert "不做" in a.text or "I do not do" in a.text

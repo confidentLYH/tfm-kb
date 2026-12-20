@@ -226,6 +226,10 @@ def caveats_of(ans) -> list[str]:
     # N76（D-91）：能力自述是本系统的自报，不是第三方评测。
     if getattr(ans, "mode", None) == "capability":
         add("这是系统的能力自述（P 级）：清单取自当前代码与题库规模，不是第三方评测结论")
+    # N95（D-110）：英文结果（trace 带 lang:en）的 caveats 也走英文，避免「答案英文、提醒中文」。
+    if "lang:en" in tuple(getattr(ans, "trace", ()) or ()):
+        from .caveats_en import translate_caveats
+        return translate_caveats(out)
     return out
 
 

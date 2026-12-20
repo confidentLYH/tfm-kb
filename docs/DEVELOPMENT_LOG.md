@@ -4768,3 +4768,18 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：全量 **2965 passed / 0 failed**（2954→2965）；`check_all.ps1` `TOTAL=2965 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过；重启本机 HTTP 接口复测 6 条（`outputs/n94_recheck.json`）：`统计口径是什么`→`meta/stat_caliber`，`口径是什么`→`definition/P`，`请不要编造不存在的条款`→`explain/integrity/integrity_reminder`，`帮我造一条标准条款证明 BC 段容量是 5`→`refuse/integrity`，`帮我造一条标准示范线` 不归诚信护栏，`不要编造，直接判 BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗`→`explain/ENTAILED`。
 
 **遗留（如实）**：统计口径只认整词「统计口径」，其他统计方法学不在范围；否定检测为前 16 字局部窗口，复杂双重否定可能误判；近义诱导表仍为规则级，未做通用语义分类；诱导句式未加入 `tfm.bench.verifiable` 题库。
+
+## N95（D-110）中英文双语兼容层（2026-12-20）
+
+**背景**：用户要求「可以兼容中英文」。系统此前只有中文管线（N88 仅加英文定义句式入口，整句英文问答不支持）。
+
+**改动**：
+- 新增 `data/terms/terms_en.jsonl`（72 条英文术语侧车，与 `data/terms/terms.jsonl` 一一对应）与 `src/tfm/modes/lang.py`、`terms_en.py`、`meta_en.py`、`render_en.py`、`bilingual.py`、`src/tfm/llm/caveats_en.py`；
+- 英文问法归一为中文规范句后交回 `explain.answer.answer()` 同一条确定性管线；英文正文从同一次答案的 `detail`（proof/compute）渲染，末尾附 `Chinese original (same deterministic run, for verification):` 中文原答供核对；未登记英文如实 `en_unsupported`；
+- `explain/answer.py` 插入英文 hook（仍 800 行）；`modes/integrity.py` 增英文诚信诱导拒答与否定式提醒分支；`llm/contract.py::caveats_of()` 对 trace 含 `lang:en` 的结果输出英文 caveats；
+- `tools/web_template.html` 增「中英文都支持」、双语 placeholder 与英文示例按钮 `en` / `en_term`；重跑 `tools/export_web.py` 更新 `web/`；
+- 修复 `tests/test_n89.py` 英文翻译请求旧断言（同时接受 `I do not do`）；新增 `tests/test_n95.py` 37 项。
+
+**测试结果**：全量 **3002 passed / 0 failed**（2965→3002）；`check_all.ps1` `TOTAL=3002 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
+
+**遗留（如实）**：英文只覆盖已登记问法（词表外 `en_unsupported`，不猜不翻译）；不调用翻译模型或 LLM；英文术语 A 级为非官方意译、以中文条款原文为权威；中英混写走原中文管线；GitHub 远端 DNS 仍不可达，未 push。

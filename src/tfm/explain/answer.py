@@ -742,6 +742,11 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
     if forged is not None:
         return forged
 
+    # N95：纯英文问句走双语兼容层（先归一成中文规范句，再交同一条确定性管线；不猜不编）。
+    from ..modes import bilingual as _bi
+    if _bi.lang.is_english(text):
+        return _bi.answer_english(text, store=store, rules=rules, ontology=ontology, as_of=as_of, agent=agent, allow_repair=allow_repair)
+
     # N89：问「你是谁 / 这系统是干嘛的」属于自述，不是术语释义（以前「你是什么」会被释义拿去说
     # 「本库没有收录『你』」）。能力询问的命中词都是整句式（见 capability.CUES），
     # 「什么是列车」这类术语问法不含它们，所以放释义之前不会抢走释义题。

@@ -710,6 +710,7 @@ function viewAsk(){
       '<b style="color:var(--tx)">判定不在网页里跑。</b> 这一页只把问题发给<b style="color:var(--tx)">你本机的小接口</b>，'+
       '由它交给和终端、批处理<b style="color:var(--tx)">同一条规则管线</b>与同一个会话（N85）——不会出现「网页一套、终端一套」。'+
       '多轮（补一格、<code class="mono">为什么</code>、<code class="mono">换成 100 km/h 呢</code>）由接口按 <code class="mono">session</code> 记住；点「新会话」即清。'+
+      '<br><b style="color:var(--tx)">中英文都支持：</b>纯英文问句先归一到登记过的英文问法，再交给<b style="color:var(--tx)">同一条</b>判定管线，英文正文由同一次结果渲染（附中文原答）；英文若不在登记问法内，会明确说边界，不猜。'+
     '</div>'+
     '<pre><span class="c"># 1) 在项目根启动本机接口（只绑 127.0.0.1，不对外网开放）</span>\n'+
     '$env:PYTHONPATH = <span class="s">"src;."</span>\n'+
@@ -725,9 +726,11 @@ function viewAsk(){
         '<button class="chipbtn" data-ex="gap">间隔题少一格 → 再补一句</button>'+
         '<button class="chipbtn" data-ex="calc">算行程时间 → 再换个数</button>'+
         '<button class="chipbtn" data-ex="term">术语释义</button>'+
+        '<button class="chipbtn" data-ex="en">English 判定</button>'+
+        '<button class="chipbtn" data-ex="en_term">English 释义</button>'+
       '</div>'+
       '<div style="display:flex;gap:8px;align-items:flex-end">'+
-        '<input class="ask-in" id="askQ" placeholder="输入你的问题，回车或点「发送」" />'+
+        '<input class="ask-in" id="askQ" placeholder="输入你的问题（中文 / English），回车或点「发送」" />'+
         '<button class="btn pri" id="askSend">发送</button>'+
         '<button class="btn" id="askNew">新会话</button>'+
       '</div>'+
@@ -754,7 +757,9 @@ var ASK_EXAMPLES = {
   cap:  {q:"BC 区段容量 2，是否超容量？", f:"Occupancy(T1, Section_BC, 0, 8)\nOccupancy(T2, Section_BC, 6, 10)"},
   gap:  {q:"最小间隔 3 分钟，BC 段是否满足间隔", f:""},
   calc: {q:"120 km 跑 80 km/h 要多久", f:""},
-  term: {q:"服务水平是什么", f:""}
+  term: {q:"服务水平是什么", f:""},
+  en:   {q:"BC section capacity 2, T1 [0,8), T2 [6,10), is it over capacity?", f:""},
+  en_term: {q:"What is an occupancy window?", f:""}
 };
 function askSend(){
   var qi = view.querySelector("#askQ"), fi = view.querySelector("#askFacts");
