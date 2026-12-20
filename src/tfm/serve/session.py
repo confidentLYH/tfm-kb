@@ -55,6 +55,10 @@ _NEW_Q_CUES = ("超容量", "超速", "满足最小间隔", "是否", "会不会
                "能到", "可达", "重叠吗", "重叠", "等于多少", "要多久", "多久", "多少")
 
 
+def _is_cancel(text: str) -> bool:
+    return text in _CANCEL or (is_english(text) and text.strip().lower() in _CANCEL_EN)
+
+
 def _explicit_new_question(text: str) -> bool:
     t = (text or "").strip()
     if not t or not re.search(r"(?:[?？]|吗)\s*$", t):
@@ -168,7 +172,7 @@ class _Session:
             followed = "repeat the pending-clarify message; no re-judging" if is_english(line) \
                 else "复述待补说明，不重判"
             return self._envelope(req, prev, followed=followed)
-        if line in _CANCEL or (is_english(line) and line.strip().lower() in _CANCEL_EN):
+        if _is_cancel(line):
             self.clarify = None
             self.pending = None
             self.rejects = 0
@@ -249,6 +253,11 @@ class _Session:
                     return got
 
         plan = _followup.plan(req.question, self.last)
+        # N110：非澄清态说「取消」——与终端 ask.py 的「现在没有待补的格」对齐，不丢给未识别 signature。
+        if self.clarify is None and _is_cancel(req.question):
+            msg = ("There is nothing pending to cancel. Ask a new question in full."
+                   if is_english(req.question) else "现在没有待补的格。")
+            return self._envelope(req, _notice(req.question, msg))
         # N103：上一问不可承接（例如英文题）或没有区段/占用窗可沿用，但下一句是「最小间隔改成 4 分钟呢」
         # 这种跨题型短改写：说明缺上下文，不进 clarify 等待态（否则再下一句会被当补格没收）。
         if plan is None and _followup._cross_target(req.question) is not None:

@@ -59,6 +59,12 @@ _HINT_PAIR_RE = re.compile(r"(?:区段|区间|闭塞分区|分区|站间|断面|
 _PAIR_HINT_SINGLE_RE = re.compile(r"(?<![A-Za-z])([A-Z])(?![A-Za-z])\s*(?=区段|区间|闭塞分区|分区|站间|断面|段)")
 _HINT_PAIR_SINGLE_RE = re.compile(r"(?:区段|区间|闭塞分区|分区|站间|断面|段)\s*([A-Z])(?![A-Za-z])")
 
+#: N110：教材/口语里不点名字母的泛指区段（「某段」「该区段」「这一段」）。
+#: 只当占位区段名 `Section_未命名` 用——不在题面没给区段时凭空认成 BC/DE；
+#: 拼规范句时显示为 `X 区段`，判定只吃题面自身给出的占用窗与阈值。
+_GENERIC_SECTION_RE = re.compile(
+    r"(?:某|该|本|这|那)(?:一)?(?:个)?(?:区段|区间|段|闭塞分区|站间|断面)")
+
 #: 阈值：容量类。"能力是 2 列" / "上限 2" / "最多能放 2 列"
 _CAP_ALT_RE = re.compile(
     r"(?:通过能力|通行能力|输送能力|运输能力|能力|容量|上限|满载)"
@@ -136,7 +142,16 @@ def _section(text: str) -> str | None:
         return f"Section_{m.group(1)}{m.group(2)}"
     # N90：单字母区段（`C 区段` / `区段 C`）
     m = _PAIR_HINT_SINGLE_RE.search(text) or _HINT_PAIR_SINGLE_RE.search(text)
-    return f"Section_{m.group(1)}" if m else None
+    if m:
+        return f"Section_{m.group(1)}"
+    # N110：泛指区段（`某段` / `该区段` / `这一段`）→ 占位名，只用于带着题面窗继续走管线
+    return "Section_未命名" if _GENERIC_SECTION_RE.search(text) else None
+
+
+def _show_section(sec: str | None) -> str:
+    """内部区段名 → 规范句里的可读短名：占位区段显示 `X`，不冒充具体站名。"""
+    plain = (sec or "").replace("Section_", "")
+    return "X" if plain == "未命名" else plain
 
 
 def _num(text: str, patterns) -> tuple[float | None, str, "re.Match | None"]:
@@ -225,7 +240,7 @@ class Reading:
     # ---------------------------------------------------------------- 构造面
     def canonical(self) -> str:
         """拼成系统既认的规范句。只由槽位拼，不回放原句。"""
-        label = (self.section or "").replace("Section_", "") + " 区段"
+        label = _show_section(self.section) + " 区段"
         tail = f"（{self.direction}）" if self.direction else ""
         if self.kind == "capacity":
             parts = [f"{label}容量为 {self.cap:g}。"]
@@ -255,7 +270,7 @@ class Reading:
 
     def advice(self) -> str:
         """给用户一句可以照抄的问法（缺槽位时用）。"""
-        label = (self.section or "").replace("Section_", "") or "BC"
+        label = _show_section(self.section) or "BC"
         if self.kind == "capacity":
             return (f"{label} 区段容量为 2，T1 占用 [0,8)，T2 占用 [6,10)，是否超容量？")
         if self.kind == "gap":
@@ -411,7 +426,10 @@ def slots_of(reading: Reading) -> tuple[dict, ...]:
     更常缺，也确实能回答。
     """
     sec = reading.section
-    label = (sec or "").replace("Section_", "") + " 区段" if sec else None
+    if sec == "Section_未命名":
+        label = "该区段"
+    else:
+        label = (sec or "").replace("Section_", "") + " 区段" if sec else None
     out: list[dict] = []
     for name in reading.missing:
         if name == "section":

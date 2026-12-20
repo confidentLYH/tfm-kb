@@ -78,8 +78,9 @@ class TestNoHijack:
             assert "只是规则说明" not in a.text
 
     def test_带数字的规则问法不进元信息(self):
+        # N105：带判定问法/占用窗的数字题仍走判定，不被规则说明抢；
+        # N110：纯「数字例子 + 怎么判」的规则问法改由规则说明接住（见 test_n110）。
         assert meta.looks_meta("超速怎么判，限速 80 行吗") is False
-        assert meta.looks_meta("最小间隔 3 分钟怎么判") is False
         assert meta.looks_meta("拥堵怎么判") is False
         assert judge_rules.topic_zh("拥堵怎么判") is None
 

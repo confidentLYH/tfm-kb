@@ -5019,3 +5019,20 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：`tests/test_n109.py` 13 passed；全量 **3391 passed / 0 failed**（3378→3391）；`check_all.ps1` 全绿；`dialog.py` 保持 800 行护栏。
 
 **遗留（如实）**：第 12 轮仍为固定画像脚本非真人；T05 教材泛指「某段」不被 `_section()` 认作区段名；S18-2 显式限速+无单位速度触发 `unit_ambiguous` 属安全拒判；M20 规则问法带数字不走规则说明、未带问号的写法可能被补格拒收一次；M26 非澄清态「取消」仍 `signature`；M07 英文词表外回应落 `en_unsupported`；M04 并发为同任务同步触发、非慢网压测；GitHub 远端 DNS 不可达未 push。
+
+## N110 第 12 轮遗留三类边界收口（D-125）
+
+**目标**：收口 `docs/TRIAL_ROUND12_USERS.md` 如实保留的三条边界——教材泛指区段「某段」、带数字的纯规则问法、非澄清态「取消」。**不改判定规则、不猜值**。
+
+**改动**：
+- `src/tfm/nlu/utterance.py`：新增 `_GENERIC_SECTION_RE` 与占位名 `Section_未命名`，`_section()` 在具体字母区段均未命中时识别「某段/该区段/这一段/本段/那区间」等泛指；新增 `_show_section()` 把占位名显示为 `X`（不冒充 BC/DE），`Reading.canonical()`、`advice()`、`slots_of()` 统一使用，缺字段追问用「该区段」。
+- `src/tfm/nlu/retry.py:_ask()`：泛指区段追问抬头显示「（该区段）」，不露「未命名 / Section_」。
+- `src/tfm/modes/meta.py`：新增 `_looks_rule_howto()`，仅当同时含数字、含规则问法词、不含判定问法标记（吗/？/是否/行吗/空格等）、不含 `T\d+` 或连续英文字母、且 `judge_rules.topic_zh()` 命中时，放行带数字规则问法；`looks_meta()` 数字护栏允许 `claim or howto` 并提前返回 True，使其走规则说明分支。
+- `src/tfm/serve/session.py`：新增 `_is_cancel()` 统一中英文放弃词；`_supply()` 复用；`step()` 在非澄清态收到取消词时返回提示（中文「现在没有待补的格。有完整问题请直接问。」；英文「There is nothing pending to cancel. Ask a new question in full.」），`action=clarify`、`mode=followup`、`verdict=None`、`waiting=None`；等待态取消仍放弃补格。
+- `tests/test_n105.py` 原 `looks_meta("最小间隔 3 分钟怎么判") is False` 断言改为注释说明；新增 `tests/test_n110.py` 15 项；设计 `docs/N110_DESIGN.md`；同步 `HANDOFF.md`（N110 行 + 限制 #96 + 基线 3406）、`README.md`、`docs/MODULE_ROADMAP.md`。
+
+**复核**：直接探针与 8765 真实网页（重启加载 N110）9 轮全部符合预期：`某段最小间隔 4 分钟…` → `explain/REFUTED`（规范句 `X 区段…`），接 `间隔改成 5 分钟呢` → `explain/REFUTED`（要求间隔 5）；等待态 `最小间隔 3 分钟怎么判`、`容量 2 怎么判` 均 `explain/meta` 规则说明；规则说明后 `取消` → 「现在没有待补的格。」，随后完整容量题仍 `explain/ENTAILED`；`某段的容量是多少？` → `clarify`，抬头「（该区段）」，全文无「未命名 / Section_」。证据 `outputs/n110_web_checks.json`。
+
+**测试结果**：`tests/test_n110.py` 15 passed；全量 **3406 passed / 0 failed**（3391→3406）；`check_all.ps1` 全绿；重跑 `tools/export_web.py` 后 `web/data/meta.json` limits 95→96；`dialog.py` 保持 800 行护栏。
+
+**遗留（如实）**：M07 英文词表外回应落 `en_unsupported`（连拒两次自动当新问题，既有设计）；S18-2 `unit_ambiguous` 为安全拒判；M04 并行为同任务同步触发、非慢网压测；第 12 轮仍为固定画像脚本非真人实验；GitHub 远端 DNS 不可达未 push。

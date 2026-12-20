@@ -92,7 +92,9 @@ def _ask(text: str, reading: Reading, res):
         return res
     head = f"我听出你在问「{KIND_CN.get(reading.kind, reading.kind)}」"
     where = (reading.section or "").replace("Section_", "")
-    if where:
+    if where == "未命名":
+        head += "（该区段）"
+    elif where:
         head += f"（{where} 区段）"
     head += f"，但还差 {len(slots)} 项才能判。"
     body = render_slots(list(slots), context=head)

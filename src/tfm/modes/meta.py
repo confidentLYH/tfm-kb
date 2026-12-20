@@ -103,6 +103,26 @@ def _looks_standard_claim(text: str) -> bool:
     return any(k in t for k in _STD_TOPICS)
 
 
+#: N110：带数字的「规则问法」窄口——如 `最小间隔 3 分钟怎么判` / `容量 2 怎么判`。
+#: 它问的是规则本身（3 分钟/2 列只是例子/阈值），不是拿具体占用窗让人下结论；
+#: 条件收紧：必须是规则问法 + 四类主题 + 不带问号/吗/是否/占用窗/车次/区段字母。
+_RULE_HOWTO_CUES = ("怎么判", "如何判", "怎么判断", "如何判断", "判定规则", "规则是什么")
+_RULE_JUDGEMENT_MARKS = ("吗", "？", "?", "是否", "会不会", "行吗", "对吧", "[", "]")
+
+
+def _looks_rule_howto(text: str) -> bool:
+    t = (text or "").strip()
+    if not t or not _NUM.search(t):
+        return False
+    if not any(c in t for c in _RULE_HOWTO_CUES):
+        return False
+    if any(c in t for c in _RULE_JUDGEMENT_MARKS):
+        return False
+    if re.search(r"T\d+|[A-Za-z]{2,}", t):
+        return False
+    return judge_rules.topic_zh(t) is not None
+
+
 def _answer_standard_claim(text: str, c: dict) -> str:
     """问「标准/国标有没有规定某个数值」：只查本地条款库并如实说查不到，不编条款号。"""
     rows = _standards()
@@ -487,9 +507,10 @@ def looks_meta(text: str) -> bool:
     if not t:
         return False
     claim = _looks_standard_claim(t)
-    if _NUM.search(t) and not claim:
+    howto = _looks_rule_howto(t)
+    if _NUM.search(t) and not (claim or howto):
         return False
-    if claim:
+    if claim or howto:
         return True
     if _pred_in(t) and any(k in t for k in ("条款", "定义", "出处", "哪条", "哪来的")):
         return True
