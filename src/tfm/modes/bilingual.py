@@ -164,7 +164,8 @@ def _tr_topology(t: str):
 
 
 # ------------------------------------------------------------ 计算题
-_DIST_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(km|kilomet(?:er|re)s?|m|met(?:er|re)s?)\b", re.I)
+_DIST_RE = re.compile(
+    r"(\d+(?:\.\d+)?)\s*(km|kilomet(?:er|re)s?|m|met(?:er|re)s?)\b(?!\s*(?:/|per\b))", re.I)
 _SPEED_UNIT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(km/h|m/s)\b", re.I)
 _TIME_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|min)\b", re.I)
 _TRAVEL_ASK_RE = re.compile(rf"(?<![A-Za-z0-9])(?:{lexicon_en.alt('travel_time_ask')})(?![A-Za-z0-9])", re.I)

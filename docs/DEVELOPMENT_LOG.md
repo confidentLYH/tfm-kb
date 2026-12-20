@@ -4799,3 +4799,19 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：全量 **3026 passed / 0 failed**（3002→3026）；`check_all.ps1` 全绿（`TOTAL=3026 FAIL=0 ERR=0`）。
 
 **遗留（如实）**：英文同义识别仍只覆盖词表内说法（词表外仍 `en_unsupported` 或澄清）；不调用翻译模型、不新增推理规则；新增 8 条为 P 级项目操作性定义、不是标准条文；A 级仍恒 42（无新增原文不造 A 级）；`answer.py` 仍为 800 行护栏；GitHub 远端 DNS 仍不可达，未 push。
+
+## N97（D-112）英文多轮追问承接与英文澄清补答（2026-12-20）
+
+**背景**：用户要求「继续完善」。N95/N96 之后英文能答一轮完整问句，但第二轮接不上——英文判定题后追问 `Why?` / `What if capacity is 1?` / `What if T2 occupies [8,11)?` / `Add T3 occupying [10,12)` / `Remove T2` 全部落 `en_unsupported`；英文缺窗/缺容量澄清后用英文补 `T1 [0,3), T2 [7,8)` / `capacity 2` 会被中文澄清槽位卡住。另发现 `bilingual._DIST_RE` 把 `At 80 km/h, what is the travel duration?` 里的 `80 km/h` 误读成距离 `80 km`，给出伪结论 `60 min`。
+
+**改动**：
+- 新增 `src/tfm/modes/followup_en.py`：英文 Why 复述（`why_text(..., english=True)`）、孤儿 Why 说明；判定题（capacity/gap/speed）的 `What if` 定点改写——改容量/区间隔/限速/车速、换区段、加窗、已有车原位换窗、删窗（删光提示至少留一段）、缺窗/缺车时问清；计算题（travel_time/speed_from_time/headway_capacity/capacity_demand/interval_overlap）改速度/距离/时间/间隔/需求/容量/单段或两段窗，裸数不猜。
+- 新增 `src/tfm/modes/clarify_en.py`：`EnglishClarify` 按槽位（`window_fix` / `capacity` / `min_gap` / `speed_limit` / `section`）解析英文补充并拼回原英文问句后重跑 `ask_json()`；认不出抛 `SupplyRejected` 英文提示。
+- `src/tfm/nlu/followup.py`：`_is_why` 接英文；`plan()` 检测纯英文委托 `followup_en.plan`；`why_text(english=...)`。
+- `src/tfm/serve/session.py`、`tools/ask.py`：英文 clarify 用 `EnglishClarify`；英文取消词、英文拒收、英文 `followed`、等待态英文 why、英文 follow-up caveat 接通。
+- `src/tfm/modes/bilingual.py`：`_DIST_RE` 加 `(?!\s*(?:/|per\b))`，不再把 `80 km/h` 当距离；该句现如实 `en_unsupported`（英文计算缺参数 clarify 属已知边界）。
+- 新增 `tests/test_n97.py` 39 项。
+
+**测试结果**：全量 **3065 passed / 0 failed**（3026→3065）；`check_all.ps1` `TOTAL=3065 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
+
+**遗留（如实）**：英文追问仍只覆盖 `followup_en.py` 登记句式，词表外不猜；英文计算缺参数的澄清尚未实现；英文会话只在进程内存；不调用翻译/生成模型；`answer.py` 仍为 800 行护栏；本轮无数据文件变化，`web/` 未重导；GitHub 远端 DNS 仍不可达，未 push。

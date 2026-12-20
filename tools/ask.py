@@ -64,6 +64,8 @@ def show(q: str, store, as_json: bool, plan=None, prev=None):
     """答一句，并给出两样东西：可承接的上一轮（`Turn` 或 None）、待补全的会话（或 None）。"""
     from tfm.explain import answer as _answer
     from tfm.llm.dialog import ClarifySession
+    from tfm.modes.clarify_en import EnglishClarify
+    from tfm.modes.lang import is_english
     from tfm.nlu import followup as _followup
     from tfm.nlu import need as _need
 
@@ -82,7 +84,10 @@ def show(q: str, store, as_json: bool, plan=None, prev=None):
         if need is not None:
             sess = need
         elif out.get("clarify"):
-            sess = ClarifySession(q, store=store)
+            if is_english(q):
+                sess = EnglishClarify(q, out, store=store)
+            else:
+                sess = ClarifySession(q, store=store)
             sess.ask()  # 让会话里留下这一轮的槽位（supply 要靠它定位补哪一格）
 
     # N82：把这一轮收成「可承接的上一轮」。非判定题（释义 / 元信息 / 转交 / 计算）
@@ -108,10 +113,19 @@ def _supply(sess, line: str, store, as_json: bool):
     # N91：与网页/HTTP 会话壳对齐——补格等待态收到「为什么」不当槽位没收：
     # 复述待补说明、保持等待态、不消耗拒绝次数。
     if _followup._is_why(line):
+        from tfm.modes.lang import is_english
         if hasattr(sess, "turns"):
             out = sess.ask()
-            print("\n你在问为什么还没给出结论——系统还在等上一格，原话如下：\n"
-                  + str(out.get("answer") or ""))
+            lead = ("You are asking why no verdict has been given yet—the system is still waiting "
+                    "for one missing item; the original message follows:\n") if is_english(line) else \
+                   "你在问为什么还没给出结论——系统还在等上一格，原话如下：\n"
+            print("\n" + lead + str(out.get("answer") or ""))
+        elif hasattr(sess, "out"):
+            base = str((sess.out or {}).get("answer") or "")
+            lead = ("You are asking why no verdict has been given yet—the system is still waiting "
+                    "for one missing item; the original message follows:\n") if is_english(line) else \
+                   "你在问为什么还没给出结论——系统还在等上一格，原话如下：\n"
+            print("\n" + lead + base)
         elif hasattr(sess, "missing") and sess.missing:
             target = sess.missing[0]
             hint = {
@@ -132,8 +146,12 @@ def _supply(sess, line: str, store, as_json: bool):
         if n >= 2:
             # 连着两句都不像在补这一格：别把人卡在补全里，这一句当新问题处理
             return None, None, False
-        print(f"\n〔没收〕{exc.hint}")
-        print("　这句没法当成补充；要放弃这一格就说「取消」，或者把新问题直接问出来。")
+        if getattr(sess, "lang", "") == "en":
+            print(f"\n[Not accepted] {exc.hint}")
+            print("  This cannot be used as a supplement; say cancel or ask a new question in full.")
+        else:
+            print(f"\n〔没收〕{exc.hint}")
+            print("　这句没法当成补充；要放弃这一格就说「取消」，或者把新问题直接问出来。")
         return None, sess, True
 
     _print_out(line, out, as_json)
@@ -176,12 +194,14 @@ def _handle(line: str, store, last, as_json: bool, sess=None):
         return last, None
 
     if plan is not None and plan.kind == "why" and last is not None:
+        from tfm.modes.lang import is_english
+        why = _followup.why_text(last, english=is_english(line))
         if as_json:
             print(json.dumps({"question": line, "action": "explain_previous",
-                              "answer": _followup.why_text(last)}, ensure_ascii=False))
+                              "answer": why}, ensure_ascii=False))
             return last, None
         print(f"\n问：{line}")
-        print(_followup.why_text(last))
+        print(why)
         return last, None  # 复述不改上下文
 
     if plan is not None and plan.kind != "why":

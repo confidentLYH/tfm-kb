@@ -33,9 +33,12 @@ from ..llm.contract import SCHEMA_VERSION, ask_json
 from ..llm.dialog import ClarifySession, SupplyRejected
 from ..nlu import followup as _followup
 from ..nlu import need as _need
+from ..modes.lang import is_english
+from ..modes.clarify_en import EnglishClarify
 
 #: 与 `tools/ask.py` 同一组放弃词。
 _CANCEL = ("取消", "算了", "不补了", "不答了", "/cancel")
+_CANCEL_EN = ("cancel", "never mind", "skip", "stop", "/cancel")
 
 
 def _notice(question: str, text: str, action: str = "clarify") -> dict:
@@ -49,7 +52,8 @@ def _notice(question: str, text: str, action: str = "clarify") -> dict:
         "check": None,
         "codes": [],
         "clarify": None,
-        "caveats": ["这是承接说明，不是判定结论"],
+        "caveats": ["This is a follow-up notice, not a verdict" if is_english(question)
+                    else "这是承接说明，不是判定结论"],
         "route": "followup",
         "mode": "followup",
         "grade": None,
@@ -68,7 +72,10 @@ def _ask_and_turn(q: str, store, kwargs: dict, plan=None, prev=None):
         if need is not None:
             sess = need
         elif out.get("clarify"):
-            sess = ClarifySession(q, store=store)
+            if is_english(q):
+                sess = EnglishClarify(q, out, store=store)
+            else:
+                sess = ClarifySession(q, store=store)
             sess.ask()
     ans = _answer(q, store=store, **kwargs)
     turn = _followup.remember(ans, q)
@@ -122,19 +129,27 @@ class _Session:
         if _followup._is_why(line):
             prev = dict(self.pending or self.last_response or {})
             base = str(prev.get("answer") or "")
+            lead = ("You are asking why no verdict has been given yet—the system is still waiting "
+                    "for one missing item; the original message follows:\n") if is_english(line) else \
+                   "你在问为什么还没给出结论——系统还在等上一格，原话如下：\n"
             prev.update({
                 "question": line,
                 "verdict": None,
-                "answer": "你在问为什么还没给出结论——系统还在等上一格，原话如下：\n" + base,
+                "answer": lead + base,
             })
-            return self._envelope(req, prev, followed="复述待补说明，不重判")
-        if line in _CANCEL:
+            followed = "repeat the pending-clarify message; no re-judging" if is_english(line) \
+                else "复述待补说明，不重判"
+            return self._envelope(req, prev, followed=followed)
+        if line in _CANCEL or (is_english(line) and line.strip().lower() in _CANCEL_EN):
             self.clarify = None
             self.pending = None
             self.rejects = 0
             prev = dict(self.last_response or {})
+            msg = ("[Cancelled] This item will not be supplied. Write the next question in full.")
+            if not is_english(line):
+                msg = "〔放弃〕这一格不补了。下一个问题请完整写出。"
             prev.update({"question": line, "action": "clarify", "clarify": [], "verdict": None,
-                         "answer": "〔放弃〕这一格不补了。下一个问题请完整写出。"})
+                         "answer": msg})
             return self._envelope(req, prev)
         try:
             out = csess.supply(line)
@@ -146,21 +161,29 @@ class _Session:
                 self.rejects = 0
                 return None          # 连拒两次：别把人卡在补全里，这句当新问题
             prev = dict(self.pending or self.last_response or {})
-            prev.update({"question": line,
-                         "answer": f"〔没收〕{exc.hint}\n这一格还没补上——可以再说一次，"
-                                   "或者把新问题完整写出来（连拒两次会自动当新问题处理）。"})
+            en = getattr(csess, "lang", "") == "en"
+            if en:
+                prev.update({"question": line,
+                             "answer": f"[Not accepted] {exc.hint}\nThis item is still missing—say it "
+                                       "again, or write a new question in full (two rejections in a row "
+                                       "will treat the next sentence as a new question)."})
+            else:
+                prev.update({"question": line,
+                             "answer": f"〔没收〕{exc.hint}\n这一格还没补上——可以再说一次，"
+                                       "或者把新问题完整写出来（连拒两次会自动当新问题处理）。"})
             return self._envelope(req, prev)
         self.rejects = 0
+        note = getattr(csess, "last_note", "") or None
         if out.get("action") == "clarify":
             self.pending = out
             self.clarify = _need.from_response(out, store=csess._store_now()) or csess
-            return self._envelope(req, out, question=csess.question)
+            return self._envelope(req, out, followed=note, question=csess.question)
         merged = csess.question
         self.clarify = None
         self.pending = None
         ans = _answer(merged, store=csess._store_now())
         self.last = _followup.recall(merged, ans)
-        return self._envelope(req, out, question=merged)
+        return self._envelope(req, out, followed=note, question=merged)
 
     def step(self, req, store) -> dict:
         if store is not None:
@@ -181,10 +204,14 @@ class _Session:
                                   followed=plan.note)
         if plan is not None and plan.kind == "why" and self.last is not None:
             prev = dict(self.last_response or {})
-            prev.update({"question": req.question, "answer": _followup.why_text(self.last),
+            english = is_english(req.question)
+            prev.update({"question": req.question,
+                         "answer": _followup.why_text(self.last, english=english),
                          "route": "followup",
                          "trace": list(prev.get("trace") or []) + ["followup:why"]})
-            return self._envelope(req, prev, followed="复述上一问，不重判")
+            return self._envelope(req, prev,
+                                  followed="repeat the previous answer; no re-judging" if english
+                                  else "复述上一问，不重判")
 
         if plan is not None and plan.kind != "why":
             if plan.question is None:

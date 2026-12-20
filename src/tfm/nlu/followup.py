@@ -444,7 +444,11 @@ def _is_why(text: str) -> bool:
     if t in _WHY:
         return True
     # 「为什么」「凭什么」后面跟一小截指代也算（为什么没超 / 凭什么说不超）
-    return any(t.startswith(k) and len(t) <= len(k) + 8 for k in ("为什么", "凭什么"))
+    if any(t.startswith(k) and len(t) <= len(k) + 8 for k in ("为什么", "凭什么")):
+        return True
+    # N97：英文追问「Why? / How do you know?」等（整句匹配，避免劫持正常英文题）
+    from ..modes import followup_en
+    return followup_en.is_why(t)
 
 
 def _is_bare_window(text: str) -> bool:
@@ -519,6 +523,12 @@ def plan(text: str, turn: Turn | None) -> Plan | None:
     t = (text or "").strip()
     if not t:
         return None
+    # N97：纯英文追问走英文改写器；补出来的完整英文问句仍交回同一条双语管线。
+    from ..modes import followup_en
+    from ..modes.lang import is_english
+    if is_english(t):
+        got = followup_en.plan(t, turn)
+        return Plan(*got) if got is not None else None
 
     if turn is None:
         # 没有上文，但这句话本身离开上文就不成立（「为什么」「然后呢」）。
@@ -615,8 +625,11 @@ def adopt(prev: Turn, plan: Plan, ans, question: str) -> Turn:
     )
 
 
-def why_text(turn: Turn) -> str:
+def why_text(turn: Turn, english: bool = False) -> str:
     """「为什么」的答复：把上一问的答复原样给回，并点明这是复述。"""
+    if english:
+        from ..modes import followup_en
+        return followup_en.why_text(turn)
     lines = [f"你在问上一问的依据。上一问是：{turn.question}",
              f"当时的结论：{turn.verdict or '无结论'}"
              + (f"（{turn.note}）" if turn.note else "")]
