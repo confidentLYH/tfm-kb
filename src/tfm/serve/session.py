@@ -107,7 +107,10 @@ class _Session:
         return {
             "id": req.id, "ok": True, "response": resp,
             "session": {"id": self.sid, "turn": self.turn, "waiting": waiting,
-                        "followed": followed, "question": question or resp.get("question")},
+                        "followed": followed, "question": question or resp.get("question"),
+                        # N87：这一轮之后还接得上「为什么 / 改成…」吗（= 会话里记下了可承接的上一问）。
+                        # 给界面决定要不要提示追问用的；不是判定，也不改 response 的 15 个字段。
+                        "followable": self.last is not None},
         }
 
     def _supply(self, req, store) -> dict | None:

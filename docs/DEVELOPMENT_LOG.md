@@ -4634,3 +4634,29 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：`test_n86.py` 18 项全过（首跑 note 断言只认「不判/只判」，服务水平 note 写「不做」→ 断言放宽为三者之一）。
 
 **是否影响接口**：不影响。
+
+## N87 本机小接口 + 网页「问一句」多轮（D-102）
+
+**背景**：N83–N86 汇报遗留「网页端无多轮」。翻模板发现网页原本只是数据浏览器（没有交互问答），
+不能在 JS 里再写一份判定逻辑，于是做「页面只做前端、判定交给本机小接口」。
+
+**改动**：
+- `src/tfm/serve/http.py`（新）：`ThreadingHTTPServer` 子类；`GET /`（托管 `web/index.html`，`--no-page` 可关）、`GET /api/health`、
+  `POST /api/ask`（`handle(text, sessions=store)`，一把锁串行进会话）、`OPTIONS`（CORS + `Access-Control-Allow-Private-Network`）；
+  64 KB 上限，超了先读掉（≤4×上限）再回 413 `too_large`；客户端断开不刷栈；`make_server(host, port=0)` 供测试。
+- `tools/web_template.html`：新页签「问一句」（`viewAsk`/`askSend`/`askPing`/`askLogHtml`/`askNewSession`/`ASK_EXAMPLES`）、CSS、
+  `bind()` 事件、render 映射；「接着问」按钮（补窗 / `80 km/h` / `为什么`，后者看 `session.followable` 或 `trace` 的 `nlu:canonical=` / `numeric:`）；
+  使用指南「三条上手路径」→「四条」、页签表加「问一句」。
+- `src/tfm/serve/session.py`：`_envelope` 的 `session` 壳加 `followable: self.last is not None`。
+- `web_ask.cmd`（新）+ 桌面快捷方式「基于TSRL大模型-网页问答」。
+- `tests/test_n87.py`（新，19 项）；`web/index.html` 与 `web/data/*.json` 重导（`manifest` 指纹随之更新）。
+
+**踩过的坑**：
+- 413 直接回不读 body → 客户端收到的是连接重置；改为先读掉（有上限）再回 413。
+- 真机浏览器里发现「补格收敛后」的响应 `trace` 没有 `nlu:canonical=`（合并句走 `supply()`），网页据此不提示「为什么」→ 会话壳加 `followable`。
+- 带 `facts` 的容量题答完 `followable=false`（N82 起就没有规范句），网页不再错误提示「为什么」，硬问如实回「没有上一问」——写成测试钉死。
+- `tab.click(索引)` 在内置浏览器点导航按钮报 Element BUTTON 错 → 用 `evaluate` 里 `querySelector('nav button[data-tab="ask"]').click()`。
+
+**测试结果**：`test_n87.py` 19 项全过；真机浏览器实测三条流程（补格→为什么 / 计算换数 / 事实库容量题）符合预期；导出页 JS `node --check` 通过；全量 2861 passed / 0 failed（2842→2861）。
+
+**是否影响接口**：`POST /api/ask` 与 JSONL 批处理同形；`session` 壳新增 `followable`（加法，不改旧字段）。

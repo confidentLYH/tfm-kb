@@ -60,6 +60,7 @@ type requests.jsonl | python -m tfm.serve          # 走管道
 | `waiting` | 正在等你补的那一格（判定题取 `clarify[0].slot`，计算题取 `compute.inputs.missing[0]`）；没在等 = `null` |
 | `followed` | 这一句被当成承接时的动作名（`why / add_window / drop_window / set_capacity / set_gap / set_section / compute_rewrite` 等）；新问题 = `null` |
 | `question` | 这一轮实际判定的题面（承接后是补成/改写后的那句，可核对） |
+| `followable` | （N87 加）这一轮之后还接得上追问吗（= 会话里记下了一条可承接的上一问）；给界面决定要不要提示「为什么」用，不是判定 |
 
 不带 `session` 的请求 / 响应与 N41 完全一样（响应里**没有** `session` 字段）。会话只在 `python -m tfm.serve` 进程内存里，跑完即清；没有落盘、TTL、并发锁。
 
@@ -91,3 +92,18 @@ type requests.jsonl | python -m tfm.serve          # 走管道
 - 不做鉴权、不限流、无并发；千条以内顺序处理够用。
 - 只接一条问句；`facts` 只接静态事实，不支持规则/派生。
 - `verdict=NOT_APPLICABLE` **不等于通过**，`caveats` 里会明写。
+
+## 7 本机 HTTP 接口（N87）
+
+`python -m tfm.serve.http [--host 127.0.0.1] [--port 8765] [--no-page]` 起一个只绑本机的 HTTP 服务，
+给网页「问一句」页签用——判定与会话仍完全走本仓库规则代码与 `SessionStore`（N85），网页不含第二套逻辑。
+
+| 路由 | 说明 |
+|---|---|
+| `GET /`、`GET /index.html` | 同源托管 `web/index.html`（`--no-page` 时 404 `no_page`） |
+| `GET /api/health` | `{"ok": true, "service": "tfm-local", "sessions": true, "ask": "/api/ask"}` |
+| `POST /api/ask` | 请求体同第 1 节的一行 JSON（可带 `session`）；响应外层与第 3 节一致（带 `session` 时含 `session` 壳） |
+| `OPTIONS *` | 204，带 `Access-Control-Allow-Origin: *` 等 CORS 头与 `Access-Control-Allow-Private-Network: true` |
+
+HTTP 层错误（不来自 `handle`）：`400 bad_length`、`404 not_found`、`404 no_page`、`413 too_large`（请求体 > 64 KB）。
+接口无鉴权、只绑 127.0.0.1、会话在进程内存；不是公网服务。

@@ -77,6 +77,23 @@ input[type=search]{flex:1;max-width:420px}
 input[type=search]:focus,select:focus{border-color:var(--ok);box-shadow:0 0 0 3px rgba(61,220,151,.12)}
 .cnt{color:var(--tx3);font-size:12px}
 
+/* ---------- 问一句（N87） ---------- */
+.ask-log{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.ask-msg{padding:11px 14px;border-radius:12px;border:1px solid var(--line);white-space:pre-wrap;word-break:break-word;font-size:13.5px;line-height:1.7}
+.ask-msg.u{background:rgba(90,169,245,.10);border-color:rgba(90,169,245,.4);align-self:flex-end;max-width:86%}
+.ask-msg.a{background:var(--panel);max-width:94%}
+.ask-msg.e{background:rgba(240,106,118,.08);border-color:rgba(240,106,118,.45);color:var(--tx2);max-width:94%}
+.ask-meta{font-size:12px;color:var(--tx3);margin-top:6px;white-space:pre-wrap}
+.ask-wait{color:var(--warn);font-size:12.5px;margin-top:6px;white-space:pre-wrap}
+.ask-in{width:100%;background:var(--bg2);border:1px solid var(--line2);color:var(--tx);padding:10px 12px;border-radius:9px;font-family:inherit;font-size:13.5px;outline:none}
+.ask-in:focus{border-color:var(--ok);box-shadow:0 0 0 3px rgba(61,220,151,.12)}
+textarea.ask-in{min-height:64px;resize:vertical;font-family:"Cascadia Mono",Consolas,monospace;font-size:12.5px}
+.btn{background:var(--panel2);border:1px solid var(--line2);color:var(--tx);padding:9px 16px;border-radius:9px;font-size:13.5px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.btn:hover{border-color:var(--ok)}
+.btn.pri{background:rgba(61,220,151,.14);border-color:rgba(61,220,151,.5);color:var(--ok);font-weight:600}
+.chipbtn{background:var(--panel);border:1px dashed var(--line2);color:var(--tx2);padding:5px 10px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit}
+.chipbtn:hover{border-color:var(--ok);color:var(--tx)}
+
 /* ---------- 折叠行 ---------- */
 details.row{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--panel);overflow:hidden}
 details.row[open]{border-color:var(--line2);background:var(--panel2)}
@@ -177,10 +194,10 @@ document.getElementById("hGen").textContent = (meta.generated_at||"").replace("T
 
 /* ---------- 标签 ---------- */
 var TABS = [
-  ["home","概览"],["terms","术语表"],["std","条款库"],["pred","谓词与对齐"],
+  ["home","概览"],["ask","问一句"],["terms","术语表"],["std","条款库"],["pred","谓词与对齐"],
   ["bench","题库"],["hand","转交"],["samples","样本集"],["arch","云端架构"],["help","使用指南"]
 ];
-var state = {tab:"home", q:"", fam:"", verdict:"", al:"", task:""};
+var state = {tab:"home", q:"", fam:"", verdict:"", al:"", task:"", askLog:[], askSess:"", askOnline:null};
 var navEl = document.getElementById("tabs"), view = document.getElementById("view");
 
 function renderTabs(){
@@ -549,7 +566,7 @@ function viewHelp(){
       '下面三条路，从最轻到最重，按需要选一条。'+
     '</div>'+
 
-    '<h2 class="sec">三条上手路径</h2>'+
+    '<h2 class="sec">四条上手路径</h2>'+
     '<div class="flow">'+
       path('① 只想查知识', '<span class="b ok">0 分钟</span>',
         '直接看这个页面。点上面页签，用搜索框找条款/谓词/题。'+
@@ -561,6 +578,9 @@ function viewHelp(){
         '<code class="mono">from tfm_client import Client</code>，'+
         '<code class="mono">verify()</code> 校验指纹、<code class="mono">clauses()</code> 检索、'+
         '<code class="mono">ask()</code> 判定。')+
+      path('④ 在网页里多轮问', '<span class="b ok">1 分钟</span>',
+        '项目根 <code class="mono">python -m tfm.serve.http</code>，浏览器开 <code class="mono">http://127.0.0.1:8765/</code> → 页签「问一句」。'+
+        '多轮（补一格 / 为什么 / 换个数）由本机接口按 <code class="mono">session</code> 记住；判定仍在本地规则，网页不重复实现判定，GitHub Pages 上只看不判。')+
     '</div>'+
 
     '<h2 class="sec">它能听懂哪些说法（N73）</h2>'+
@@ -593,6 +613,7 @@ function viewHelp(){
       '<tr><td>题库</td><td>116 道题的题面、事实、期望判定、实得判定、判据、证据键</td><td>按族/结论筛；点一行看它为什么这么判</td></tr>'+
       '<tr><td>样本集</td><td>90 条抽取用例与人工金标三元组</td><td>搜样本号或输入句</td></tr>'+
       '<tr><td>云端架构</td><td>为什么要托管、终端怎么接、上线步骤</td><td>看，或复制命令</td></tr>'+
+      '<tr><td>问一句</td><td>把问题发给本机接口做<b>多轮</b>问答（补格 / 为什么 / 改数）；会话在接口内存里，换「新会话」即清</td><td>先 <code class="mono">python -m tfm.serve.http</code>，再开 <code class="mono">http://127.0.0.1:8765/</code>（只绑本机）</td></tr>'+
       '<tr><td>使用指南</td><td>就是你正在看的这一页</td><td>—</td></tr>'+
     '</tbody></table></div>'+
 
@@ -657,10 +678,129 @@ function viewHelp(){
     '</div>';
 }
 
+/* ---------- 视图：问一句（N87） ----------
+   判定不在浏览器里跑：这一页只把问题 POST 给本机接口 python -m tfm.serve.http，
+   由它交给和终端/批处理同一条规则管线与同一个会话（N85）。页面里没有第二套判定逻辑。 */
+var ASK_LOCAL = "http://127.0.0.1:8765";
+function askApiBase(){
+  if((location.protocol==="http:"||location.protocol==="https:") &&
+     (location.hostname==="127.0.0.1"||location.hostname==="localhost")) return "";
+  return ASK_LOCAL;
+}
+function askNewSession(){
+  state.askSess = "web-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,8);
+  return state.askSess;
+}
+function askLogHtml(){
+  if(!state.askLog.length) return '<div class="card" style="color:var(--tx3)">还没有提问。点上面任一句例句，再点「发送」；发送后同一会话里可以直接说「为什么」「换成 100 km/h 呢」或照补缺的那一格。</div>';
+  return state.askLog.map(function(m){
+    if(m.role==="u") return '<div class="ask-msg u">'+esc(m.text)+'</div>';
+    var cls = m.role==="e" ? "ask-msg e" : "ask-msg a";
+    var html = '<div class="'+cls+'">'+esc(m.text);
+    if(m.meta) html += '<div class="ask-meta">'+esc(m.meta)+'</div>';
+    if(m.wait) html += '<div class="ask-wait">'+esc(m.wait)+'</div>';
+    if(m.next) html += '<div style="margin-top:8px"><button class="chipbtn" data-next="'+esc(m.next)+'">接着问：'+esc(m.next)+'</button></div>';
+    return html + '</div>';
+  }).join("");
+}
+function askSetLog(){ var el=view.querySelector("#askLog"); if(el) el.innerHTML=askLogHtml(); }
+function viewAsk(){
+  return '<h2 class="sec">问一句（多轮）</h2>'+
+    '<div class="card" style="color:var(--tx2)">'+
+      '<b style="color:var(--tx)">判定不在网页里跑。</b> 这一页只把问题发给<b style="color:var(--tx)">你本机的小接口</b>，'+
+      '由它交给和终端、批处理<b style="color:var(--tx)">同一条规则管线</b>与同一个会话（N85）——不会出现「网页一套、终端一套」。'+
+      '多轮（补一格、<code class="mono">为什么</code>、<code class="mono">换成 100 km/h 呢</code>）由接口按 <code class="mono">session</code> 记住；点「新会话」即清。'+
+    '</div>'+
+    '<pre><span class="c"># 1) 在项目根启动本机接口（只绑 127.0.0.1，不对外网开放）</span>\n'+
+    '$env:PYTHONPATH = <span class="s">"src;."</span>\n'+
+    'python -m tfm.serve.http\n'+
+    '<span class="c"># 2) 浏览器打开 http://127.0.0.1:8765/ （由接口托管本页，同源最稳）</span>\n'+
+    '<span class="c">#    若你正从 GitHub Pages 看这一页：接口在 https 页上可能被浏览器拦（混合内容/私有网络），请改用上面的本机地址</span></pre>'+
+    '<div class="card" id="askStatus" style="color:var(--tx3)">正在探测本机接口…</div>'+
+    '<div class="ask-log" id="askLog">'+askLogHtml()+'</div>'+
+    '<div class="card">'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">'+
+        '<span class="cnt">试试：</span>'+
+        '<button class="chipbtn" data-ex="cap">容量题（带事实库）</button>'+
+        '<button class="chipbtn" data-ex="gap">间隔题少一格 → 再补一句</button>'+
+        '<button class="chipbtn" data-ex="calc">算行程时间 → 再换个数</button>'+
+        '<button class="chipbtn" data-ex="term">术语释义</button>'+
+      '</div>'+
+      '<div style="display:flex;gap:8px;align-items:flex-end">'+
+        '<input class="ask-in" id="askQ" placeholder="输入你的问题，回车或点「发送」" />'+
+        '<button class="btn pri" id="askSend">发送</button>'+
+        '<button class="btn" id="askNew">新会话</button>'+
+      '</div>'+
+      '<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--tx3);font-size:12.5px">事实库（可选，一行一条，写法如 Occupancy(T1, Section_BC, 0, 8)）</summary>'+
+        '<textarea class="ask-in" id="askFacts" style="margin-top:8px" placeholder="Occupancy(T1, Section_BC, 0, 8)"></textarea>'+
+      '</details>'+
+    '</div>';
+}
+function askPing(){
+  var st = view.querySelector("#askStatus"); if(!st) return;
+  var base = askApiBase();
+  fetch(base + "/api/health", {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
+    if(!(j && j.ok)) throw new Error("bad health");
+    state.askOnline = true;
+    st.innerHTML = '<span class="b ok">接口在线</span> <span class="mono" style="font-size:12px">'+esc(base||location.origin)+'</span>'+
+      (state.askSess ? '　当前会话 <span class="mono" style="font-size:12px">'+esc(state.askSess)+'</span>' : '　（第一次发送时创建会话）');
+  }).catch(function(){
+    state.askOnline = false;
+    st.innerHTML = '<span class="b warn">接口未启动</span> 在项目根运行 <code class="mono">python -m tfm.serve.http</code>，再点「发送」或刷新本页。'+
+      '<br><span style="color:var(--tx3);font-size:12px">本页是静态页（GitHub Pages 只托管数据，不推理）；判定由你本机的接口完成。</span>';
+  });
+}
+var ASK_EXAMPLES = {
+  cap:  {q:"BC 区段容量 2，是否超容量？", f:"Occupancy(T1, Section_BC, 0, 8)\nOccupancy(T2, Section_BC, 6, 10)"},
+  gap:  {q:"最小间隔 3 分钟，BC 段是否满足间隔", f:""},
+  calc: {q:"120 km 跑 80 km/h 要多久", f:""},
+  term: {q:"服务水平是什么", f:""}
+};
+function askSend(){
+  var qi = view.querySelector("#askQ"), fi = view.querySelector("#askFacts");
+  if(!qi) return;
+  var q = (qi.value||"").trim(); if(!q) return;
+  var facts = ((fi && fi.value) || "").split("\n").map(function(s){return s.trim();}).filter(function(s){return s;});
+  var sess = state.askSess || askNewSession();
+  qi.value = "";
+  state.askLog.push({role:"u", text:q});
+  var body = {id: state.askLog.length, question: q, session: sess};
+  if(facts.length) body.facts = facts;
+  askSetLog();
+  var base = askApiBase();
+  fetch(base + "/api/ask", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)})
+    .then(function(r){ return r.json(); })
+    .then(function(out){
+      if(!out || !out.ok){
+        var e = (out && out.error) || {code:"unknown", message:"接口返回空"};
+        state.askLog.push({role:"e", text:"请求未接受〔"+e.code+"〕"+e.message});
+        askSetLog(); return;
+      }
+      var r = out.response || {}, s = out.session || {};
+      var meta = "动作 "+(r.action||"—")+"　结论 "+(r.verdict||"—")+(r.mode?"　模式 "+r.mode:"")+
+                 ((r.codes && r.codes.length)?"　码 "+r.codes.join(","):"")+(s.turn?"　第 "+s.turn+" 轮":"");
+      if(s.followed) meta += "　承接 "+s.followed;
+      if((r.caveats||[]).length) meta += "\n" + r.caveats.map(function(c){return "· "+c;}).join("\n");
+      var wait = s.waiting ? ("〔等你补〕"+s.waiting+" —— 直接回这一格（如 T1 占用 [0,8)，T2 占用 [3,11)），或说「取消」") : "";
+      var m = {role:"a", text:String(r.answer||""), meta:meta, wait:wait};
+      var canWhy = !!s.followable || (r.trace||[]).some(function(x){ return String(x).indexOf("nlu:canonical=")===0 || String(x).indexOf("numeric:")===0; });
+      if(s.waiting==="window_fix") m.next = "T1 占用 [0,8)，T2 占用 [3,11)";
+      else if(s.waiting==="速度") m.next = "80 km/h";
+      else if(r.verdict && canWhy) m.next = "为什么";
+      state.askLog.push(m);
+      state.askSess = sess;
+      askSetLog();
+    })
+    .catch(function(err){
+      state.askLog.push({role:"e", text:"连不上本机接口（"+base+"/api/ask）："+(err && err.message ? err.message : err)+"\n请在项目根运行 python -m tfm.serve.http 后再试。"});
+      askSetLog(); askPing();
+    });
+}
+
 /* ---------- 渲染与事件 ---------- */
 function render(){
   renderTabs();
-  var html = {home:viewHome, terms:viewTerms, hand:viewHand, std:viewStd, pred:viewPred, bench:viewBench, samples:viewSamples, arch:viewArch, help:viewHelp}[state.tab]();
+  var html = {home:viewHome, ask:viewAsk, terms:viewTerms, hand:viewHand, std:viewStd, pred:viewPred, bench:viewBench, samples:viewSamples, arch:viewArch, help:viewHelp}[state.tab]();
   view.innerHTML = html;
   bind();
 }
@@ -682,6 +822,28 @@ function bind(){
     state.al=b.getAttribute("data-al"); render();
     var el=view.querySelector("#q2"); if(el) el.focus();
   });
+
+  if(state.tab==="ask"){
+    var aq = view.querySelector("#askQ");
+    var asend = view.querySelector("#askSend");
+    if(asend) asend.addEventListener("click", askSend);
+    if(aq) aq.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); askSend(); } });
+    var anw = view.querySelector("#askNew");
+    if(anw) anw.addEventListener("click", function(){ state.askLog=[]; state.askSess=""; render(); });
+    var alog = view.querySelector("#askLog");
+    if(alog) alog.addEventListener("click", function(e){
+      var b = e.target.closest("button[data-next]"); if(!b) return;
+      var q = view.querySelector("#askQ"); if(q){ q.value=b.getAttribute("data-next"); q.focus(); }
+    });
+    var exs = view.querySelectorAll("button[data-ex]");
+    Array.prototype.forEach.call(exs, function(b){ b.addEventListener("click", function(){
+      var e2 = ASK_EXAMPLES[b.getAttribute("data-ex")]; if(!e2) return;
+      var q = view.querySelector("#askQ"), f = view.querySelector("#askFacts");
+      if(q) q.value = e2.q; if(f) f.value = e2.f || "";
+      if(q) q.focus();
+    }); });
+    askPing();
+  }
 }
 function refreshLists(){
   if(state.tab==="terms"){ var t=view.querySelector("#list"); if(t) t.innerHTML=termRows(); }
