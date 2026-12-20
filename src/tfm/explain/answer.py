@@ -734,6 +734,13 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
     """
     from ..modes import answer_capability as _capability
     from ..modes import answer_definition as _define
+    from ..modes import answer_fabrication_request as _fabrication
+
+    # N93：明确要求编造/引用不存在的条款或依据——先于释义、转交、元信息直拒，
+    # 避免掉进澄清后让人误以为「补个窗就能得到引用依据」。
+    forged = _fabrication(text)
+    if forged is not None:
+        return forged
 
     # N89：问「你是谁 / 这系统是干嘛的」属于自述，不是术语释义（以前「你是什么」会被释义拿去说
     # 「本库没有收录『你』」）。能力询问的命中词都是整句式（见 capability.CUES），

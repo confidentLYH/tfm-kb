@@ -102,6 +102,13 @@ def _check_conclusion(res) -> str:
     if res.kind == "gap" and raw == "REFUTED" and p.get("overlaps") and not p.get("tight"):
         # 「约束被违反」这句要留着：重叠同样违反间隔约束，只是原因不是「挨太近」
         return "存在同时占用同一区段的占用对，间隔约束被违反（不是间隔不足）"
+    # N92：拓扑可达性（在已给运行区段清单上做确定性路径搜索）结论措辞
+    if res.kind == "topology" and p.get("query_kind") == "reachability":
+        if raw == "ENTAILED":
+            path = "—".join(p.get("path") or [])
+            return f"从 {p.get('from')} 到 {p.get('to')} 可达（路径 {path}）"
+        if raw == "REFUTED":
+            return f"从 {p.get('from')} 到 {p.get('to')} 不可达（不存在连通路径）"
     specific = {
         ("capacity", "CONFLICT"): "同时占用超过容量，容量约束被违反",
         ("capacity", "ENTAILED"): "未超过容量",
@@ -170,6 +177,9 @@ def render_check(res) -> str:
     seg = _seg_mapper(res)
     head = {"capacity": "资源容量", "gap": "最小间隔",
             "topology": "区段拓扑存在性", "speed_unit": "速度单位一致性"}.get(res.kind, res.kind)
+    _p0 = res.proof or {}
+    if res.kind == "topology" and _p0.get("query_kind") == "reachability":
+        head = "区段拓扑可达性"
     body = f"检查：{head}。结论：{_check_conclusion(res)}"
     if res.value is not None:
         body += f"，差值 {res.value:g}"
@@ -264,6 +274,13 @@ def render_check(res) -> str:
                 edge = "（恰好卡在门槛，没有余地）" if ms == 0 else ""
                 lines.append(f"最小余量 {ms:g}（最紧：{seg(a)}→{seg(b)} "
                              f"实际 {actual:g}，要求 {p['min_gap']:g}）{edge}")
+    elif res.kind == "topology" and p.get("query_kind") == "reachability":
+        known = "、".join("—".join(e) for e in p.get("known_edges") or [])
+        lines.append(f"查询：从 {p.get('from')} 到 {p.get('to')}；已知边 {known}")
+        if p.get("path"):
+            lines.append("可达路径：" + "—".join(p["path"]) + f"（共 {p.get('hops')} 段）")
+        else:
+            lines.append("可达路径：无（已知边里找不到连通路径）")
     elif res.kind == "topology" and "edge" in p:
         known = "、".join("—".join(e) for e in p.get("known_edges") or [])
         lines.append(f"申报边 {'—'.join(p['edge'])}；已知边 {known}")

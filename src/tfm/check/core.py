@@ -27,6 +27,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from .reachability import topology_check
 from .segments import (EPS, CAP_VALUE_RE, GAP_VALUE_RE, _base, _seg_label,  # noqa: F401（re-export）
                        _same_train_overlaps, _train_peak, contacts, gap_note,
                        gap_vague, gap_vague_note)
@@ -688,27 +689,9 @@ def _check_gap(t: str) -> CheckResult | None:
 
 
 def _check_topology(t: str) -> CheckResult | None:
-    head = re.search(r"运行区段\s*[:：]?\s*([^。；;]*)", t)
-    query = re.search(r"申报(?:在)?\s*([A-Z]\d?)\s*[—\-–]\s*([A-Z]\d?)\s*区段", t)
-    if query is None:
-        return None
-    edges = set()
-    if head:
-        for m in re.finditer(r"([A-Z]\d?)\s*[—\-–]\s*([A-Z]\d?)", head.group(1)):
-            edges.add(frozenset((m.group(1), m.group(2))))
-    if not edges:
-        return CheckResult("topology", "NOT_APPLICABLE", ("unbound",),
-                           {"reason": "未给出运行区段集合"}, "缺已知区段，无法判存在性",
-                           missing=(_slot("topology", None,
-                                          "已开通的运行区段清单（如 A—B、B—C）"),))
-    a, b = query.group(1), query.group(2)
-    known = [list(sorted(e)) for e in edges]
-    proof = {"edge": [a, b], "known_edges": known}
-    if frozenset((a, b)) in edges:
-        return CheckResult("topology", "ENTAILED", (), proof,
-                           f"{a}—{b} 在已知区段集合内")
-    return CheckResult("topology", "REFUTED", ("space",), proof,
-                       f"{a}—{b} 不在已知区段集合内（拓扑幻觉）")
+    # N92：拓扑解析与 BFS 在 `reachability.py`；口语可达性无清单时不在这里判
+    #（由 handoff.reachability 说明并给例句）。
+    return topology_check(t, CheckResult, _slot)
 
 
 def _check_speed_unit(t: str) -> CheckResult | None:

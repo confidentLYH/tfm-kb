@@ -52,8 +52,8 @@ class TestReachabilityHandoff:
         assert r.action == "refuse" and r.mode == "handoff"
         info = r.detail.get("handoff") or {}
         assert info.get("kind") == "reachability"
-        assert "可达" in r.text and "边" in r.text
-        assert "运行区段：A—B、B—C；申报在 A—C 区段" in r.text
+        assert "可达" in r.text and "清单" in r.text
+        assert "运行区段：A—B、B—C；A 能到 C 吗" in r.text
 
     def test_结构化拓扑题不被抢(self):
         r = answer("运行区段：A—B、B—C；申报在 A—C 区段")

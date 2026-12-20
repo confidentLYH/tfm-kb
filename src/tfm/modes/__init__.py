@@ -17,9 +17,10 @@
 路由顺序：释义 → 自述 → 转交 → 元信息 → （落到）判定/计算。前四个都不许抢带数字的句子。
 """
 
-from . import capability, define, handoff, meta, router, terms
+from . import capability, define, handoff, integrity, meta, router, terms
 from .capability import answer_capability, looks_capability
 from .handoff import answer_handoff, looks_handoff
+from .integrity import answer_fabrication_request, looks_fabrication_request
 from .define import answer as answer_definition
 from .meta import answer_meta, looks_meta
 from .router import looks_definitional, target_of
@@ -27,5 +28,6 @@ from .router import looks_definitional, target_of
 __all__ = ["answer_definition", "looks_definitional", "target_of",
            "answer_capability", "looks_capability",
            "answer_handoff", "looks_handoff",
+           "answer_fabrication_request", "looks_fabrication_request",
            "answer_meta", "looks_meta",
-           "capability", "define", "handoff", "meta", "router", "terms"]
+           "capability", "define", "handoff", "integrity", "meta", "router", "terms"]

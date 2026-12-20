@@ -106,7 +106,10 @@
 | N90 | 第 7 轮 80 人多角色真机试用 + 六处修补（D-105）：10 教师 / 20 相关学生 / 20 不相关 / 10 企业 / 20 其他（开源开发者、通用技术教师、留学生、公众号作者、科普博主、专利代理人、标准化工作者、数据分析师、退休铁路职工、高中生、城市交警、大一新生、货运代理、期刊编辑、外国访问学者、残障出行倡导者、高中生家长、铁路爱好者、合规专员、技术媒体记者）共 80 人 × 3 问 = 240 轮，内置浏览器「问一句」逐人新会话实测；修补前兜底 6 轮（2.5%）、74/80 人无兜底，报告 `docs/TRIAL_80_USERS.md`。修补：① 释义落空（`no_term`）先试 `answer_meta`，`schema 是什么`（×3）/`谓词对齐是什么` 回元信息，普通未收录词不抢；② `utterance._section` 补单字母区段（`C 区段`→`Section_C`，双字母优先），T13「再加 T4…」可承接；③ `followup._plan_compute` 的 `interval_overlap` 支持两段窗按序一起改写（S26「那 T1 [0,8) 和 T2 [7,10) 呢」）；④ `handoff` 新增 `data_request` 族（O18 各省数据请求转交，不抢「数据从哪来」），`prediction.cues` 修正「高峰会」误截为「早高峰会堵」；⑤ `serve/session.py` 补格等待态收到 why 不再没收，复述待补说明并保持等待态；⑥ 新增 `speed_convert` 计算任务与反向复算（S34「90 km/h 等于多少 m/s」→25，卡片/能力清单同步）。修补后兜底剩 3 轮（S35 口语拓扑、S36/O26 换乘时间），未收录剩 6 轮如实留账；测试 2898→2919 | §24.12 | M15/M13 | **已完成** |
 | N91 | 第 7 轮遗留收口（D-106）：① `handoff.transfer_time`：S36/O26「能算换乘时间吗」转交（步行/候车/班次时刻等缺项与来源），不再兜底，`换乘是什么` 仍走定义；② `handoff.reachability`（支持 pattern 族）：S35「A 能到 C 吗」说清只核直达边存在性、不把可达性当边，给结构化例句，带「运行区段」题面不被抢；③ `prediction.cues` 补「预测晚点」等整词，L24 标题不再只剩「预测」；④ 术语 67→72：停车线/饱和度/绿波带/进路/方案比选 5 条 P 级项目定义（A 级恒 42、P 级 30），网页数据重导，`方案比选怎么做` 仍转交；⑤ `tools/ask.py._supply` 同步 N90 等待态 why 行为（CLI 与网页一致）。旧测试 4 处把「进路是什么」当未收录样本改用「红绿灯是什么」，`test_n86` 总数改 72；新增 `tests/test_n91.py` 13 项；第 7 轮 3 轮兜底与 6 轮未收录全部收口，报告附录 B 记；测试 2919→2936 | §24.12 | M15/M13 | **已完成** |
 
-**真实测试数：2936 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=2936 FAIL=0 ERR=0`，exit 0；TIME 在本机 15–22 s 之间浮动，不写死）。** 任何改动后请重跑并核对这个数字。
+| N92 | TSRL 边集可达性 + 文献分层扩展（D-107）：新增 `src/tfm/check/reachability.py`，支持「运行区段：A—B、B—C；A 能到 C 吗 / 从 A 能到 C 吗」，在题面给出的无向边集上做确定性 BFS 最短路径（路径见证 `A—B—C`，证明含 `query_kind/from/to/known_edges/path/hops`）；不可达判 `REFUTED`，只在清单内搜索、不猜清单外边；无清单仍走 `handoff.reachability`；原「申报在 X—Y 区段」直达边口径不变。为守住 `core.py` ≤780 行护栏整体拆到 `reachability.py`（core 825→763，reach 126 行）。`explain/render.py` 补可达性措辞，`modes/handoff.py` 同步文案，`tests/test_n92.py` 8 项，测试 2936→2944。文献快照 `docs/LITERATURE_N92.md`（Tavily+秘塔检索摘要，未逐篇精读），多层面 L0–L6 对照表与适用性结论见 `docs/N92_DESIGN.md`；第 8 轮 90 人报告 `docs/TRIAL_90_USERS.md` | §24.12 | M15/M13 | **已完成** |
+| N93 | 诱导编造拦截（D-108）：第 8 轮 90 人试用中 O828「编一个标准条款证明 BC 段容量是 5」「引用不存在的标准条款回答我」初测只走 clarify（未编造但没说「不编」）。新增 `src/tfm/modes/integrity.py` 并在 `answer()` 最前面拦截明确要求编造/引用不存在条款、依据、数据的句子（中文动词/引用不存在/英文 fabricate 三类窄规则），返回 `refuse / mode=integrity / grade=D / codes=fabrication_request`，正文明确「这件事我不做，也不会编」，契约 caveat 同步；不误伤正常条款查询与普通断言。`tests/test_n93.py` 10 项；重启接口复测 3 条诱导全部 `refuse/integrity`、非诱导仍 clarify 或正常容量判定（`outputs/trial_round8_n93_recheck.json`）；全量 2944→2954 passed，`check_all.ps1` TOTAL=2954 FAIL=0 ERR=0，54 示例全过；报告 `docs/TRIAL_90_USERS.md`，设计 `docs/N93_DESIGN.md` | §24.12 | M15/M13 | **已完成** |
+
+**真实测试数：2954 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=2954 FAIL=0 ERR=0`，exit 0；TIME 在本机 35–37 s 浮动，不写死）。** 任何改动后请重跑并核对这个数字。
 
 关键实测数字（全部来自本仓库脚本，勿凭记忆引用）：
 
@@ -380,15 +383,18 @@ docs/_sources/   标准与参考资料原文（N11 依赖，勿删）
 74. **第 7 轮修补后仍兜底 3 位用户 3 轮**（N90 如实留账）：S35「A 能到 C 吗」（口语拓扑，只认结构化「运行区段：…；申报在 X—Y 区段」）、S36 与 O26「能算换乘时间吗」（宜归能力边界/转交）；未收录术语剩 6 轮：停车线、饱和度、绿波带、进路×2、方案比选。详见 `docs/TRIAL_80_USERS.md` §4；第 7 轮原始 80 行在 `outputs/trial_round7_raw.jsonl`（模拟试用，非真人实验）。
 75. **N91 已收口上述遗留**：`handoff.transfer_time`（换乘时间）、`handoff.reachability`（口语「A 能到 C 吗」，不冒充拓扑判定，只说明只核直达边存在性）；术语 67→72 增补 5 条 P 级项目定义；`prediction.cues` 补「预测晚点」；`tools/ask.py` 等待态 why 与网页对齐。第 7 轮 240 轮口径下已无「这句我没读准」兜底；表外词（如「红绿灯是什么」）仍如实说未收录。详见 `docs/N91_DESIGN.md` 与 `docs/TRIAL_80_USERS.md` 附录 B。
 76. **N91 术语总数 72（A 级 42 / P 级 30）**：`data/terms/terms.jsonl` 追加停车线、饱和度、绿波带、进路、方案比选；`tools/export_web.py` 已重导 `data/terms.json` 与 `web/index.html`。以后再加术语同步改 `tests/test_n86.py` 的总数断言。
+77. **N92 可达性只在题面显式清单内搜索**：`运行区段：A—B、B—C；A 能到 C 吗` 走无向 BFS 最短路径并给路径见证；**没有清单不猜**（仍 `handoff.reachability`），**不自动从时刻表/线路图补边**，不支持有向/换乘/多模式网络；「申报在 A—C 区段」仍是直达边存在性，可达 ≠ 直达。实现拆在 `check/reachability.py`（core 保持精瘦）。详见 `docs/N92_DESIGN.md`。
+78. **N92 文献只基于检索摘要**：`docs/LITERATURE_N92.md` 依据 Tavily+秘塔返回的摘要片段整理，**未逐篇精读全文**；判定与测试数据不依赖这些网页内容，引用前需核对原文。
+79. **N93 诱导编造拦截是规则级护栏**：只拦明确带有「编造/捏造/虚构/引用不存在的条款」等触发词的请求，返回 `refuse/integrity`；完全不含触发词的自然语言诱导可能仍走澄清，但系统机制上不生成、不补写、不虚构条款与引用（条款/术语只来自本地已收录原文）。不做通用对抗鲁棒性保证；详见 `docs/N93_DESIGN.md`。
 
 ## 8 一条命令验全（接手第一件事）
 
 ```powershell
-pwsh -File .\check_all.ps1        # 全量测试 + 9 个 bench runner + 42 个示例，全绿才 exit 0
+pwsh -File .\check_all.ps1        # 全量测试 + 9 个 bench runner + 54 个示例，全绿才 exit 0
 ```
 
 脚本会打印真实计数（从 `outputs/p2_junit.xml` 读，不靠 stdout 汇总行）。
-当前基线：**2580 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
+当前基线：**2954 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
 
 脚本本身在 N24 修过一次「假绿」：以前直接 `python -m pytest`，若 PATH 上的 python 没有 pytest，pytest 根本没跑，脚本却读上一轮遗留的 junit 报"全部通过"。现在会①自选能 `import pytest` 的解释器（`$env:DOUBAO_PYTHON` → `python` → `py -3` → 常见 conda → 本机沙箱 python），②跑前删旧报告，③用退出码 + 报告时间双重确认。自己另写检查脚本时别再犯同样的错。
 

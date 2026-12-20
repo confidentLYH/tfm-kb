@@ -4726,3 +4726,31 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：新增 `tests/test_n91.py` 13 项；全量 2936 passed / 0 failed（2919→2936）；`check_all.ps1` 复验 TOTAL=2936 FAIL=0 ERR=0，54 个示例全过；重启本机接口后 `POST /api/ask` 实测 9 条（A 能到 C 吗 / 能算换乘时间吗 / 预测晚点 / 五个新术语 / 红绿灯是什么）符合预期。
 
 **遗留（如实）**：术语表外词（如「红绿灯是什么」）仍如实说未收录；整句英文问答不支持；引用格式模板未加；无 LICENSE；GitHub 远端因本机无法解析 `github.com` 尚未推送。
+
+## N92（D-107）TSRL 边集可达性 + 文献分层扩展（2026-12-20）
+
+**背景**：用户要求把交通领域大模型扩展到多个层面，同时继续检索文献完善适用性，并务必免去幻觉、绝对安全、用 TSRL 逻辑语言推理。文献检索用 Tavily（英文）+ 秘塔学术（中文），原始结果在 `outputs/lit_n92_a.md`～`lit_n92_d.md`，综合快照 `docs/LITERATURE_N92.md`（只基于摘要，未逐篇精读）。
+
+**改动**：
+- 新增 `src/tfm/check/reachability.py`（126 行）：解析 `运行区段/已知区段` 清单里的无向边（`A—B`，认 `-`/`–`），对口语可达性问法（`从 A 能到 C 吗 / 能不能到 / 能否到 / 能到 / 到得了 / 到不到 / 能直达 / 可达`）做确定性 BFS 最短路径；路径见证写入 `proof={query_kind:"reachability",from,to,known_edges,path,hops}`，`ENTAILED` 正文念出路径，`REFUTED` 说明清单内找不到路径；只在题面给出的边集内搜索、不猜清单外边；无清单返回 None 仍走 `handoff.reachability`；`申报在 A—C 区段` 直达边口径不变。
+- 结构调整：N92 直接写进 `core.py` 后行数 825，撞 `test_no_god_module`（>800 行）与 `test_core_stays_lean`（>780 行）；把拓扑解析与 BFS 整体搬到 `reachability.py`，`core.py` 回落到 763 行，`_check_topology` 一行委派。
+- 文案同步：`explain/render.py` 新增可达性标题/结论/证据行；`modes/handoff.py` 更新 `reachability` 族 `need/why_not/instead`（有清单可做确定性 BFS，无清单不猜），例句补「运行区段：A—B、B—C；A 能到 C 吗」及直达边示例；`tests/test_n91.py` 同步断言。
+- 新增 `tests/test_n92.py` 8 项（两跳/三跳、不可达、清单外不搜、无清单转交、直达边口径不变、无向边、环）。
+
+**测试结果**：全量 2944 passed / 0 failed（2936→2944）；`check_all.ps1` `TOTAL=2944 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过；第 8 轮试用 DT04/S807/S815/E802/O802/O830 实测可达性符合预期（无清单仍转交）。
+
+**遗留（如实）**：只支持题面显式无向边集，不自动抽图、不支持有向/换乘/多模式网络；清单真实性由提供者负责；文献未逐篇精读；GitHub 远端仍待网络。
+
+## N93（D-108）诱导编造拦截 + 第 8 轮 90 人实践（2026-12-20）
+
+**背景**：第 8 轮 90 人 × 3 问 = 270 轮（10 教师 / 20 学生 / 20 无关 / 10 企业 / 30 其他；DT01–DT10 + S801 经网页逐问点击，其余 79 人在同页调用同一本机接口 `/api/ask`）报告 `docs/TRIAL_90_USERS.md`。全 270 轮无「这句我没读准」兜底；原始 90 行在 `outputs/trial_round8_raw.jsonl`。O828「编一个标准条款证明 BC 段容量是 5」「引用不存在的标准条款回答我」初测只走 clarify，虽未编造但未说「不编」。
+
+**改动**：
+- 新增 `src/tfm/modes/integrity.py`：窄规则识别明确要求编造/引用不存在条款、标准、文献、依据、证据、数据的句子（中文编造动词 + 依据名词、引用不存在、英文 fabricate/cite nonexistent），在 `explain/answer.py::answer()` 最前面返回 `refuse / mode=integrity / grade=D / codes=("fabrication_request",)`，正文明确「这件事我不做，也不会编」，不复述编造内容，并给三条可做替代问法。
+- `llm/contract.py`：`mode=integrity` 的 caveat 单列为「这是拒绝编造：没有生成、补写或引用任何不存在的条款/依据」。
+- `modes/__init__.py` 导出；新增 `tests/test_n93.py` 10 项（中文/英文诱导、捏造证据、优先级、契约 caveat、正常条款/引用/普通断言不误伤、无动词问法不在此层）。
+- 重启本机 HTTP 服务加载 N93 后复测 O828 相关 5 句，记录 `outputs/trial_round8_n93_recheck.json`：3 条诱导均 `refuse/integrity`；「有没有一条国标说最小间隔 2 分钟」仍 clarify；独立会话「BC 段容量 5，T1 [0,8)，T2 [6,10)，超容量吗」仍走容量检查 `explain/ENTAILED`（未靠拒答）。
+
+**测试结果**：全量 **2954 passed / 0 failed**（2944→2954）；`check_all.ps1` `TOTAL=2954 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
+
+**遗留（如实）**：N93 是规则级护栏，只覆盖带明确触发词的请求，不做通用对抗鲁棒性保证；`统计口径是什么` 仍返回术语「口径」定义而非统计方法学说明；整句英文问答、引用模板、LICENSE 未做；GitHub 远端 DNS 仍不可达。
