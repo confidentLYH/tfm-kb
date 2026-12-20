@@ -25,12 +25,16 @@ def _low(text: str) -> str:
 # ============================================================ 能力自述（英文）
 _CAPABILITY_CUES = (
     "what can you do", "what can you answer", "what can i ask", "what do you do",
-    "who are you", "what are you", "what is this system", "what is this",
+    "who are you", "what are you", "what is this system",
     "how do i use you", "how to use you", "how can i use you", "how do you work",
-    "are you reliable", "is this system reliable", "your capabilities",
-    "what are your capabilities", "what are your functions", "what functions do you have",
+    "how does this system work", "how does it work", "are you reliable", "is this system reliable",
+    "your capabilities", "what are your capabilities", "what are your functions",
+    "what functions do you have", "what are you capable of", "what is your purpose",
+    "what do you support", "what questions can you answer", "what can i ask you",
+    "show me what you can do", "help me get started", "how do i get started", "getting started",
+    "what are your limits", "what can't you do", "what can not you do",
     "introduce yourself", "tell me about yourself",
-    "what can this system do", "what does this system do", "what can i ask you",
+    "what can this system do", "what does this system do", "what does it do",
 )
 
 
@@ -38,7 +42,9 @@ def looks_capability_en(text: str) -> bool:
     t = _low(text).strip(" ?!.。！？")
     if not t or _NUM.search(t):
         return False
-    return t == "help" or any(c in t for c in _CAPABILITY_CUES)
+    if t in ("help", "what is this", "what's this", "what is it", "what's that"):
+        return True
+    return any(c in t for c in _CAPABILITY_CUES)
 
 
 def render_capability_en() -> str:
@@ -266,25 +272,38 @@ def _deploy_en() -> str:
 
 _META_CUES = (
     "statistical caliber", "statistics caliber", "statistical convention", "statistical scope",
-    "statistical definition", "caliber of the statistics",
-    "schema", "fields", "response format", "what does the api return", "what does the api return",
-    "api", "http", "endpoint", "batch", "jsonl", "how to call", "how can i call",
-    "how do i call", "interface", "integrate",
-    "private deploy", "private deployment", "deploy privately", "on-prem", "on prem", "offline", "intranet",
-    "dependencies", "requires internet", "require internet", "need internet", "network connection",
+    "statistical definition", "statistics standard", "statistical standard", "statistical basis",
+    "caliber of the statistics",
+    "schema", "fields", "response format", "what does the api return",
+    "output format", "json format", "response structure", "answer fields", "contract fields",
+    "API", "http", "endpoint", "batch", "jsonl", "how to call", "how can i call",
+    "how do i call", "interface", "integrate", "call your api", "call the api",
+    "how to use the api", "rest api", "local server", "web interface", "command line",
+    "private deploy", "private deployment", "deploy privately", "on-prem", "on prem", "offline",
+    "intranet", "self-hosted", "self hosted", "no internet", "without internet", "air-gapped",
+    "data privacy", "keeps data local", "standalone", "dependencies",
+    "requires internet", "require internet", "need internet", "network connection",
     "run locally", "local deployment", "use it privately", "private use",
     "deploy", "deployment",
-    "license", "licence", "open source", "open-source", "copyright",
+    "license", "licence", "open source", "open-source", "copyright", "can i reuse",
+    "permission to use", "commercial use",
     "where does your data come from", "where do your data come from", "where is your data from",
-    "where is the data from", "data source", "data from",
+    "where is the data from", "data source", "data from", "your data", "what data do you have",
+    "knowledge source", "where is your knowledge", "knowledge comes from",
     "corpus", "what standard", "based on what standard", "knowledge base",
     "how many clauses", "how many terms", "how many questions", "how many predicates",
-    "how many cases", "how many samples", "number of clauses", "number of terms",
-    "number of questions", "size of the knowledge base", "knowledge base size",
+    "how many cases", "how many samples", "how many rules", "how many items",
+    "number of clauses", "number of terms", "number of questions", "number of rules",
+    "size of the knowledge base", "knowledge base size", "how big is your knowledge base",
+    "how large is the knowledge base", "what is in your knowledge base",
     "alignment", "predicate alignment", "aligned", "which predicates aligned",
+    "alignment with the standard",
     "overlap rule", "when do two occupancy windows overlap", "when do occupancy windows overlap",
+    "when do windows overlap", "do touching windows overlap", "does touching count as overlap",
     "do you judge congestion", "do you judge delay", "is congestion judged", "is delay judged",
     "count as congestion", "count as delay", "can you judge congestion", "can you judge delay",
+    "do you evaluate congestion", "can you measure congestion",
+    "does congestion count", "does delay count",
 )
 
 
@@ -296,7 +315,7 @@ def looks_meta_en(text: str) -> bool:
     if _pred_in(t) and (any(k in low for k in ("clause", "defined", "definition", "source", "where"))
                         or re.match(r"^\s*(?:what\s+is|what's|define)\b", low)):
         return True
-    return any(c in low for c in _META_CUES)
+    return any(c.lower() in low for c in _META_CUES)
 
 
 def answer_meta_en(text: str, Answer):
@@ -310,30 +329,41 @@ def answer_meta_en(text: str, Answer):
                  or re.match(r"^\s*(?:what\s+is|what's|define)\b", low)):
         body, kind = _answer_clause_en(pred), "clause_of_pred"
     elif any(k in low for k in ("statistical caliber", "statistics caliber", "statistical convention",
-                                "statistical scope", "statistical definition", "caliber of the statistics")):
+                                "statistical scope", "statistical definition", "statistics standard",
+                                "statistical standard", "statistical basis", "caliber of the statistics")):
         body, kind = _stat_caliber_en(c), "stat_caliber"
-    elif "overlap rule" in low or low.startswith("when do ") and "overlap" in low:
+    elif ("overlap rule" in low or ("overlap" in low and any(
+            k in low for k in ("when do", "touching", "count as")))):
         body, kind = _overlap_rule_en(), "overlap_rule"
     elif ("congestion" in low or "delay" in low) and any(
-            k in low for k in ("judge", "count as", "do you", "can you", "is it", "is congestion", "is delay")):
+            k in low for k in ("judge", "count as", "count", "do you", "can you", "is it", "is congestion",
+                               "is delay", "evaluate", "measure")):
         word = "congestion" if "congestion" in low else "delay"
         body, kind = _not_judged_en(word), "not_judged"
-    elif any(k in low for k in ("license", "licence", "open source", "open-source", "copyright")):
+    elif any(k in low for k in ("license", "licence", "open source", "open-source", "copyright",
+                                "can i reuse", "permission to use", "commercial use")):
         body, kind = _license_en(), "license"
-    elif any(k in low for k in ("schema", "fields", "response format", "what does the api return")):
+    elif any(k in low for k in ("schema", "fields", "response format", "what does the api return",
+                                "output format", "json format", "response structure", "answer fields",
+                                "contract fields")):
         body, kind = _schema_en(), "schema"
     elif (any(k in low for k in ("api", "http", "endpoint", "batch", "jsonl", "how to call",
-                                 "how can i call", "how do i call", "interface", "integrate"))):
+                                 "how can i call", "how do i call", "interface", "integrate",
+                                 "rest api", "local server", "web interface", "command line"))):
         body, kind = _api_en(), "api"
     elif any(k in low for k in ("private deploy", "private deployment", "deploy privately", "on-prem",
                                 "on prem", "offline", "intranet", "dependencies", "requires internet",
                                 "require internet", "need internet", "network connection", "run locally",
                                 "local deployment", "use it privately", "private use",
+                                "self-hosted", "self hosted", "no internet", "without internet",
+                                "air-gapped", "data privacy", "keeps data local", "standalone",
                                 "deploy", "deployment")):
         body, kind = _deploy_en(), "deploy"
-    elif any(k in low for k in ("alignment", "predicate alignment", "aligned")):
+    elif any(k in low for k in ("alignment", "predicate alignment", "aligned",
+                                "alignment with the standard")):
         body, kind = _alignment_en(), "alignment"
-    elif any(k in low for k in ("how many", "number of", "size of", "knowledge base size")):
+    elif any(k in low for k in ("how many", "number of", "size of", "knowledge base size",
+                                "how big", "how large", "what is in your knowledge base")):
         body, kind = _scale_en(c), "scale"
     else:
         body, kind = _corpus_en(c), "corpus"
@@ -347,9 +377,12 @@ _HANDOFF_EN: dict[str, dict] = {
     "prediction": {
         "kind_en": "prediction",
         "cues": (r"\bpredict(?:ion|ing)?\b", r"\bforecast(?:ing)?\b",
-                 r"\bwill\b.{0,35}\b(?:be late|delay\w*|congest\w*|jam\w*|busy)\b",
-                 r"\btomorrow\b.{0,30}\b(?:traffic|congest\w*|delay\w*|jam\w*)\b",
-                 r"\bhow long\b.{0,20}\bdelay\w*\b", r"\bwhen\b.{0,20}\b(?:delay\w*|congest\w*)\b"),
+                 r"\bwill\b.{0,35}\b(?:be late|delayed|be delayed|delay\w*|congest\w*|jam\w*|busy|crowded)\b",
+                 r"\btomorrow\b.{0,30}\b(?:traffic|congest\w*|delay\w*|jam\w*|busy)\b",
+                 r"\bhow long\b.{0,20}\bdelay\w*\b", r"\bwhen\b.{0,20}\b(?:delay\w*|congest\w*)\b",
+                 r"\beta\b", r"\bexpected\s+(?:delay|arrival\s+time)\b",
+                 r"\barrival\s+time\s+prediction\b", r"\bdelay\s+prediction\b",
+                 r"\bprobability\b.{0,25}\bdelay\b", r"\bchance\b.{0,20}\bdelay\b"),
         "need": "historical operations data (arrival/departure times, delay records) + external variables such as weather/events + a calibrated forecasting model",
         "from_where": "dispatch-system logs, AFC/toll-gate records, weather and event ledgers",
         "why_not": "Prediction asks what will happen in the future, while this system only checks whether supplied values are self-consistent—it has no time series and no probabilistic model, so answering would be fabrication.",
@@ -358,11 +391,14 @@ _HANDOFF_EN: dict[str, dict] = {
     },
     "optimization": {
         "kind_en": "optimization",
-        "cues": (r"\boptimi[sz](?:e|ation|ing)\b", r"\bbest\s+(?:timetable|schedule|plan|order)\b",
-                 r"\bhow\s+(?:to|should\s+i)\s+(?:schedule|plan|adjust|re-?plan|dispatch)\b",
-                 r"\bsignal\s+timing\b", r"\breschedule\b", r"\bwhich\s+(?:plan|scheme)\s+is\s+best\b",
+        "cues": (r"\boptimi[sz](?:e|ation|ing)\b", r"\bbest\s+(?:timetable|schedule|plan|order|way\s+to\s+schedule)\b",
+                 r"\bhow\s+(?:to|should\s+i|should\s+we)\s+(?:schedule|plan|adjust|re-?plan|dispatch|allocate|optimize)\b",
+                 r"\bsignal\s+(?:timing|plan)\b", r"\breschedule\b", r"\bwhich\s+(?:plan|scheme)\s+is\s+best\b",
                  r"\bchoose\s+the\s+best\s+(?:plan|scheme|alternative)\b", r"\bscheme\s+comparison\b",
-                 r"\bcompare\s+(?:the\s+)?(?:plans?|schemes?|alternatives?)\b"),
+                 r"\bcompare\s+(?:the\s+)?(?:plans?|schemes?|alternatives?)\b",
+                 r"\btimetable\s+optimi[sz]ation\b", r"\bschedule\s+optimi[sz]ation\b",
+                 r"\bminimi[sz]e\b.{0,25}\bdelay\b", r"\bimprove\s+(?:the\s+)?timetable\b",
+                 r"\b(?:resource|capacity)\s+allocat(?:e|ion)\b"),
         "need": "decision variables, an objective function (minimise total delay? maximise throughput?), a constraint set, and a solver",
         "from_where": "timetable-planning software, optimisation solvers (MILP/CP), or empirical rule bases",
         "why_not": "This system only enumerates orderings on a very small single-track example (≤8 trains) to minimise total delay; it does not plan a whole line or choose your objective—that is an operational decision, not fact checking.",
@@ -371,10 +407,13 @@ _HANDOFF_EN: dict[str, dict] = {
     },
     "realtime": {
         "kind_en": "real-time status",
-        "cues": (r"\breal[- ]?time\b", r"\bis\s+the\s+(?:live|current)\s+data\b",
-                 r"\bhow many trains\b.{0,20}\b(?:now|currently|on the line)\b",
-                 r"\bcurrently\b.{0,20}\b(?:running|on the line|in service)\b",
-                 r"\bcurrent\s+(?:status|trains?|situation)\b", r"\bright now\b.{0,20}\b(?:train|line|traffic)\b"),
+        "cues": (r"\breal[- ]?time\b", r"\blive\s+(?:status|data|occupancy|trains?|feed|updates?)\b",
+                 r"\bis\s+the\s+(?:live|current)\s+data\b",
+                 r"\bhow many trains\b.{0,20}\b(?:now|currently|on the line|running|operating|in service)\b",
+                 r"\bcurrently\b.{0,20}\b(?:running|on the line|in service|operating)\b",
+                 r"\bcurrent\s+(?:status|trains?|situation|delay|occupancy|running)\b",
+                 r"\bright now\b.{0,20}\b(?:train|line|traffic)\b",
+                 r"\bnow\b.{0,20}\b(?:delayed|running|congested)\b"),
         "need": "a real-time data feed (train positions, signal states, occupancy states) plus update frequency and latency conventions",
         "from_where": "centralised traffic control (CTC), signalling systems, on-board positioning",
         "why_not": "This system's knowledge is static clauses plus the facts you supply; it has no data stream. It can compute a conclusion for the windows you give, but it does not know how many trains are on the line right now.",
@@ -383,8 +422,12 @@ _HANDOFF_EN: dict[str, dict] = {
     "data_request": {
         "kind_en": "external data / dataset",
         "cues": (r"\bgive\s+me\b.{0,20}\bdata\b", r"\bprovide\b.{0,20}\bdata\b", r"\bdownload\s+data\b",
-                 r"\bexport\s+data\b", r"\braw\s+data\b", r"\bdataset\b", r"\bprovincial\b.{0,20}\bdata\b",
-                 r"\bobservation\s+data\b", r"\btraffic\s+volume\s+data\b", r"\bgive\s+me\s+the\s+data\b"),
+                 r"\bexport\s+data\b", r"\braw\s+data\b", r"\bdataset\b", r"\bdata\s+set\b",
+                 r"\bprovincial\b.{0,20}\b(?:data|statistics)\b",
+                 r"\bobservation\s+data\b", r"\btraffic\s+volume\s+data\b", r"\bgive\s+me\s+the\s+data\b",
+                 r"\bcan\s+i\s+(?:get|have|download|access)\b.{0,25}\b(?:stats?|statistics|data|dataset|records)\b",
+                 r"\bshare\b.{0,20}\bdata\b", r"\btraffic\s+statistics\b", r"\bflow\s+data\b",
+                 r"\bvolume\s+data\b", r"\btraffic\s+records\b"),
         "need": "provincial traffic-volume observations (fields, time resolution, statistical caliber, version) plus licensing and update conventions",
         "from_where": "transport-authority statistical yearbooks, road-network detector platforms, toll-gate / gantry records and similar business systems",
         "why_not": "This system carries only rule clauses and local example data—no provincial observation dataset, and no web crawling. If it cannot give the data, it says so; it will not fabricate a table.",
@@ -393,9 +436,11 @@ _HANDOFF_EN: dict[str, dict] = {
     },
     "chitchat": {
         "kind_en": "open-ended chat / subjective evaluation",
-        "cues": (r"\bwrite\b.{0,20}\b(?:poem|story|copy|essay|joke|article|report)\b", r"\btell\s+me\s+a\s+joke\b",
-                 r"\btranslate\b", r"\bwhat\s+do\s+you\s+think\b", r"\bhow\s+do\s+you\s+feel\b",
-                 r"\b(?:weather|rain|raining|snow|sunny)\b", r"\bchat\s+with\s+me\b", r"\bwrite\s+me\b", r"\bstory\b"),
+        "cues": (r"\bwrite\b.{0,20}\b(?:poem|story|copy|essay|joke|article|report|letter|email|song|novel|script|blog)\b",
+                 r"\btell\s+me\s+a\s+joke\b", r"\btranslate\b", r"\bwhat\s+do\s+you\s+think\b",
+                 r"\bhow\s+do\s+you\s+feel\b", r"\bhow\s+are\s+you\b",
+                 r"\b(?:weather|rain|raining|snow|sunny)\b", r"\bchat\s+with\s+me\b", r"\bwrite\s+me\b",
+                 r"\bstory\b", r"\bwho\s+won\b", r"\brecommend\b.{0,20}\b(?:movie|book|restaurant|food|place)\b"),
         "need": "— (not missing data: this kind of question has no checkable right/wrong answer)",
         "from_where": "a general-purpose conversational model",
         "why_not": "This system only makes checkable judgements: a conclusion either points to a clause and line, or is recomputable, or states what is missing. Subjective evaluation and creative writing have no truth value to verify.",
@@ -404,9 +449,12 @@ _HANDOFF_EN: dict[str, dict] = {
     },
     "boundary": {
         "kind_en": "capability boundary (can it replace people)",
-        "cues": (r"\breplace\s+(?:the\s+)?(?:dispatcher|dispatchers|humans?|operators?|staff)\b",
-                 r"\btake\s+over\b.{0,20}\b(?:dispatch|operations?)\b", r"\bcan\s+(?:you|it)\s+replace\b",
-                 r"\bwill\s+(?:you|it)\s+replace\b"),
+        "cues": (r"\breplace\s+(?:the\s+)?(?:dispatcher|dispatchers|humans?|operators?|staff|workers?)\b",
+                 r"\btake\s+over\b.{0,20}\b(?:dispatch|operations?|control)\b",
+                 r"\bcan\s+(?:you|it|this\s+system)\s+replace\b",
+                 r"\bwill\s+(?:you|it|this\s+system|ai)\s+replace\b",
+                 r"\bwithout\s+(?:a\s+)?dispatchers?\b",
+                 r"\breplace\s+(?:a\s+)?dispatcher\b"),
         "need": "— (not missing data: this system has no live feed and does not forecast or re-plan timetables)",
         "from_where": "live data lives in CTC / signalling systems; timetable planning lives in scheduling software—this system connects to neither",
         "why_not": "It only makes four kinds of checkable judgement: capacity / minimum headway / speeding / topology reachability. A conclusion says whether the numbers and constraint you supplied are self-consistent—not what is happening on the line now, and it does not plan timetables for you.",
@@ -416,7 +464,9 @@ _HANDOFF_EN: dict[str, dict] = {
     "transfer_time": {
         "kind_en": "transfer-time calculation",
         "cues": (r"\btransfer\s+(?:time|duration|walking\s+time)\b", r"\bhow\s+long\b.{0,20}\btransfer\b",
-                 r"\bwalking\s+time\b.{0,20}\btransfer\b", r"\btransfer\b.{0,20}\bhow\s+long\b"),
+                 r"\bwalking\s+time\b.{0,20}\btransfer\b", r"\btransfer\b.{0,20}\bhow\s+long\b",
+                 r"\btime\s+to\s+transfer\b", r"\btransfer\s+takes?\b",
+                 r"\bplatform\s+change\s+time\b"),
         "need": "walking distance/time between platforms (station layout and walking facilities), waiting time, connecting service times and headways, transfer-station layout",
         "from_where": "hub/station layout drawings and pedestrian simulations, bus and rail timetables, AFC card records",
         "why_not": "This system only judges capacity / minimum headway / speeding / topology reachability; transfer time is travel-time modelling—forcing an average walking speed would produce a falsely precise number.",

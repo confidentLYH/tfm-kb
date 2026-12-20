@@ -1,7 +1,7 @@
 """N95（D-110）：中英文双语兼容——英文问句走同一条确定性管线，英文结果附中文原答。
 
 覆盖：
-- 英文侧车覆盖全部 72 条术语（42 A + 30 P），英文释义带中文原文与出处，不改写 A 级原文；
+- 英文侧车覆盖全部术语（N96 后 80 条：42 A + 38 P），英文释义带中文原文与出处，不改写 A 级原文；
 - 英文四类判定 / 计算 / 可达性与中文规范句逐项同判（verdict、proof 数值一致）；
 - 英文能力自述 / 元信息 / 转交 / 诚信护栏与中文版同源、同边界；
 - 认不出的英文问法如实说边界（en_unsupported），不猜、不套默认口径；
@@ -32,11 +32,11 @@ def _assert_en_caveats(q: str, require: bool = True):
 
 
 class TestEnglishTermsSidecar:
-    def test_侧车覆盖全部72条且无多余(self):
+    def test_侧车覆盖全部80条且无多余(self):
         zh = {t["term"] for t in [json.loads(l) for l in open(
             terms.path(), encoding="utf-8") if l.strip()]}
         en = terms_en.load()
-        assert set(en) == zh and len(en) == 72
+        assert set(en) == zh and len(en) == 80
         assert all(g.en.strip() and g.def_en.strip() for g in en.values())
 
     def test_英文释义_项目定义P级(self):
@@ -78,7 +78,7 @@ class TestEnglishTermsSidecar:
         a = answer("What is quantum computing?")
         assert a.action == "refuse" and a.mode == "definition" and a.grade == "D"
         assert "no_term" in a.codes
-        assert "not included" in a.text and "72 terms" in a.text
+        assert "not included" in a.text and "80 terms" in a.text
         assert "库里没有" not in a.text and "这句我没读准" not in a.text
 
     def test_What_is_Occupancy走谓词条款(self):
@@ -100,7 +100,7 @@ class TestEnglishCapabilityMeta:
     def test_元信息_规模与契约(self):
         a = answer("How many clauses and terms do you have?")
         assert a.mode == "meta" and a.detail["meta"]["kind"] == "scale"
-        assert "clauses 53" in a.text and "terms 72" in a.text and "questions 116" in a.text
+        assert "clauses 53" in a.text and "terms 80" in a.text and "questions 116" in a.text
         b = answer("What is your schema?")
         assert b.mode == "meta" and b.detail["meta"]["kind"] == "schema"
         assert "1.4" in b.text and "`caveats`" in b.text
@@ -111,7 +111,7 @@ class TestEnglishCapabilityMeta:
     def test_元信息_数据来源_许可_私有部署(self):
         a = answer("Where does your data come from?")
         assert a.mode == "meta" and a.detail["meta"]["kind"] == "corpus"
-        assert "53 rows" in a.text and "72 terms" in a.text and "116 questions" in a.text
+        assert "53 rows" in a.text and "80 terms" in a.text and "116 questions" in a.text
         b = answer("What is your license?")
         assert b.mode == "meta" and b.detail["meta"]["kind"] == "license"
         assert "No `LICENSE`" in b.text and "no open-source license" in b.text

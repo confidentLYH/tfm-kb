@@ -1,0 +1,295 @@
+{"alias": "traveller", "term": "乘客"}
+{"alias": "traveler", "term": "乘客"}
+{"alias": "passenger location", "term": "乘客的位置"}
+{"alias": "passenger's destination", "term": "乘客的目的地"}
+{"alias": "trip destination", "term": "乘客的目的地"}
+{"alias": "operations control center", "term": "运营控制中心"}
+{"alias": "operation control centre", "term": "运营控制中心"}
+{"alias": "operation control center", "term": "运营控制中心"}
+{"alias": "control center", "term": "运营控制中心"}
+{"alias": "control centre", "term": "运营控制中心"}
+{"alias": "occ", "term": "运营控制中心"}
+{"alias": "rail operation staff", "term": "轨道运营人员"}
+{"alias": "railway operations staff", "term": "轨道运营人员"}
+{"alias": "railway operating staff", "term": "轨道运营人员"}
+{"alias": "station personnel", "term": "站务人员"}
+{"alias": "station worker", "term": "站务人员"}
+{"alias": "station attendant", "term": "站务人员"}
+{"alias": "train operator", "term": "列车驾驶员"}
+{"alias": "locomotive driver", "term": "列车驾驶员"}
+{"alias": "maintenance personnel", "term": "维护工人"}
+{"alias": "maintenance staff", "term": "维护工人"}
+{"alias": "maintenance technician", "term": "维护工人"}
+{"alias": "railway train", "term": "列车"}
+{"alias": "train location", "term": "列车位置"}
+{"alias": "location of the train", "term": "列车位置"}
+{"alias": "train number", "term": "车次"}
+{"alias": "trip number", "term": "车次"}
+{"alias": "service number", "term": "车次"}
+{"alias": "vehicle speed", "term": "列车速度"}
+{"alias": "train velocity", "term": "列车速度"}
+{"alias": "speed of the train", "term": "列车速度"}
+{"alias": "acceleration", "term": "列车加速度"}
+{"alias": "acceleration of the train", "term": "列车加速度"}
+{"alias": "passenger capacity", "term": "列车容量"}
+{"alias": "carrying capacity", "term": "列车容量"}
+{"alias": "capacity of a train", "term": "列车容量"}
+{"alias": "capacity of the train", "term": "列车容量"}
+{"alias": "stopping station", "term": "停靠站"}
+{"alias": "subway", "term": "地铁"}
+{"alias": "underground railway", "term": "地铁"}
+{"alias": "metro system", "term": "地铁"}
+{"alias": "light rail transit", "term": "轻轨"}
+{"alias": "lrt", "term": "轻轨"}
+{"alias": "streetcar", "term": "有轨电车"}
+{"alias": "tramway", "term": "有轨电车"}
+{"alias": "tramcar", "term": "有轨电车"}
+{"alias": "high speed train", "term": "高速列车"}
+{"alias": "bullet train", "term": "高速列车"}
+{"alias": "high-speed rail train", "term": "高速列车"}
+{"alias": "conventional train", "term": "普速列车"}
+{"alias": "regular train", "term": "普速列车"}
+{"alias": "ordinary train", "term": "普速列车"}
+{"alias": "normal-speed train", "term": "普速列车"}
+{"alias": "heavy haul train", "term": "重载列车"}
+{"alias": "heavy freight train", "term": "重载列车"}
+{"alias": "maglev", "term": "磁悬浮列车"}
+{"alias": "magnetic levitation train", "term": "磁悬浮列车"}
+{"alias": "signalling equipment", "term": "信号设备"}
+{"alias": "signaling equipment", "term": "信号设备"}
+{"alias": "signal devices", "term": "信号设备"}
+{"alias": "railway signal system", "term": "信号设备"}
+{"alias": "signal system", "term": "信号设备"}
+{"alias": "trackside devices", "term": "轨旁设备"}
+{"alias": "wayside equipment", "term": "轨旁设备"}
+{"alias": "wayside devices", "term": "轨旁设备"}
+{"alias": "train control system", "term": "列控设备"}
+{"alias": "train control devices", "term": "列控设备"}
+{"alias": "onboard control equipment", "term": "列控设备"}
+{"alias": "railway station", "term": "车站"}
+{"alias": "train station", "term": "车站"}
+{"alias": "rail station", "term": "车站"}
+{"alias": "line segment", "term": "线路段"}
+{"alias": "railway section", "term": "线路段"}
+{"alias": "rail section", "term": "线路段"}
+{"alias": "railway track", "term": "轨道"}
+{"alias": "rail track", "term": "轨道"}
+{"alias": "permanent way", "term": "轨道"}
+{"alias": "railway switch", "term": "道岔"}
+{"alias": "track switch", "term": "道岔"}
+{"alias": "switch", "term": "道岔"}
+{"alias": "rail transit control center", "term": "轨道交通控制中心"}
+{"alias": "railway transit control centre", "term": "轨道交通控制中心"}
+{"alias": "railway transit control center", "term": "轨道交通控制中心"}
+{"alias": "rail transit operations control centre", "term": "轨道交通控制中心"}
+{"alias": "rtcc", "term": "轨道交通控制中心"}
+{"alias": "traffic dispatcher", "term": "调度员"}
+{"alias": "train dispatcher", "term": "调度员"}
+{"alias": "rail dispatcher", "term": "调度员"}
+{"alias": "dispatch zone", "term": "调度区域"}
+{"alias": "dispatching area", "term": "调度区域"}
+{"alias": "control area", "term": "调度区域"}
+{"alias": "dispatch district", "term": "调度区域"}
+{"alias": "scheduled timetable", "term": "计划运行图"}
+{"alias": "planned schedule", "term": "计划运行图"}
+{"alias": "planned train graph", "term": "计划运行图"}
+{"alias": "nominal timetable", "term": "计划运行图"}
+{"alias": "actual schedule", "term": "实际执行时刻表"}
+{"alias": "executed timetable", "term": "实际执行时刻表"}
+{"alias": "real timetable", "term": "实际执行时刻表"}
+{"alias": "operational timetable", "term": "实际执行时刻表"}
+{"alias": "dispatch order", "term": "调度指令"}
+{"alias": "dispatch command", "term": "调度指令"}
+{"alias": "operating instruction", "term": "调度指令"}
+{"alias": "traffic instruction", "term": "调度指令"}
+{"alias": "incident area", "term": "事故区域"}
+{"alias": "accident zone", "term": "事故区域"}
+{"alias": "incident zone", "term": "事故区域"}
+{"alias": "emergency unit", "term": "应急响应单元"}
+{"alias": "emergency response team", "term": "应急响应单元"}
+{"alias": "first response unit", "term": "应急响应单元"}
+{"alias": "contingency plan", "term": "应急预案"}
+{"alias": "emergency response plan", "term": "应急预案"}
+{"alias": "emergency procedure", "term": "应急预案"}
+{"alias": "traffic limitation", "term": "交通限制"}
+{"alias": "traffic control restriction", "term": "交通限制"}
+{"alias": "movement restriction", "term": "交通限制"}
+{"alias": "block section", "term": "轨道区段"}
+{"alias": "block", "term": "轨道区段"}
+{"alias": "railway block section", "term": "轨道区段"}
+{"alias": "track circuit section", "term": "轨道区段"}
+{"alias": "track block", "term": "轨道区段"}
+{"alias": "path conflict", "term": "路径冲突"}
+{"alias": "route clash", "term": "路径冲突"}
+{"alias": "path clash", "term": "路径冲突"}
+{"alias": "conflict of routes", "term": "路径冲突"}
+{"alias": "traffic priority", "term": "通行优先级"}
+{"alias": "right of way", "term": "通行优先级"}
+{"alias": "passage priority", "term": "通行优先级"}
+{"alias": "passing priority", "term": "通行优先级"}
+{"alias": "road traffic", "term": "交通"}
+{"alias": "vehicular traffic", "term": "交通"}
+{"alias": "capacity limit", "term": "容量"}
+{"alias": "max capacity", "term": "容量"}
+{"alias": "maximum capacity", "term": "容量"}
+{"alias": "line capacity", "term": "容量"}
+{"alias": "section capacity", "term": "容量"}
+{"alias": "network capacity", "term": "容量"}
+{"alias": "min headway", "term": "最小间隔"}
+{"alias": "minimum gap", "term": "最小间隔"}
+{"alias": "min gap", "term": "最小间隔"}
+{"alias": "minimum separation", "term": "最小间隔"}
+{"alias": "min separation", "term": "最小间隔"}
+{"alias": "headway requirement", "term": "最小间隔"}
+{"alias": "headway constraint", "term": "最小间隔"}
+{"alias": "safety headway", "term": "最小间隔"}
+{"alias": "minimum following headway", "term": "最小间隔"}
+{"alias": "speeding", "term": "超速"}
+{"alias": "over-speed", "term": "超速"}
+{"alias": "excessive speed", "term": "超速"}
+{"alias": "speed violation", "term": "超速"}
+{"alias": "exceeding speed limit", "term": "超速"}
+{"alias": "occupancy period", "term": "占用窗"}
+{"alias": "occupation window", "term": "占用窗"}
+{"alias": "occupancy interval", "term": "占用窗"}
+{"alias": "occupancy time window", "term": "占用窗"}
+{"alias": "time window", "term": "占用窗"}
+{"alias": "busy period", "term": "占用窗"}
+{"alias": "occupation interval", "term": "占用窗"}
+{"alias": "occupancy time", "term": "占用窗"}
+{"alias": "calibre", "term": "口径"}
+{"alias": "measurement caliber", "term": "口径"}
+{"alias": "caliber definition", "term": "口径"}
+{"alias": "traffic semantic representation language", "term": "TSRL"}
+{"alias": "traffic semantic representation", "term": "TSRL"}
+{"alias": "t-srl", "term": "TSRL"}
+{"alias": "capacity margin", "term": "余量"}
+{"alias": "remaining capacity", "term": "余量"}
+{"alias": "spare capacity", "term": "余量"}
+{"alias": "headroom", "term": "余量"}
+{"alias": "buffer margin", "term": "余量"}
+{"alias": "traffic demand", "term": "需求"}
+{"alias": "travel demand", "term": "需求"}
+{"alias": "transport demand", "term": "需求"}
+{"alias": "volume demand", "term": "需求"}
+{"alias": "requested capacity", "term": "需求"}
+{"alias": "half open interval", "term": "开闭区间"}
+{"alias": "half-open range", "term": "开闭区间"}
+{"alias": "left-closed right-open interval", "term": "开闭区间"}
+{"alias": "left closed right open interval", "term": "开闭区间"}
+{"alias": "semi-open interval", "term": "开闭区间"}
+{"alias": "directional scope", "term": "方向口径"}
+{"alias": "direction scope", "term": "方向口径"}
+{"alias": "direction rule", "term": "方向口径"}
+{"alias": "directional convention", "term": "方向口径"}
+{"alias": "direction setting", "term": "方向口径"}
+{"alias": "direction convention rule", "term": "方向口径"}
+{"alias": "train delay", "term": "晚点"}
+{"alias": "lateness", "term": "晚点"}
+{"alias": "late running", "term": "晚点"}
+{"alias": "train lateness", "term": "晚点"}
+{"alias": "traffic congestion", "term": "拥堵"}
+{"alias": "traffic jam", "term": "拥堵"}
+{"alias": "gridlock", "term": "拥堵"}
+{"alias": "handoff sheet", "term": "转交"}
+{"alias": "handoff response", "term": "转交"}
+{"alias": "referral notice", "term": "转交"}
+{"alias": "handoff notice", "term": "转交"}
+{"alias": "interval overlap", "term": "重叠"}
+{"alias": "time overlap", "term": "重叠"}
+{"alias": "window overlap", "term": "重叠"}
+{"alias": "overlap interval", "term": "重叠"}
+{"alias": "cycle time", "term": "信号周期"}
+{"alias": "signal cycle length", "term": "信号周期"}
+{"alias": "traffic signal cycle", "term": "信号周期"}
+{"alias": "signal cycle time", "term": "信号周期"}
+{"alias": "green-to-cycle ratio", "term": "绿信比"}
+{"alias": "effective green ratio", "term": "绿信比"}
+{"alias": "green split", "term": "绿信比"}
+{"alias": "saturation flow rate", "term": "饱和流率"}
+{"alias": "base saturation flow", "term": "饱和流率"}
+{"alias": "saturation flow value", "term": "饱和流率"}
+{"alias": "los", "term": "服务水平"}
+{"alias": "traffic service level", "term": "服务水平"}
+{"alias": "service level of traffic", "term": "服务水平"}
+{"alias": "time headway", "term": "车头时距"}
+{"alias": "vehicle headway", "term": "车头时距"}
+{"alias": "train headway", "term": "车头时距"}
+{"alias": "service headway", "term": "车头时距"}
+{"alias": "traffic flow volume", "term": "交通量"}
+{"alias": "volume of traffic", "term": "交通量"}
+{"alias": "traffic count", "term": "交通量"}
+{"alias": "vehicular volume", "term": "交通量"}
+{"alias": "traffic volume count", "term": "交通量"}
+{"alias": "vehicular density", "term": "交通密度"}
+{"alias": "vehicle density", "term": "交通密度"}
+{"alias": "traffic stream density", "term": "交通密度"}
+{"alias": "public transport", "term": "公共交通"}
+{"alias": "public transportation", "term": "公共交通"}
+{"alias": "mass transit", "term": "公共交通"}
+{"alias": "public transit system", "term": "公共交通"}
+{"alias": "multimodal transportation", "term": "多式联运"}
+{"alias": "multimodal transit", "term": "多式联运"}
+{"alias": "intermodal transport", "term": "多式联运"}
+{"alias": "combined transport", "term": "多式联运"}
+{"alias": "multimodal transport", "term": "多式联运"}
+{"alias": "transit transfer", "term": "换乘"}
+{"alias": "interchange", "term": "换乘"}
+{"alias": "transfer between services", "term": "换乘"}
+{"alias": "transfer trip", "term": "换乘"}
+{"alias": "changing trains", "term": "换乘"}
+{"alias": "change of trains", "term": "换乘"}
+{"alias": "storage track", "term": "停车线"}
+{"alias": "stabling track", "term": "停车线"}
+{"alias": "parking line", "term": "停车线"}
+{"alias": "holding track", "term": "停车线"}
+{"alias": "degree of saturation", "term": "饱和度"}
+{"alias": "saturation ratio", "term": "饱和度"}
+{"alias": "v/c ratio", "term": "饱和度"}
+{"alias": "volume-to-capacity ratio", "term": "饱和度"}
+{"alias": "vc ratio", "term": "饱和度"}
+{"alias": "green-wave", "term": "绿波带"}
+{"alias": "green wave band", "term": "绿波带"}
+{"alias": "signal progression", "term": "绿波带"}
+{"alias": "green band", "term": "绿波带"}
+{"alias": "progression band", "term": "绿波带"}
+{"alias": "train route", "term": "进路"}
+{"alias": "rail route", "term": "进路"}
+{"alias": "route path", "term": "进路"}
+{"alias": "railway route", "term": "进路"}
+{"alias": "alternative comparison", "term": "方案比选"}
+{"alias": "scheme evaluation", "term": "方案比选"}
+{"alias": "plan comparison", "term": "方案比选"}
+{"alias": "comparison of schemes", "term": "方案比选"}
+{"alias": "options comparison", "term": "方案比选"}
+{"alias": "comparison of alternatives", "term": "方案比选"}
+{"alias": "alternatives comparison", "term": "方案比选"}
+{"alias": "maximum permitted speed", "term": "限速"}
+{"alias": "posted speed limit", "term": "限速"}
+{"alias": "speed cap", "term": "限速"}
+{"alias": "allowed speed", "term": "限速"}
+{"alias": "max speed", "term": "限速"}
+{"alias": "railway platform", "term": "站台"}
+{"alias": "station platform", "term": "站台"}
+{"alias": "boarding platform", "term": "站台"}
+{"alias": "train platform", "term": "站台"}
+{"alias": "coach", "term": "车厢"}
+{"alias": "railcar", "term": "车厢"}
+{"alias": "train car", "term": "车厢"}
+{"alias": "passenger car", "term": "车厢"}
+{"alias": "station dwell time", "term": "停站时间"}
+{"alias": "stopping time", "term": "停站时间"}
+{"alias": "stop time", "term": "停站时间"}
+{"alias": "dwelling time", "term": "停站时间"}
+{"alias": "service interval", "term": "发车间隔"}
+{"alias": "dispatch headway", "term": "发车间隔"}
+{"alias": "departure interval", "term": "发车间隔"}
+{"alias": "train departure interval", "term": "发车间隔"}
+{"alias": "journey time", "term": "旅行时间"}
+{"alias": "trip time", "term": "旅行时间"}
+{"alias": "running time", "term": "旅行时间"}
+{"alias": "mean speed", "term": "平均速度"}
+{"alias": "transfer duration", "term": "换乘时间"}
+{"alias": "transfer walking time", "term": "换乘时间"}
+{"alias": "interchange time", "term": "换乘时间"}
+{"alias": "transferring time", "term": "换乘时间"}

@@ -4783,3 +4783,19 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：全量 **3002 passed / 0 failed**（2965→3002）；`check_all.ps1` `TOTAL=3002 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
 
 **遗留（如实）**：英文只覆盖已登记问法（词表外 `en_unsupported`，不猜不翻译）；不调用翻译模型或 LLM；英文术语 A 级为非官方意译、以中文条款原文为权威；中英混写走原中文管线；GitHub 远端 DNS 仍不可达，未 push。
+
+## N96（D-111）扩展双语词汇表：同义术语、槽位词与更多问法（2026-12-20）
+
+**背景**：用户要求「继续完善，扩展词汇表」。N95 只认登记过的英文问法，换个同义词（如 `capacity limit`、`track segment`、`subway`、`posted speed limit`、`is there a way from A to C`）就会落 `en_unsupported`。
+
+**改动**：
+- 新增 `data/terms/terms_en_aliases.jsonl`（295 条英文同义别名 → 中文术语，测试保证不撞车、不与正名冲突）与 `data/lexicon/en_vocabulary.jsonl`（16 个问句槽位、233 个词，同一说法不跨槽位双关）；新增 `src/tfm/modes/lexicon_en.py`（读取词汇表、按词长倒序整词匹配）。
+- `src/tfm/modes/terms_en.py`：并入英文别名索引；扩展定义句式与辨析句式；`target_of()` 剥离句尾 `meaning`/`definition`。
+- `src/tfm/modes/bilingual.py`：各题型翻译改为槽位驱动；新增 `_norm_units()`（kph/kmph/km per hour→km/h，mps/m per second→m/s）；支持范围窗 `T1 occupies 0-8`、`T1 uses [..]`、`from` 窗、重叠/可达性多种说法、`Capacity of track section BC is 2` 语序；`_SECTION_RE` 区段标识改为大小写敏感，避免 `of` 被读成区段。
+- `src/tfm/modes/meta_en.py`：扩充能力/元信息/转交八类 cues；`looks_capability_en()` 的 `what is this` 改为精确短句，避免 `What is this occupancy window?` 被误判能力自述。
+- 术语表 72→80：新增 8 条 P 级项目操作性定义（限速/站台/车厢/停站时间/发车间隔/旅行时间/平均速度/换乘时间），A 级恒 42 / P 级 38；英文侧车同步 80 条；`最小间隔` 的别名移除「发车间隔」防截胡；`tests/test_n86.py`、`tests/test_n91.py`、`tests/test_n95.py` 中 6 处硬编码 72 的旧断言同步改 80。
+- 新增 `tests/test_n96.py` 24 项；重跑 `tools/export_web.py` 更新 `web/` 为 80 条术语。
+
+**测试结果**：全量 **3026 passed / 0 failed**（3002→3026）；`check_all.ps1` 全绿（`TOTAL=3026 FAIL=0 ERR=0`）。
+
+**遗留（如实）**：英文同义识别仍只覆盖词表内说法（词表外仍 `en_unsupported` 或澄清）；不调用翻译模型、不新增推理规则；新增 8 条为 P 级项目操作性定义、不是标准条文；A 级仍恒 42（无新增原文不造 A 级）；`answer.py` 仍为 800 行护栏；GitHub 远端 DNS 仍不可达，未 push。

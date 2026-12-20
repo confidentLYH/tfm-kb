@@ -84,9 +84,10 @@ class TestPredictionCueWording:
 class TestTermsN91:
     NEW = ["停车线", "饱和度", "绿波带", "进路", "方案比选"]
 
-    def test_总数72_A级恒42(self):
+    def test_总数80_A级恒42(self):
+        # N91 收口后 72 条；N96 追加 8 条 P 级项目定义后 80 条，A 级仍恒 42
         rows = _rows()
-        assert len(rows) == 72
+        assert len(rows) == 80
         assert sum(1 for r in rows if r["source"]["kind"] == "clause") == 42
 
     def test_五条都在且全是项目定义(self):

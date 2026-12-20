@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from . import terms
@@ -61,6 +62,33 @@ def _path() -> Path:
     raise FileNotFoundError("找不到 data/terms/terms_en.jsonl（术语英文侧车）")
 
 
+def _alias_path() -> Path:
+    here = Path(__file__).resolve()
+    for p in (here.parents[3] / "data" / "terms" / "terms_en_aliases.jsonl",
+              Path("data") / "terms" / "terms_en_aliases.jsonl"):
+        if p.exists():
+            return p
+    return here.parents[3] / "data" / "terms" / "terms_en_aliases.jsonl"
+
+
+@lru_cache(maxsize=1)
+def load_aliases() -> tuple[tuple[str, str], ...]:
+    """N96：英文同义词表（`data/terms/terms_en_aliases.jsonl`）；文件缺失不拦核心（老版本兼容）。"""
+    p = _alias_path()
+    if not p.exists():
+        return ()
+    out: list[tuple[str, str]] = []
+    for line in p.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        raw = json.loads(line)
+        alias, term = str(raw.get("alias", "")).strip(), str(raw.get("term", "")).strip()
+        if alias and term:
+            out.append((alias, term))
+    return tuple(out)
+
+
 def load() -> dict[str, EnGloss]:
     global _CACHE
     if _CACHE is None:
@@ -101,6 +129,8 @@ def _key_index() -> dict[str, str]:
                 idx.setdefault(k, t.term)
     for k, term in EXTRA_ALIASES.items():
         idx.setdefault(_norm_en(k), term)
+    for alias, term in load_aliases():
+        idx.setdefault(_norm_en(alias), term)
     return idx
 
 
@@ -234,13 +264,22 @@ def _pair_answer(a: str, b: str, Answer):
 
 
 _PAIR_PATTERNS = (
-    re.compile(r"(?:difference\s+between|compare)\s+(.+?)\s+(?:and|with|vs\.?|versus)\s+(.+?)\s*\??$", re.I),
+    re.compile(r"(?:difference|distinction)\s+between\s+(.+?)\s+(?:and|with|vs\.?|versus)\s+(.+?)\s*\??$", re.I),
+    re.compile(r"(?:compare|contrast)\s+(.+?)\s+(?:and|with|vs\.?|versus|to)\s+(.+?)\s*\??$", re.I),
+    re.compile(r"how\s+(?:do|does)\s+(.+?)\s+differ\s+from\s+(.+?)\s*\??$", re.I),
     re.compile(r"^\s*(.+?)\s+(?:vs\.?|versus)\s+(.+?)\s*\??$", re.I),
 )
 _DEF_PATTERNS = (
+    re.compile(r"^\s*(?:what\s+is|what's)\s+(?:meant|intended)\s+by\s+(.+?)\s*\??$", re.I),
+    re.compile(r"^\s*(?:what\s+do\s+you\s+mean\s+by|what\s+does\s+.+?\s+mean\s+by)\s+(.+?)\s*\??$", re.I),
+    re.compile(r"^\s*what\s+does\s+(.+?)\s+stand\s+for\s*\??$", re.I),
+    re.compile(r"^\s*(?:can|could|would)\s+you\s+(?:please\s+)?define\s+(?:the\s+term\s+)?(.+?)\s*\??$", re.I),
+    re.compile(r"^\s*(?:please\s+)?define\s+(?:the\s+term\s+)?(.+?)\s*\??$", re.I),
+    re.compile(r"^\s*explain\s+(?:what\s+)?(.+?)\s+(?:is|means)\s*\??$", re.I),
     re.compile(r"^\s*(?:what\s+is|what's|what\s+are)\s+(?:the\s+)?(?:definition\s+of\s+)?(.+?)\s*\??$", re.I),
     re.compile(r"^\s*(?:define|explain)\s+(?:the\s+term\s+)?(.+?)\s*\??$", re.I),
     re.compile(r"^\s*what\s+does\s+(.+?)\s+mean\s*\??$", re.I),
+    re.compile(r"^\s*(?:give|tell)\s+me\s+(?:the\s+)?(?:meaning|definition)\s+of\s+(.+?)\s*\??$", re.I),
     re.compile(r"^\s*(?:the\s+)?(?:meaning|definition)\s+of\s+(.+?)\s*\??$", re.I),
     re.compile(r"^\s*(.+?)\s+(?:meaning|definition)\s*\??$", re.I),
 )
@@ -277,6 +316,7 @@ def target_of(text: str) -> str | None:
         if m:
             got = m.group(1).strip(" ?？.,\"'`")
             got = re.sub(r"^(?:the|a|an)\s+", "", got, flags=re.I)
+            got = re.sub(r"\s+(?:meaning|definition)$", "", got, flags=re.I)
             if got and len(got) <= 60 and not re.search(r"[.!?]$", got):
                 return got
     return None

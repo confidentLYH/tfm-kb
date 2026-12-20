@@ -27,18 +27,33 @@ from __future__ import annotations
 import re
 from dataclasses import replace
 
-from . import capability, lang, meta, meta_en, render_en, terms_en
+from . import capability, lang, lexicon_en, meta, meta_en, render_en, terms_en
+
+# N96（D-111）：同义说法全部来自 `data/lexicon/en_vocabulary.jsonl`，此处只引用槽位。
+_SEC = lexicon_en.alt("section_noun")
+_CAP = lexicon_en.alt("capacity")
+_DEM = lexicon_en.alt("demand")
+_HDW = lexicon_en.alt("headway")
+_SPD = lexicon_en.alt("speed")
+_LIM = lexicon_en.alt("limit")
+_WINV = lexicon_en.alt("window_verb")
+_OVL = lexicon_en.alt("overlap_verb")
+_EDGE = lexicon_en.alt("edge_noun")
 
 # ------------------------------------------------------------ 通用小工具
 _WINDOW_RE = re.compile(
-    r"(T\d+)\s*(?:occup(?:y|ies|ied)?|uses?|takes?|is\s+at|from)?\s*[:=]?\s*"
+    rf"(T\d+)\s*(?:{_WINV})?\s*(?:from\s*)?[:=]?\s*"
     r"([\[(])\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*([\])])",
     re.I,
 )
+_WINDOW_RANGE_RE = re.compile(
+    rf"\b(T\d+)\b\s*(?:(?:{_WINV})\s*)?(\d+(?:\.\d+)?)\s*(?:to|until|through|–|—|-)\s*(\d+(?:\.\d+)?)\b",
+    re.I,
+)
 _SECTION_RE = re.compile(
-    r"\b(?:section|segment|block)\s+([A-Z]{1,2})\b|\b([A-Z]{1,2})\s+(?:section|segment)\b")
+    rf"\b(?:{_SEC})\s+((?-i:[A-Z]{{1,2}}))\b|\b((?-i:[A-Z]{{1,2}}))\s+(?:{_SEC})\b", re.I)
 _TRAIN_RE = re.compile(r"\b(T\d+)\b")
-_EDGE_RE = re.compile(r"\b([A-Z]\d?)\s*(?:—|–|-|--|→)\s*([A-Z]\d?)\b")
+_EDGE_RE = re.compile(r"\b([A-Z]\d?)\s*(?:—|–|-|--|→|to)\s*([A-Z]\d?)\b")
 
 
 def _windows(t: str) -> list[str]:
@@ -46,7 +61,18 @@ def _windows(t: str) -> list[str]:
     for m in _WINDOW_RE.finditer(t):
         train, left, a, b, right = m.groups()
         out.append(f"{train} {left}{a},{b}{right}")
+    if not out:
+        for m in _WINDOW_RANGE_RE.finditer(t):
+            out.append(f"{m.group(1)} [{m.group(2)},{m.group(3)})")
     return out
+
+
+def _norm_units(t: str) -> str:
+    """把常见速度单位拼写归一成 km/h 与 m/s（只改单位记号，不改数字/语序）。"""
+    s = t
+    s = re.sub(r"\b(?:kilomet(?:er|re)s?\s+per\s+hour|km\s+per\s+hour|km/hr|kmph|kph)\b", "km/h", s, flags=re.I)
+    s = re.sub(r"\b(?:met(?:er|re)s?\s+per\s+second|m\s+per\s+second|m/sec|mps)\b", "m/s", s, flags=re.I)
+    return s
 
 
 def _section(t: str) -> str | None:
@@ -86,20 +112,27 @@ def _fmt(v: float) -> str:
 
 # ------------------------------------------------------------ 可达性 / 拓扑
 _RUN_HEAD = re.compile(
-    r"(?:(?:running|available|known|open|given)\s+)?(?:sections?|segments?|edges?)\s*[:=]\s*"
-    r"(.+?)(?:[;.]|\s+(?:can|could|is|are|does|do)\b|$)"
-    r"|(?:running|available|known|open|given)\s+(?:sections?|segments?|edges?)\s+"
-    r"(.+?)(?:[;.]|\s+(?:can|could|is|are|does|do)\b|$)", re.I)
+    rf"(?:(?:running|available|known|open|given)\s+)?(?:{_EDGE})\s*[:=]\s*"
+    r"(.+?)(?:[;.]|\s+(?:can|could|is|are|does|do|how)\b|$)"
+    rf"|(?:{_EDGE})\s+(?:are|is)\s+(.+?)(?:[;.]|\s+(?:can|could|is|are|does|do|how)\b|$)"
+    rf"|(?:running|available|known|open|given)\s+(?:sections?|segments?|edges?|links?|tracks?)\s+"
+    r"(.+?)(?:[;.]|\s+(?:can|could|is|are|does|do|how)\b|$)", re.I)
 _REACH_QUERY = (
     (re.compile(r"\b(?:can|could)\s+([A-Z]\d?)\s+reach\s+([A-Z]\d?)\b", re.I), False),
     (re.compile(r"\bis\s+([A-Z]\d?)\s+reachable\s+from\s+([A-Z]\d?)\b", re.I), True),
+    (re.compile(r"\b(?:can|could)\s+([A-Z]\d?)\s+be\s+reached\s+from\s+([A-Z]\d?)\b", re.I), True),
     (re.compile(r"\b(?:a\s+)?path\s+from\s+([A-Z]\d?)\s+to\s+([A-Z]\d?)\b", re.I), False),
+    (re.compile(r"\b(?:a\s+)?route\s+from\s+([A-Z]\d?)\s+to\s+([A-Z]\d?)\b", re.I), False),
+    (re.compile(r"\b(?:is\s+there|does\s+(?:a\s+)?(?:path|route|way|connection|link)|"
+                r"is\s+(?:a\s+)?(?:path|route|way|connection|link))\s+(?:exist\s+)?(?:a\s+)?"
+                r"(?:path|route|way|connection|link)?\s*from\s+([A-Z]\d?)\s+to\s+([A-Z]\d?)\b", re.I), False),
     (re.compile(r"\breachability\s+from\s+([A-Z]\d?)\s+to\s+([A-Z]\d?)\b", re.I), False),
-    (re.compile(r"\b(?:can|could)\s+([A-Z]\d?)\s+(?:get|go|travel)\s+to\s+([A-Z]\d?)\b", re.I), False),
-    (re.compile(r"\b(?:is|are)\s+([A-Z]\d?)\s+(?:connected|linked)\s+to\s+([A-Z]\d?)\b", re.I), False),
+    (re.compile(r"\b(?:can|could)\s+([A-Z]\d?)\s+(?:get|go|travel|access)\s+to\s+([A-Z]\d?)\b", re.I), False),
+    (re.compile(r"\b(?:can|could)\s+([A-Z]\d?)\s+(?:reach|access|arrive\s+at)\s+([A-Z]\d?)\b", re.I), False),
+    (re.compile(r"\b(?:is|are)\s+([A-Z]\d?)\s+(?:connected|linked)\s+(?:to|with)\s+([A-Z]\d?)\b", re.I), False),
 )
 _DECLARED_RE = re.compile(
-    r"\b(?:is\s+)?([A-Z]\d?)\s*(?:[—–-]|→)\s*([A-Z]\d?)\s+(?:a\s+)?(?:declared|known|valid|open)\s+(?:section|edge)\b",
+    rf"\b(?:is\s+)?([A-Z]\d?)\s*(?:[—–-]|→|to)\s*([A-Z]\d?)\s+(?:a\s+)?(?:declared|known|valid|open)\s+(?:{_SEC})\b",
     re.I)
 
 
@@ -107,7 +140,7 @@ def _tr_topology(t: str):
     head = _RUN_HEAD.search(t)
     edges: list[tuple[str, str]] = []
     if head:
-        span = head.group(1) or head.group(2) or ""
+        span = head.group(1) or head.group(2) or head.group(3) or ""
         edges = [(m.group(1), m.group(2)) for m in _EDGE_RE.finditer(span)]
     reach = None
     for pat, rev in _REACH_QUERY:
@@ -132,8 +165,10 @@ def _tr_topology(t: str):
 
 # ------------------------------------------------------------ 计算题
 _DIST_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(km|kilomet(?:er|re)s?|m|met(?:er|re)s?)\b", re.I)
-_SPEED_UNIT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(km/h|kmh|m/s|mps)\b", re.I)
+_SPEED_UNIT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(km/h|m/s)\b", re.I)
 _TIME_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|min)\b", re.I)
+_TRAVEL_ASK_RE = re.compile(rf"(?<![A-Za-z0-9])(?:{lexicon_en.alt('travel_time_ask')})(?![A-Za-z0-9])", re.I)
+_AVG_SPEED_RE = re.compile(rf"(?<![A-Za-z0-9])(?:{lexicon_en.alt('avg_speed_ask')})(?![A-Za-z0-9])", re.I)
 
 
 def _dist_raw(t: str) -> str | None:
@@ -162,27 +197,27 @@ def _time_raw_zh(t: str) -> str | None:
 
 
 def _tr_speed_convert(t: str):
-    if re.search(r"\b(?:convert|how\s+many|what\s+is)\b", t, re.I):
+    t = _norm_units(t)
+    if re.search(r"\b(?:convert|change|express|how\s+many|what\s+is|what's|turn)\b", t, re.I):
         rev = re.search(
-            r"\b(?:how\s+many|what\s+is|convert)\s+(?:the\s+value\s+)?(km/h|kmh|m/s|mps)\s+"
-            r"(?:is\s+in|is|=|in|of)\s+(\d+(?:\.\d+)?)\s*(km/h|kmh|m/s|mps)\b", t, re.I)
+            r"\b(?:how\s+many|what\s+is|what's|convert|turn)\s+(?:the\s+value\s+)?(km/h|m/s)\s+"
+            r"(?:is\s+in|is|=|in|of|are\s+in|equals?)\s*(\d+(?:\.\d+)?)\s*(km/h|m/s)\b", t, re.I)
         if rev:
             v, u1, u2 = rev.group(2), _unit_en(rev.group(3)), _unit_en(rev.group(1))
             return f"{v} {u1} 换算成 {u2}", None
     m = re.search(
-        r"(?:convert\s+)?(\d+(?:\.\d+)?)\s*(km/h|kmh|m/s|mps)\s*(?:to|into|=|in)\s*(km/h|kmh|m/s|mps)\b",
+        r"(?:convert\s+)?(\d+(?:\.\d+)?)\s*(km/h|m/s)\s*(?:to|into|=|in|as)\s*(km/h|m/s)\b",
         t, re.I)
     if not m:
         return None
-    if not re.search(r"\b(convert|to|into|equals?|how many|what is)\b", t, re.I):
+    if not re.search(r"\b(convert|change|express|turn|to|into|as|equals?|how many|what is|what's)\b", t, re.I):
         return None
     v, u1, u2 = m.group(1), _unit_en(m.group(2)), _unit_en(m.group(3))
     return f"{v} {u1} 换算成 {u2}", None
 
 
 def _tr_travel_time(t: str):
-    if not re.search(r"\b(?:how\s+long|travel\s+time|journey\s+time|how\s+many\s+(?:minutes?|hours?)|"
-                     r"time\s+(?:needed|required)|takes?)\b", t, re.I):
+    if not _TRAVEL_ASK_RE.search(t):
         return None
     dist, speed = _dist_raw(t), _speed_raw(t)
     if not dist or not speed:
@@ -191,8 +226,7 @@ def _tr_travel_time(t: str):
 
 
 def _tr_speed_from_time(t: str):
-    if not re.search(r"\b(?:average\s+speed|speed\s+in\s+km/h|what\s+(?:is|was)\s+the\s+speed|speed\s+is)\b",
-                     t, re.I):
+    if not _AVG_SPEED_RE.search(t):
         return None
     dist, tm = _dist_raw(t), _time_raw_zh(t)
     if not dist or not tm:
@@ -201,11 +235,11 @@ def _tr_speed_from_time(t: str):
 
 
 _HEADWAY_FWD_RE = re.compile(
-    r"(?:minimum\s+|min\s+)?(?:headway|gap)\s*(?:is|of|=|:|at)?\s*"
+    rf"(?:{_HDW})\s*(?:is|of|=|:|at|equals?)?\s*"
     r"(\d+(?:\.\d+)?)\s*(minutes?|mins?|min|hours?|hrs?|h|seconds?|secs?|s)?\b", re.I)
 _HEADWAY_REV_RE = re.compile(
-    r"(\d+(?:\.\d+)?)\s*[- ]?\s*(minutes?|mins?|min|hours?|hrs?|h|seconds?|secs?|s)\s+"
-    r"(?:minimum\s+|min\s+)?(?:headway|gap)\b", re.I)
+    rf"(\d+(?:\.\d+)?)\s*[- ]?\s*(minutes?|mins?|min|hours?|hrs?|h|seconds?|secs?|s)\s+"
+    rf"(?:{_HDW})\b", re.I)
 
 
 def _parse_headway(t: str) -> tuple[float, str | None] | None:
@@ -223,10 +257,7 @@ def _parse_headway(t: str) -> tuple[float, str | None] | None:
 
 
 def _tr_headway_capacity(t: str):
-    if not re.search(
-            r"\b(?:how\s+many\s+(?:trains?|vehicles?)?\b[^.?!]{0,25}\bper\s+hour|how\s+many\s+per\s+hour|"
-            r"trains?\s+(?:fit\s+)?per\s+hour|hourly\s+capacity|capacity\s+per\s+hour|per\s+hour\s+capacity)\b",
-            t, re.I):
+    if not lexicon_en.has("hourly_output", t):
         return None
     got = _parse_headway(t)
     if got is None:
@@ -236,13 +267,16 @@ def _tr_headway_capacity(t: str):
 
 
 def _tr_capacity_demand(t: str):
-    if not (re.search(r"\bcapacity\b", t, re.I) and re.search(r"\bdemand\b", t, re.I)):
+    if not (lexicon_en.has("capacity", t) and lexicon_en.has("demand", t)):
         return None
-    if not re.search(r"\b(exceed|surplus|shortfall|margin|difference|compare|over|more\s+than|by\s+how\s+much|how\s+much)\b",
-                     t, re.I):
+    if not re.search(r"\b(exceed\w*|shortfall|deficit|surplus|margin|difference|compare|over|more\s+than|"
+                     r"above|by\s+how\s+much|how\s+much|gap)\b", t, re.I):
         return None
-    mc = re.search(r"\bcapacity\b\s*(?:is|of|=|:|at)?\s*(\d+(?:\.\d+)?)\s*(veh/h|pcu/h|trains?/h)?", t, re.I)
-    md = re.search(r"\bdemand\b\s*(?:is|of|=|:|at)?\s*(\d+(?:\.\d+)?)\s*(veh/h|pcu/h|trains?/h)?", t, re.I)
+    mc = re.search(rf"(?:{_CAP})\s*(?:is\s+at|is\s+of|is|of|=|:|at|equals?)?\s*"
+                   r"(?:at\s+most\s+|up\s+to\s+|no\s+more\s+than\s+|maximum\s+of\s+)?(\d+(?:\.\d+)?)\s*"
+                   r"(veh/h|pcu/h|trains?/h)?", t, re.I)
+    md = re.search(rf"(?:{_DEM})\s*(?:is\s+at|is\s+of|is|of|=|:|at|equals?)?\s*"
+                   r"(\d+(?:\.\d+)?)\s*(veh/h|pcu/h|trains?/h)?", t, re.I)
     if not (mc and md):
         return None
     c_unit = f" {mc.group(2)}" if mc.group(2) else ""
@@ -252,7 +286,7 @@ def _tr_capacity_demand(t: str):
 
 # ------------------------------------------------------------ 四类判定
 def _tr_overlap(t: str):
-    if not re.search(r"\boverlap(?:s|ping)?\b", t, re.I):
+    if not lexicon_en.has("overlap_verb", t):
         return None
     ws = _windows(t)
     if len(ws) < 2:
@@ -261,11 +295,11 @@ def _tr_overlap(t: str):
 
 
 def _tr_gap(t: str):
-    if not re.search(r"\b(?:minimum\s+|min\s+)?(?:headway|gap)\b", t, re.I):
+    if not lexicon_en.has("headway", t):
         return None
-    if re.search(r"\b(?:per\s+hour|hourly)\b", t, re.I):
+    if re.search(r"\b(?:per\s+hour|hourly|each\s+hour|an\s+hour)\b", t, re.I):
         return None  # 已由 _tr_headway_capacity 处理
-    if not re.search(r"\b(satisf|met|meet|violat|enough|sufficient|minimum|require)\w*\b", t, re.I):
+    if not lexicon_en.has("gap_verb", t):
         return None
     got = _parse_headway(t)
     if got is None:
@@ -280,14 +314,19 @@ def _tr_gap(t: str):
 
 
 def _tr_capacity(t: str):
-    if not re.search(r"\bcapacity\b", t, re.I) or re.search(r"\bdemand\b", t, re.I):
+    if not lexicon_en.has("capacity", t) or lexicon_en.has("demand", t):
         return None
-    if not re.search(r"\b(over\s+capacity|exceed\w*|within\s+capacity|under\s+capacity|enough|fit|constraint|"
-                     r"ok|satisf\w*|allowed|too\s+many|more\s+than\s+capacity)\b", t, re.I):
+    if not lexicon_en.has("capacity_verb", t):
         return None
-    mc = re.search(r"\bcapacity\b\s*(?:is|of|=|:|at)?\s*(\d+(?:\.\d+)?)\b", t, re.I)
+    mc = re.search(rf"(?:{_CAP})\s*(?:is\s+at|is\s+of|is|of|=|:|at|equals?)?\s*"
+                   rf"(?:at\s+most\s+|up\s+to\s+|no\s+more\s+than\s+|maximum\s+of\s+)?(\d+(?:\.\d+)?)\b", t, re.I)
     if not mc:
-        mc = re.search(r"(\d+(?:\.\d+)?)\s*(?:trains?\s+)?\bcapacity\b", t, re.I)
+        # 「Capacity of track section BC is 2」「Capacity for BC section is 2」
+        mc = re.search(rf"(?:{_CAP})\s+(?:of|for|on)\s+[\w\s-]{{1,30}}?\bis\s+"
+                       r"(\d+(?:\.\d+)?)\b", t, re.I)
+    if not mc:
+        mc = re.search(rf"(?:at\s+most|up\s+to|no\s+more\s+than)?\s*(\d+(?:\.\d+)?)\s*(?:trains?\s+)?(?:{_CAP})\b",
+                       t, re.I)
     if not mc:
         return None, {"kind": "capacity", "missing": ["capacity upper bound (number of trains)"]}
     sec = _section(t)
@@ -299,17 +338,18 @@ def _tr_capacity(t: str):
 
 
 def _tr_speed_check(t: str):
-    if not re.search(r"\b(?:speed\s+limit|speeding|overspeed|limit)\b", t, re.I):
+    if not (lexicon_en.has("speed_verb", t) or lexicon_en.has("limit", t)):
         return None
-    ml = re.search(r"(?:speed\s+limit|limit)\s*(?:is|of|=|:|at)?\s*"
-                   r"(\d+(?:\.\d+)?)\s*(km/h|kmh|m/s|mps)?", t, re.I)
+    ml = re.search(rf"(?:{_LIM})\s*(?:is|of|=|:|at|was|equals?|say|says)?\s*"
+                   r"(?:at\s+|of\s+|to\s+|set\s+to\s+)?(\d+(?:\.\d+)?)\s*(km/h|m/s)?", t, re.I)
     if not ml:
-        ml = re.search(r"\bin\s+(?:a|an)\s+(\d+(?:\.\d+)?)\s*(km/h|kmh|m/s|mps)\s+zone\b", t, re.I)
-    ms = re.search(r"\bspeed\s*(?!limit)(?:is\b|of\b|=|:|at\b)?\s*"
-                   r"(\d+(?:\.\d+)?)\s*(km/h|kmh|m/s|mps)?", t, re.I)
+        ml = re.search(r"\b(?:in|on|under|within)\s+(?:a|an)\s+(\d+(?:\.\d+)?)\s*(km/h|m/s)\s+(?:speed\s+)?zone\b",
+                       t, re.I)
+    ms = re.search(rf"\b(?:{_SPD})\s+(?!limit\b|cap\b)"
+                   r"(?:is\b|of\b|=|:|at\b|was\b|equals?|of\s+)?\s*(\d+(?:\.\d+)?)\s*(km/h|m/s)?", t, re.I)
     if not ms:
-        ms = re.search(r"\b(?:is\s+)?(?:running|runs?|travels?|goes?)\s+at\s+"
-                       r"(\d+(?:\.\d+)?)\s*(km/h|kmh|m/s|mps)?", t, re.I)
+        ms = re.search(r"\b(?:is\s+)?(?:running|runs?|travels?|traveling|travelling|goes?|going|moving|operates?|operating|at)\s+"
+                       r"(?:a\s+)?(?:speed\s+of\s+|at\s+)?(\d+(?:\.\d+)?)\s*(km/h|m/s)?", t, re.I)
     if not (ml and ms):
         return None
     train = _TRAIN_RE.search(t)
@@ -324,7 +364,7 @@ def _tr_speed_check(t: str):
 
 def translate(text: str) -> tuple[str | None, dict | None]:
     """纯英文问句 → 中文规范句 `(zh, None)`；认得出但缺必填项 → `(None, {kind, missing})`；不认 → `(None, None)`。"""
-    t = (text or "").strip()
+    t = _norm_units((text or "").strip())
     for fn in (_tr_topology, _tr_speed_convert, _tr_travel_time, _tr_speed_from_time,
                _tr_headway_capacity, _tr_capacity_demand, _tr_overlap, _tr_gap,
                _tr_capacity, _tr_speed_check):

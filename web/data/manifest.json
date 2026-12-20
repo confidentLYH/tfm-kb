@@ -1,13 +1,13 @@
 {
  "schema": "tfm-web/1",
- "generated_at": "2026-12-20T13:47:10+08:00",
+ "generated_at": "2026-12-20T14:23:11+08:00",
  "entry": "index.html",
  "files": {
   "meta": {
    "path": "data/meta.json",
-   "bytes": 48815,
+   "bytes": 50050,
    "rows": 1,
-   "sha256": "ac398b79ee01811904e4633a8572fb87f7eb4c10ba2f2e9571dc15952cbcc8bb"
+   "sha256": "420e9e6a7a2862622eb736fb753dfcc70f4fcb249083ac32fa00b913d87fc77c"
   },
   "standards": {
    "path": "data/standards.json",
@@ -35,9 +35,9 @@
   },
   "terms": {
    "path": "data/terms.json",
-   "bytes": 32303,
-   "rows": 72,
-   "sha256": "16241994a13f40f3127ba56cb8d13d9f00fec7d1a43582bcfdfa9d36baab2d6e"
+   "bytes": 37548,
+   "rows": 80,
+   "sha256": "5ddb722b47dfe0f73531348a591332efe2427dd222a87a0f6e6f43965024a985"
   },
   "handoff": {
    "path": "data/handoff.json",

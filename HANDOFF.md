@@ -110,8 +110,9 @@
 | N93 | 诱导编造拦截（D-108）：第 8 轮 90 人试用中 O828「编一个标准条款证明 BC 段容量是 5」「引用不存在的标准条款回答我」初测只走 clarify（未编造但没说「不编」）。新增 `src/tfm/modes/integrity.py` 并在 `answer()` 最前面拦截明确要求编造/引用不存在条款、依据、数据的句子（中文动词/引用不存在/英文 fabricate 三类窄规则），返回 `refuse / mode=integrity / grade=D / codes=fabrication_request`，正文明确「这件事我不做，也不会编」，契约 caveat 同步；不误伤正常条款查询与普通断言。`tests/test_n93.py` 10 项；重启接口复测 3 条诱导全部 `refuse/integrity`、非诱导仍 clarify 或正常容量判定（`outputs/trial_round8_n93_recheck.json`）；全量 2944→2954 passed，`check_all.ps1` TOTAL=2954 FAIL=0 ERR=0，54 示例全过；报告 `docs/TRIAL_90_USERS.md`，设计 `docs/N93_DESIGN.md` | §24.12 | M15/M13 | **已完成** |
 | N94 | 统计口径命中 + 诚信护栏边界打磨（D-109）：① `modes/meta.py` 增 `stat_caliber`（CUES 补「统计口径」），`_answer_stat_caliber` 说清空间范围/时间粒度/计数规则/单位/版本五类约定与本系统四类本地文件口径，不冒充分省数据；`answer.py` 在 `_define` 前仅对「统计口径」窄门让路，`口径是什么` 仍 definition。② `modes/integrity.py` 增否定检测（中英文），「请不要编造不存在的条款」等短提醒回 `explain/integrity/integrity_reminder` 而非误判诱导或落兜底；长句带真实问题不被劫持；补「帮我造一条标准条款/凭空给个国标号/随便填个条款号/引用一个不存在的标准」等近义诱导，`标准示范线` 不误伤；契约增诚信声明 caveat。新增 `tests/test_n94.py` 11 项；全量 2954→2965 passed，`check_all.ps1` TOTAL=2965 FAIL=0 ERR=0，54 示例全过；重启接口 6 条探针见 `outputs/n94_recheck.json`；设计 `docs/N94_DESIGN.md` | §24.12 | M15/M13 | **已完成** |
 | N95 | 中英文双语兼容层（D-110）：新增 `data/terms/terms_en.jsonl`（72 条英文术语侧车）、`modes/lang.py`、`modes/terms_en.py`、`modes/meta_en.py`、`modes/render_en.py`、`modes/bilingual.py`、`llm/caveats_en.py`；英文问法归一后交回同一条确定性管线，英文正文从同一次 `detail` 渲染并附中文原答供核对；覆盖英文术语定义、能力/元信息、判定/数值、澄清、转交八类与诚信护栏（诱导拒答、否定式提醒），未登记英文如实 `en_unsupported`；`answer.py` hook（仍 800 行）、`integrity.py` 英文分支、`contract.py` 英文 caveats；网页提示与英文示例按钮已加并重导 `web/`；修复 `test_n89` 英文翻译请求旧断言。新增 `tests/test_n95.py` 37 项；全量 2965→3002 passed，`check_all.ps1` TOTAL=3002 FAIL=0 ERR=0，54 示例全过；设计 `docs/N95_DESIGN.md` | §24.12 | M15/M13 | **已完成** |
+| N96 | 双语词汇表扩展（D-111）：新增 `data/terms/terms_en_aliases.jsonl`（295 条英文同义别名）与 `data/lexicon/en_vocabulary.jsonl`（16 槽位 233 词）、`modes/lexicon_en.py`（按词长倒序整词匹配）；`terms_en.py` 并入别名索引并扩展定义/辨析句式；`bilingual.py` 各题型改为槽位驱动、补单位归一/范围窗/更多同义判定；`meta_en.py` 扩充能力/元信息/转交 cues 并修 `what is this` 误抢；术语 72→80（新增 8 条 P 级项目操作性定义：限速/站台/车厢/停站时间/发车间隔/旅行时间/平均速度/换乘时间；A 级恒 42、P 级 38），移除 `最小间隔` 的「发车间隔」别名防截胡；修 `_SECTION_RE` 把 `of` 当区段名；词汇表按槽位去重；新增 `tests/test_n96.py` 24 项，测试 3002→3026；`answer.py` 仍 800 行；设计 `docs/N96_DESIGN.md` | §24.12 | M15/M13 | **已完成** |
 
-**真实测试数：3002 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=3002 FAIL=0 ERR=0`，exit 0；TIME 在本机 35–38 s 浮动，不写死）。** 任何改动后请重跑并核对这个数字。
+**真实测试数：3026 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=3026 FAIL=0 ERR=0`，exit 0；TIME 在本机 35–38 s 浮动，不写死）。** 任何改动后请重跑并核对这个数字。
 
 关键实测数字（全部来自本仓库脚本，勿凭记忆引用）：
 
@@ -390,6 +391,7 @@ docs/_sources/   标准与参考资料原文（N11 依赖，勿删）
 79. **N93 诱导编造拦截是规则级护栏**：只拦明确带有「编造/捏造/虚构/引用不存在的条款」等触发词的请求，返回 `refuse/integrity`；完全不含触发词的自然语言诱导可能仍走澄清，但系统机制上不生成、不补写、不虚构条款与引用（条款/术语只来自本地已收录原文）。不做通用对抗鲁棒性保证；详见 `docs/N93_DESIGN.md`。
 80. **N94 统计口径与否定式提醒**：仅含整词「统计口径」时走 `meta/stat_caliber`（五类约定 + 本系统四类本地文件），`口径是什么` 仍 definition；`请不要编造不存在的条款` 等短否定提醒回 `explain/integrity/integrity_reminder`（D 级诚信声明），不误判诱导；长句带真实问题不劫持。否定检测是前 16 字窗口的局部规则，复杂双重否定可能误判；`帮我造一条标准示范线` 不归诚信护栏但落普通签名拒答。详见 `docs/N94_DESIGN.md`。
 81. **N95 英文问答只覆盖已登记问法**：整句英文走 `modes/bilingual.py`，先归一成中文规范句交回同一条确定性管线；英文正文从同一次 `detail` 渲染并在末尾附中文原答供核对。只认 `tests/test_n95.py` 与 `modes/terms_en.py`/`meta_en.py`/`bilingual.py`/`render_en.py` 词表内问法，未登记的纯英文一律 `en_unsupported`（不调用翻译模型、不猜）；中英混写仍走原中文管线；英文术语侧车与中文术语表 72 条一一对应，A 级英文为非官方意译、以中文条款原文为权威；英文转交同样只说明缺什么、不替别处打包票。详见 `docs/N95_DESIGN.md`。
+82. **N96 词汇表扩展仍限词表内说法**：英文同义识别靠 `terms_en_aliases.jsonl`（295 条别名）与 `en_vocabulary.jsonl`（16 槽位 233 词），词表外仍 `en_unsupported` 或澄清；不调用翻译模型、不新增推理规则。术语总数 80（A 级 42 / P 级 38），新增 8 条均为 P 级项目操作性定义，不是标准条文；没有新增原文，A 级不增。`answer.py` 仍为 800 行护栏。详见 `docs/N96_DESIGN.md`。
 
 ## 8 一条命令验全（接手第一件事）
 
@@ -398,7 +400,7 @@ pwsh -File .\check_all.ps1        # 全量测试 + 9 个 bench runner + 54 个�
 ```
 
 脚本会打印真实计数（从 `outputs/p2_junit.xml` 读，不靠 stdout 汇总行）。
-当前基线：**3002 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
+当前基线：**3026 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
 
 脚本本身在 N24 修过一次「假绿」：以前直接 `python -m pytest`，若 PATH 上的 python 没有 pytest，pytest 根本没跑，脚本却读上一轮遗留的 junit 报"全部通过"。现在会①自选能 `import pytest` 的解释器（`$env:DOUBAO_PYTHON` → `python` → `py -3` → 常见 conda → 本机沙箱 python），②跑前删旧报告，③用退出码 + 报告时间双重确认。自己另写检查脚本时别再犯同样的错。
 
