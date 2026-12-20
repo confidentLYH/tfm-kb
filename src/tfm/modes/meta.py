@@ -40,14 +40,37 @@ import re
 #: 触发词。长的在前，避免「条款」被「条」这种短词先吃掉。
 CUES = tuple(sorted({
     "条款号", "哪个条款", "哪条", "条款定义", "第几条", "出处", "依据哪个标准",
-    "schema", "字段", "接口", "怎么调用", "怎么接", "api", "返回什么",
+    "schema", "字段", "接口", "怎么调用", "怎么接", "api", "API", "返回什么",
+    "json", "JSON", "返回 json", "返回 JSON",
     "数据从哪", "数据来源", "语料", "依据什么", "什么标准", "标准是哪个",
-    "多少条", "几道题", "多少个谓词", "规模", "统计口径", "统计",
+    "标准是哪本", "哪本标准", "哪本规范", "标准名称", "有原文", "原文在哪", "原文是什么",
+    "标准原文", "源文件",
+    "多少条", "几道题", "多少个谓词", "谓词有多少", "多少个术语", "多少术语",
+    "有多少个术语", "多少道题", "有多少道题", "多少题", "题库有多少", "多少样本",
+    "规模", "统计口径", "统计",
     "对齐", "怎么对齐", "对齐了多少", "谓词和标准",
     "重叠", "会不会冲", "会怎样", "算拥堵", "算不算拥堵",
     "私有化", "内网", "离线", "要联网", "部署", "依赖",
+    "安全吗", "安全么", "安全不", "会泄露", "泄露数据", "数据泄露", "隐私",
+    "联网更新", "自动更新", "能更新吗", "更新吗",
+    "商用", "商业化", "合规风险", "版权", "知识产权",
+    "怎么用", "怎么使用", "如何使用", "使用指南", "用户指南", "使用说明", "怎么操作", "上手", "help", "帮助",
+    "能出图", "出图", "画图", "生成图", "图表", "可视化",
+    "行程时间怎么算", "平均速度怎么算", "怎么算行程时间", "怎么算平均速度", "计算公式", "公式是什么",
+    "可靠吗", "可信吗", "准不准", "准确吗", "会不会错", "有幻觉", "幻觉",
+    "怎么来的", "谁做的", "谁开发的", "项目背景", "来历",
+    "你好", "您好", "谢谢", "感谢", "再见", "拜拜",
     "批量", "http", "HTTP", "开源", "许可证", "许可", "license", "LICENSE",
 }, key=len, reverse=True))
+
+#: ASCII 触发词大小写都认（「有 API 吗」「返回 JSON 吗」不能因大小写落空）。
+_CUES_LOW = tuple(c.lower() for c in CUES if c.isascii())
+
+
+def _hits(text: str, cues) -> bool:
+    """中文按子串、ASCII 忽略大小写；只用于词表，不是语义理解。"""
+    tl = text.lower()
+    return any((c in text) or (c.isascii() and c.lower() in tl) for c in cues)
 
 #: 谓词名的形状：驼峰或下划线英文标识符。用它来判断「是不是在问某个谓词的出处」。
 _PRED = re.compile(r"\b([A-Z][A-Za-z0-9]{2,}|[a-z][a-z0-9_]{2,})\b")
@@ -113,6 +136,7 @@ def _counts() -> dict:
         "terms_std": sum(1 for t in terms.load() if t.kind != "project"),
         "cases": len(CASES),
         "families": len({str(c.get("family")) for c in CASES}),
+        "predicates": len(_alignment()),
     }
 
 
@@ -173,10 +197,11 @@ def _answer_api() -> str:
         "    2) JSONL 批处理（可带 `session` 多轮）：`python -m tfm.serve --in req.jsonl`，"
         "一行请求一行响应，坏输入出错误码不出异常\n"
         "       请求：`{\"id\":\"q1\",\"question\":\"...\",\"session\":\"s1\","
-        "\"facts\":[\"Capacity(Section_BC, 2)\"]}`；响应即上面那套字段。\n"
+        "\"facts\":[\"Capacity(Section_BC, 2)\"]}`；响应是严格 JSON（不输出 NaN/Infinity），字段见 schema。\n"
         "    3) 本机 HTTP 接口（网页「问一句」用）：`python -m tfm.serve.http --port 8765`；"
         "`GET /api/health` 探活、`POST /api/ask` 提问（JSON 带 question / session / facts），"
-        "`GET /` 打开网页。只绑 127.0.0.1，不对外网开放。"
+        "`GET /` 打开网页。只绑 127.0.0.1，不对外网开放。\n"
+        "没有图片/图表导出接口，也不接受文件上传：返回的是 JSON 与文字。"
     )
 
 
@@ -191,7 +216,9 @@ def _answer_license() -> str:
     return (
         "现场在仓库根目录没有找到 `LICENSE` / `COPYING` 文件——所以严格说，本仓库目前没有声明开源许可证。\n"
         "    它已公开在 GitHub（confidentLYH/tfm-kb），但「公开可见」不等于「授予复用许可」；\n"
-        "    要复用代码或内容，请先联系仓库所有者取得许可，或以仓库补上的 LICENSE 为准。"
+        "    要复用代码或内容，请先联系仓库所有者取得许可，或以仓库补上的 LICENSE 为准。\n"
+        "    商业使用、合规风险与版权归属属于法律判断：未声明许可时不要默认可以商用，"
+        "本系统不提供法律意见，也不会替作者给你打包票。"
     )
 
 
@@ -257,7 +284,7 @@ def _answer_not_judged(word: str) -> str:
 def _answer_scale(c: dict) -> str:
     return (
         f"现场数出来是这些：条款 {c['clauses']} 条、术语 {c['terms']} 条、"
-        f"题库 {c['cases']} 题（{c['families']} 族）、谓词对齐表见 `docs/` 的对齐台账。\n"
+        f"题库 {c['cases']} 题（{c['families']} 族）、谓词 {c['predicates']} 个（对齐台账 entries）。\n"
         "这些数字不是我背下来的——是从文件里数出来的，改一次数据它就跟着变。"
     )
 
@@ -293,13 +320,117 @@ def _answer_deploy() -> str:
     )
 
 
+def _answer_standard_docs(c: dict) -> str:
+    """标准是哪本 / 有原文吗：只列仓库里真有的文件与已抽取条数。"""
+    from pathlib import Path  # noqa: PLC0415
+
+    root = Path(__file__).resolve().parents[3]
+    src = root / "docs" / "_sources"
+    files = sorted(p.name for p in src.glob("T_ITS 0293*.txt")) if src.is_dir() else []
+    docs = "\n".join(f"    · `docs/_sources/{name}`" for name in files) or "    （本地 `docs/_sources/` 里没找到 T_ITS 0293 原文）"
+    return (
+        "本系统依据的是本地保存的 T/ITS 0293 系列原文（不是网上转述）：\n" + docs + "\n"
+        f"    已抽取成条款 JSONL 的目前是铁路部分 `bench/standards/its0293_1_rail.jsonl`，共 {c['clauses']} 条；"
+        "每条带条款号、源文件行号和原句，可用「Occupancy 是哪个条款定义的」查单条。\n"
+        "    原文是否覆盖/版权归属以原标准发布方为准；本系统只做本地引用与核对，不代替原文。"
+    )
+
+
+def _answer_security() -> str:
+    return (
+        "按当前代码与部署方式如实说：\n"
+        "    · 本机接口只绑 127.0.0.1:8765、没有鉴权，只适合本机使用；不要把它直接暴露到公网或转发端口。\n"
+        "    · 判定与计算都在本地完成，不调用外部模型/外部 API，不主动上传你的问题与文件；"
+        "但网页若托管在 GitHub Pages，页面本身是公开的静态文件。\n"
+        "    · 没有遥测、没有自动更新：代码与知识库更新要你自己拉取仓库并重启服务。\n"
+        "    · 本系统不保存账号密码，也不读浏览器/桌面其他数据；会话只在当前服务进程内存里，重启即清。\n"
+        "    它不是经过安全认证的产品，不能承诺「绝对安全」或合规背书；生产使用请自行加鉴权、HTTPS 与权限隔离。"
+    )
+
+
+def _answer_usage() -> str:
+    return (
+        "三种用法，选一种就行：\n"
+        "    1) 网页问答（最直观）：先起本机服务 `python -m tfm.serve.http --port 8765`"
+        "（或双击 `web_ask.cmd` / 桌面「基于TSRL大模型-网页问答」），浏览器打开 `http://127.0.0.1:8765/`，"
+        "在「问一句」页签输入；右侧/顶部还有「使用指南」页签列出全部示例。\n"
+        "    2) 命令行：`python tools\\ask.py \"BC 段容量 2，T1 [0,8)，T2 [6,10)，超容量吗\"`，"
+        "或 `python -m tfm.serve --in req.jsonl --out resp.jsonl` 做 JSONL 批处理。\n"
+        "    3) 接自己的程序：`POST http://127.0.0.1:8765/api/ask`，JSON 带 question / session，返回 15 字段。\n"
+        "    建议先问「你能干什么」看能力清单，再拿「使用指南」里的例句改数；答案里的结论、码和证据都可回查。"
+    )
+
+
+def _answer_visual() -> str:
+    return (
+        "没有生成图片/可视图表的接口或模型：本系统输出的是文字与严格 JSON（15 字段 + 可复算卡数据）。\n"
+        "    网页本身是知识库控制台（表格 + 纯文本，概览/问一句/术语表/条款库/谓词与对齐/题库/转交/样本集/云端架构/使用指南），"
+        "不会画折线图或示意图。\n"
+        "    要把结果画成图，请拿 `/api/ask` 返回的 JSON 或 `web/data/*.json` 自己用图表库展示——"
+        "本系统不冒充图像生成或可视化模型。"
+    )
+
+
+def _answer_formula(text: str) -> str:
+    if "平均速度" in text:
+        body = "平均速度 = 距离 ÷ 用时（距离用 km、用时统一成小时，结果单位 km/h）。示例：`120 km 用了 2 小时，平均速度是多少`。"
+    elif "行程时间" in text:
+        body = ("行程时间 = 距离 ÷ 速度（单位先统一：km 对 km/h，结果小时再换算成分钟）。"
+                "示例：`120 km 跑 80 km/h 要多久` → 1.5 小时 = 90 min，系统会附独立复算卡。")
+    elif "每小时" in text or "能力" in text:
+        body = "每小时能力 = 60 ÷ 最小间隔（分钟），向下取整；示例：`最小间隔 3 分钟，每小时能发几列`。"
+    else:
+        body = "可复算的数值题都走确定性算式并独立复算；具体题型见「你能干什么」里的计算清单。"
+    return (
+        "这是本系统已登记的确定性算式，不是拍脑袋估：\n    " + body + "\n"
+        "    没有给全带单位的数值时，系统只追问缺的量（不猜单位）；没有对应题型的公式不会被硬套。"
+    )
+
+
+def _answer_reliability(c: dict) -> str:
+    return (
+        "分开看「能不能核」和「能覆盖多少」：\n"
+        f"    · 可核：结论来自本地条款/题库与确定性检查或复算，回答带结论、码与证据；"
+        f"当前题库 {c['cases']} 题（{c['families']} 族）把答案与拒判都纳入回归，但这是这组题的实测，不是能力上限。\n"
+        "    · 有边界：术语里标准原文与项目操作性定义分 A/P 级；词表外说法如实说不会或未收录；"
+        "不做预测、优化排图、实时状态与闲聊；不调用外部模型，因此不会生成看似流畅的虚构引用。\n"
+        "    · 仍会错的地方：NLU 词表外说法、复杂多轮/跨题型、未穷举的输入边界；本系统没有第三方认证，"
+        "也不替别处系统打包票。重要结论请点开条款原文/复算卡自己复核。"
+    )
+
+
+def _answer_origin() -> str:
+    return (
+        "这是一个研究/工程原型，不是训练出来的通用大模型：\n"
+        "    · 以 TSRL（交通语义表示语言）为形式化语义接口，把交通条款、术语、题库与样本写成四张本地纯文本表；"
+        "判定走确定性规则/检查器，数值题走独立复算，不调用外部模型。\n"
+        "    · 迭代过程与每轮设计决策都在仓库：`docs/DEVELOPMENT_LOG.md`（逐轮 N0–N99）、"
+        "`docs/PROJECT_ARCHITECTURE.md`、`docs/MODULE_ROADMAP.md`；使用与入口见 `README.md`。\n"
+        "    · 它只覆盖可核对的一小块（容量 / 最小间隔 / 超速 / 拓扑连通与释义/计算/元信息），"
+        "其余如实转交或不答，不冒充交通全领域模型。"
+    )
+
+
+def _answer_greeting(text: str) -> str:
+    t = text.strip("。！!？?，, ")
+    if any(k in t for k in ("谢谢", "感谢")):
+        head = "不客气。"
+    elif any(k in t for k in ("再见", "拜拜")):
+        head = "再见。"
+    else:
+        head = "你好。"
+    return (head + "我是基于 TSRL 的交通领域可验证推理原型，不做闲聊或通用问答。\n"
+            "    可以直接这样问：`什么是最小间隔`、`BC 区段容量 2，T1 [0,8)，T2 [6,10)，超容量吗`、"
+            "`120 km 跑 80 km/h 要多久`，或问 `你能干什么` / `怎么用`。")
+
+
 def looks_meta(text: str) -> bool:
     t = (text or "").strip()
     if not t or _NUM.search(t):
         return False
     if _pred_in(t) and any(k in t for k in ("条款", "定义", "出处", "哪条", "哪来的")):
         return True
-    return any(c in t for c in CUES)
+    return _hits(t, CUES)
 
 
 def answer_meta(text: str):
@@ -312,6 +443,8 @@ def answer_meta(text: str):
     pred = _pred_in(t)
     if pred and any(k in t for k in ("条款", "定义", "出处", "哪条", "哪来的")):
         body, kind = _answer_clause(pred), "clause_of_pred"
+    elif len(t) <= 10 and any(k in t for k in ("你好", "您好", "谢谢", "感谢", "再见", "拜拜")):
+        body, kind = _answer_greeting(t), "greeting"
     elif "统计口径" in t:
         body, kind = _answer_stat_caliber(c), "stat_caliber"
     elif "重叠" in t:
@@ -319,19 +452,41 @@ def answer_meta(text: str):
     elif any(k in t for k in ("拥堵", "晚点")) and any(k in t for k in ("算", "吗", "么")):
         body = _answer_not_judged("拥堵" if "拥堵" in t else "晚点")
         kind = "not_judged"
-    elif any(k in t for k in ("开源", "许可证", "许可", "license")) or "license" in tl:
+    elif any(k in t for k in ("安全吗", "安全么", "安全不", "会泄露", "泄露数据", "数据泄露",
+                              "隐私", "联网更新", "自动更新", "能更新吗", "更新吗")):
+        body, kind = _answer_security(), "security"
+    elif any(k in t for k in ("开源", "许可证", "许可", "license", "商用", "商业化",
+                              "合规风险", "版权", "知识产权")) or "license" in tl:
         body, kind = _answer_license(), "license"
-    elif any(k in t for k in ("schema", "字段", "返回什么", "契约")):
+    elif any(k in t for k in ("schema", "字段", "返回什么", "契约")) or "schema" in tl:
         body, kind = _answer_schema(), "schema"
-    elif (any(k in t for k in ("怎么调用", "怎么接", "接口", "api", "调用", "批量"))
-          or "http" in tl):
+    elif (any(k in t for k in ("怎么调用", "怎么接", "接口", "api", "调用", "批量", "json"))
+          or "http" in tl or "json" in tl or "api" in tl):
         body, kind = _answer_api(), "api"
+    elif any(k in t for k in ("能出图", "出图", "画图", "生成图", "图表", "可视化")):
+        body, kind = _answer_visual(), "visual"
+    elif any(k in t for k in ("怎么用", "怎么使用", "如何使用", "使用指南", "用户指南",
+                              "使用说明", "怎么操作", "上手", "help", "帮助")):
+        body, kind = _answer_usage(), "usage"
+    elif any(k in t for k in ("标准是哪本", "哪本标准", "哪本规范", "标准名称", "有原文",
+                              "原文在哪", "原文是什么", "标准原文", "源文件")):
+        body, kind = _answer_standard_docs(c), "standard_docs"
     elif any(k in t for k in ("私有化", "内网", "离线", "要联网", "部署", "依赖")):
         body, kind = _answer_deploy(), "deploy"
     elif any(k in t for k in ("对齐", "谓词和标准")):
         body, kind = _answer_alignment(), "alignment"
-    elif any(k in t for k in ("多少条", "几道题", "多少个谓词", "规模", "统计")):
+    elif any(k in t for k in ("行程时间怎么算", "平均速度怎么算", "怎么算行程时间",
+                              "怎么算平均速度", "计算公式", "公式是什么",
+                              "每小时能力怎么算", "每小时能发几列怎么算")):
+        body, kind = _answer_formula(t), "formula"
+    elif any(k in t for k in ("多少条", "几道题", "多少个谓词", "谓词有多少", "多少个术语",
+                              "多少术语", "有多少个术语", "多少道题", "有多少道题", "多少题",
+                              "题库有多少", "多少样本", "规模", "统计")):
         body, kind = _answer_scale(c), "scale"
+    elif any(k in t for k in ("可靠吗", "可信吗", "准不准", "准确吗", "会不会错", "有幻觉", "幻觉")):
+        body, kind = _answer_reliability(c), "reliability"
+    elif any(k in t for k in ("怎么来的", "谁做的", "谁开发的", "项目背景", "来历")):
+        body, kind = _answer_origin(), "origin"
     else:
         body, kind = _answer_corpus(c), "corpus"
 

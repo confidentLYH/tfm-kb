@@ -4846,3 +4846,19 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：全量 **3135 passed / 0 failed**（3112→3135）；`check_all.ps1` `TOTAL=3135 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
 
 **遗留（如实）**：90 人主流程原始记录在 N98 服务上跑完，N99 仅影响区段等待/多窗补答，原始记录未重跑；L12 国标问题误路由、L05/O21 统计类、O22 API、O07 JSON、O16 使用指南等 NLU 边界未修（仍 `signature` 拒答，不做错误判定但影响满意度）；M14 删除后再追加窗只按 other_trains 一格处理；会话仅进程内存无 TTL；不调用生成/翻译模型；`answer.py` 仍 800 行护栏；GitHub 远端 DNS 不可达，未 push。
+
+## N100
+
+**目标**：收口第 9 轮 90 人试用里非专业角色落到 `signature` 的 35 轮问句——系统知道答案却没有出口的问题（D-115）。
+
+**改动**：
+- `src/tfm/modes/meta.py`：`CUES` 扩统计、API/JSON、原文/标准、安全/更新、商用/合规、使用指南、出图、公式、可靠性、来历、寒暄等；新增 `_hits()` 使 ASCII 触发词忽略大小写；`_counts()` 增现场统计 `predicates`；新增 `_answer_security`、`_answer_usage`、`_answer_standard_docs`、`_answer_visual`、`_answer_formula`、`_answer_reliability`、`_answer_origin`、`_answer_greeting`，扩 `_answer_api`（严格 JSON、无图片导出、不收文件）与 `_answer_license`（未声明 LICENSE 不默认可商用、不提供法律意见）。
+- `src/tfm/modes/handoff.py`：补 prediction（堵多久）、optimization（排列进路/应急预案）、realtime（线上几列/路口监控）、chitchat（孩子学交通）、reachability（能查路线/导航）；新增 `cost`（成本/效益测算）与 `other_domain`（其他专业领域：病例/卖菜/无障碍出行等）两族，转交族 8→10。
+- `tests/test_n100.py`：新增 51 项（元信息各出口、动态统计数字、ASCII 大小写、原文路径、商用边界、转交家族与 payload、不误伤判定/释义/能力自述/既有元信息）。
+- `web/data/*` 与 `web/index.html`：`python tools/export_web.py` 重导；`docs/N100_DESIGN.md` 新建。
+
+**复核**：重启 8765 后真实网页「问一句」实测 6 条代表问句——`有多少个术语`/`怎么用`/`有 API 吗`/`这个系统安全吗`/`这个系统怎么来的` 均走 `meta` explain；`能帮我们省多少钱` 走 `handoff` refuse（NOT_APPLICABLE）。离线重放第 9 轮 270 轮：原 35 轮 `signature` 中 33 轮已有新出口，剩 S17 两条跨题型追问依赖会话。
+
+**测试结果**：全量 **3190 passed / 0 failed**（3135→3190）；`check_all.ps1` `TOTAL=3190 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
+
+**遗留（如实）**：仍是词表触发而非语义理解，未收录说法继续落 `signature`；英文转交未同步两族；安全/合规/可靠性只是事实说明非认证或法律意见；会话仅进程内存；GitHub 远端 DNS 不可达，未 push。

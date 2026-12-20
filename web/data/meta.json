@@ -2,16 +2,16 @@
  "schema": "tfm-web/1",
  "project": "基于TSRL的交通领域大模型",
  "version": "0.1.0",
- "generated_at": "2026-12-20T15:01:19+08:00",
+ "generated_at": "2026-12-20T15:21:57+08:00",
  "counts": {
   "clauses": 53,
   "predicates": 64,
   "alignment": 17,
   "cases": 116,
   "samples": 90,
-  "limits": 84,
+  "limits": 86,
   "terms": 80,
-  "handoff": 8
+  "handoff": 10
  },
  "metrics": {
   "n_total": 116,
@@ -452,6 +452,16 @@
   {
    "n": 84,
    "text": "N98 英文数值澄清只覆盖已登记题型与一个量起步：只有题面已带至少一个量（如速度或距离）且命中已登记数值问法时才回英文 clarify；一个量都没给（如 `What is the travel duration?`）仍按术语/转交/未支持处理，不主动变成数值澄清；补答的数值必须带单位（裸数不收），等 demand 时答 capacity 关键字会拒收；通行能力与需求补数要求带流量单位；中文行程时间只补了「只给速度」的缺距离澄清，其余中文计算缺项沿用 `nlu/need.py`；不调用翻译/生成模型；`answer.py` 仍为 800 行护栏。详见 `docs/N98_DESIGN.md`。",
+   "done": false
+  },
+  {
+   "n": 85,
+   "text": "N99 网页纠正机制只覆盖已列出的误操作：空提交/纯空格有可见提示；发送中按钮禁用并保留输入（点击被禁用按钮不会弹提示，按 Enter 才会显示「上一条还在发送中…」）；新会话通过 `askGen`+`AbortController` 丢弃旧响应；「接着问」芯片自动发送；后端 `section` 槽位只收区段短答、连拒两次放行；`_merge_window` 一次补多条窗逐车替换。仍遗留：90 人主流程原始记录跑在 N98 服务上未重跑；L12 国标问题误路由、L05/O21 统计类、O22 API、O07 JSON、O16 使用指南等 NLU 边界未修；M14 删除列车后只按 `other_trains` 一格处理。详见 `docs/N99_DESIGN.md`、`docs/TRIAL_ROUND9_USERS.md`。",
+   "done": false
+  },
+  {
+   "n": 86,
+   "text": "N100 元信息/转交仍靠词表触发，不是语义理解：新增出口覆盖第 9 轮实测问句与近义说法，未收录的新说法仍落 `signature` 拒答；S17 跨题型追问（容量题后追问最小间隔改动）在无完整题面时仍进入澄清/拒收；安全/合规/可靠性回答只是事实说明，不是认证或法律意见；英文转交仍走 `meta_en._HANDOFF_EN`，未同步两族。",
    "done": false
   }
  ],
