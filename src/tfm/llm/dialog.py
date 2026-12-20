@@ -114,7 +114,9 @@ SUPPLY_REJECTS = ("no_number", "no_text", "not_integer", "below_min",
                   "no_scope_word",
                   # N71（D-86）：一批窗的四种新拒收——超条数、有一条没认出来、
                   # 同一列车报了两遍、以及「有区间但没车次」。
-                  "too_many", "bad_batch", "duplicate_train")
+                  "too_many", "bad_batch", "duplicate_train",
+                  # N99：section 槽位只收「区段名」这一种短答；整句新问题不能当区段名拼进去。
+                  "bad_section")
 
 #: 「是数字但不是量」的片段：年份、序号、编号。
 #: 剔不掉就会把「2026 年大概是 2 列」听成容量 2026——那是**把结论方向带反**，
@@ -133,6 +135,10 @@ _DOMAIN = {
 }
 
 _SECTION = re.compile(r"([A-Z]{1,3})\s*区段")
+#: N99：`section` 槽位补答只认区段短答（BC / BC 区段 / B—C / Section_BC），整串匹配不搜子串
+_SECTION_INPUT = re.compile(
+    r"^(?:Section_[A-Z]{1,3}|[A-Z]{1,3}(?:\s*区段)?|"
+    r"[A-Z]\s*[-—–~→]+\s*[A-Z](?:\s*区段)?)$")
 #: N47（D-60）：用户可能只回一个数（「3」「3 列车」），也算报了列车数
 _BARE_COUNT = re.compile(r"^(\d{1,2})\s*[列趟]?\s*车?$")
 #: 一条占用窗的样子（只要形如 `[10,20)` 就算，开闭由检查层自己去读）
@@ -389,7 +395,13 @@ def _sentence(slot_name: str, target: str | None, raw: str) -> str:
             raise SupplyRejected("no_text", slot_name, raw, f"{slot_name} 给了空串，没法拼成陈述")
         if slot_name == "topology":
             return f"运行区段：{text}。"
-        return f"{text} 区段。"
+        # N99：只认区段短答，认不出就拒收（连拒两次后 session 放行当新问题），不再整句拼「… 区段。」
+        short = text.strip("。．.，,；;！! ")
+        if not _SECTION_INPUT.match(short):
+            raise SupplyRejected(
+                "bad_section", slot_name, raw,
+                "这一格只要区段名：写成 BC、B—C 或 BC 区段（如 BC），不要写整句话")
+        return f"{short}。" if short.endswith("区段") else f"{short} 区段。"
     raise ValueError(f"槽位 {slot_name} 不能靠补一句话解决")
 
 
@@ -403,25 +415,36 @@ _WIN_SENTENCE = re.compile(r"(T\d+)\s*占用\s*[\[\(][^\]\)]*[\]\)]")
 
 
 def _merge_window(question: str, sentence: str) -> tuple[str, list[tuple[str, str, str]]]:
-    """把一条补答拼进题面；同车已有窗时**替换**最后那一条。
-
-    N48（D-61）：题面里写两条同车窗是「两段」，但作为**回答**给出的窗是「改」——
-    判断依据只在上下文里（这句话是回答「请给一条窗」），所以放在这一层，
-    并把改掉了什么返回给调用方写进 caveat。检查层不再做「后者覆盖」的猜测。
-    """
-    m = _WIN_SENTENCE.search(sentence)
-    if m is None:
+    """把补答里的一条或多条窗拼进题面；N99：按车逐条替换题面已有窗（不重复粘回），没有的车才追加。"""
+    matches = list(_WIN_SENTENCE.finditer(sentence))
+    if not matches:
         return f"{question}\n{sentence}", []
-    train = m.group(1)
-    pat = re.compile(rf"{re.escape(train)}\s*占用\s*[\[\(][^\]\)]*[\]\)]")
-    spans = [(x.start(), x.end()) for x in pat.finditer(question)]
-    if not spans:
-        return f"{question}\n{sentence}", []
-    start, end = spans[-1]
-    old = question[start:end]
-    # 原地替换，不挪到末尾：「第一列车」这类文案按出现顺序说话，顺序要保住
-    merged = f"{question[:start]}{sentence}{question[end:]}"
-    return merged, [(train, old, m.group(0))]
+    # 同一句里同一车写了多遍时，以最后一次为准；顺序按首次出现
+    lasts: dict[str, str] = {}
+    order: list[str] = []
+    for m in matches:
+        train = m.group(1)
+        if train not in lasts:
+            order.append(train)
+        lasts[train] = m.group(0)
+    merged = question
+    replaced: list[tuple[str, str, str]] = []
+    additions: list[str] = []
+    for train in order:
+        snippet = lasts[train]
+        pat = re.compile(rf"{re.escape(train)}\s*占用\s*[\[\(][^\]\)]*[\]\)]")
+        spans = [(x.start(), x.end()) for x in pat.finditer(merged)]
+        if not spans:
+            additions.append(snippet)
+            continue
+        start, end = spans[-1]
+        old = merged[start:end]
+        merged = f"{merged[:start]}{snippet}{merged[end:]}"
+        if old != snippet:
+            replaced.append((train, old, snippet))
+    if additions:
+        merged = f"{merged}\n{'，'.join(additions)}"
+    return merged, replaced
 
 
 class ClarifySession:
@@ -534,9 +557,9 @@ class ClarifySession:
         payload = ask_json(merged, store=self._store_now(), **self.kwargs)
         payload = dict(payload)
         if replaced:
-            train, old, new = replaced[0]
             payload["caveats"] = list(payload.get("caveats") or ()) + [
-                f"{train} 的占用窗由「{old}」改成「{new}」（这次是改写，不是新增一段）"]
+                f"{train} 的占用窗由「{old}」改成「{new}」（这次是改写，不是新增一段）"
+                for train, old, new in replaced]
         payload["turns"] = self.turns + [{
             "role": "supply", "slot": name, "supplied": answer_text,
             "injected": sentence, "action": payload["action"],

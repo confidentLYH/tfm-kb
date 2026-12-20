@@ -2,14 +2,14 @@
  "schema": "tfm-web/1",
  "project": "基于TSRL的交通领域大模型",
  "version": "0.1.0",
- "generated_at": "2026-12-20T14:23:11+08:00",
+ "generated_at": "2026-12-20T15:01:19+08:00",
  "counts": {
   "clauses": 53,
   "predicates": 64,
   "alignment": 17,
   "cases": 116,
   "samples": 90,
-  "limits": 82,
+  "limits": 84,
   "terms": 80,
   "handoff": 8
  },
@@ -442,6 +442,16 @@
   {
    "n": 82,
    "text": "N96 词汇表扩展仍限词表内说法：英文同义识别靠 `terms_en_aliases.jsonl`（295 条别名）与 `en_vocabulary.jsonl`（16 槽位 233 词），词表外仍 `en_unsupported` 或澄清；不调用翻译模型、不新增推理规则。术语总数 80（A 级 42 / P 级 38），新增 8 条均为 P 级项目操作性定义，不是标准条文；没有新增原文，A 级不增。`answer.py` 仍为 800 行护栏。详见 `docs/N96_DESIGN.md`。",
+   "done": false
+  },
+  {
+   "n": 83,
+   "text": "N97 英文多轮与澄清补答仍限登记句式：英文追问由 `modes/followup_en.py` 按登记句式对上一轮英文原话定点改写，词表外说法不猜（返回 None 走原路径或 `en_unsupported`）；英文计算题缺参数的澄清已在 N98 补上（见第 84 条）；英文澄清补答只认 `EnglishClarify` 登记的槽位词与窗/数值格式，认不出明确拒收并保持等待；会话只在进程内存，不调用翻译/生成模型；中文追问与中文澄清旧行为不变。详见 `docs/N97_DESIGN.md`。",
+   "done": false
+  },
+  {
+   "n": 84,
+   "text": "N98 英文数值澄清只覆盖已登记题型与一个量起步：只有题面已带至少一个量（如速度或距离）且命中已登记数值问法时才回英文 clarify；一个量都没给（如 `What is the travel duration?`）仍按术语/转交/未支持处理，不主动变成数值澄清；补答的数值必须带单位（裸数不收），等 demand 时答 capacity 关键字会拒收；通行能力与需求补数要求带流量单位；中文行程时间只补了「只给速度」的缺距离澄清，其余中文计算缺项沿用 `nlu/need.py`；不调用翻译/生成模型；`answer.py` 仍为 800 行护栏。详见 `docs/N98_DESIGN.md`。",
    "done": false
   }
  ],

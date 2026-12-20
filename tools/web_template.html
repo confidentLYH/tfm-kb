@@ -197,7 +197,8 @@ var TABS = [
   ["home","概览"],["ask","问一句"],["terms","术语表"],["std","条款库"],["pred","谓词与对齐"],
   ["bench","题库"],["hand","转交"],["samples","样本集"],["arch","云端架构"],["help","使用指南"]
 ];
-var state = {tab:"home", q:"", fam:"", verdict:"", al:"", task:"", askLog:[], askSess:"", askOnline:null};
+var state = {tab:"home", q:"", fam:"", verdict:"", al:"", task:"", askLog:[], askSess:"", askOnline:null,
+             askBusy:false, askGen:0, askCtl:null};
 var navEl = document.getElementById("tabs"), view = document.getElementById("view");
 
 function renderTabs(){
@@ -731,9 +732,10 @@ function viewAsk(){
       '</div>'+
       '<div style="display:flex;gap:8px;align-items:flex-end">'+
         '<input class="ask-in" id="askQ" placeholder="输入你的问题（中文 / English），回车或点「发送」" />'+
-        '<button class="btn pri" id="askSend">发送</button>'+
+        '<button class="btn pri" id="askSend"'+(state.askBusy?' disabled':'')+'>'+(state.askBusy?'发送中…':'发送')+'</button>'+
         '<button class="btn" id="askNew">新会话</button>'+
       '</div>'+
+      '<div id="askHint" class="ask-wait" style="display:none;margin-top:6px"></div>'+
       '<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--tx3);font-size:12.5px">事实库（可选，一行一条，写法如 Occupancy(T1, Section_BC, 0, 8)）</summary>'+
         '<textarea class="ask-in" id="askFacts" style="margin-top:8px" placeholder="Occupancy(T1, Section_BC, 0, 8)"></textarea>'+
       '</details>'+
@@ -761,21 +763,63 @@ var ASK_EXAMPLES = {
   en:   {q:"BC section capacity 2, T1 [0,8), T2 [6,10), is it over capacity?", f:""},
   en_term: {q:"What is an occupancy window?", f:""}
 };
+function askClearHint(){
+  var h = view.querySelector("#askHint");
+  if(h){ h.style.display = "none"; h.textContent = ""; }
+}
+function askBusyUi(busy){
+  var b = view.querySelector("#askSend");
+  if(!b) return;
+  b.disabled = !!busy;
+  b.textContent = busy ? "发送中…" : "发送";
+}
+function askNextFor(s, r){
+  var w = String((s && s.waiting) || "");
+  if(w === "window_fix") return "T1 占用 [0,8)，T2 占用 [3,11)";
+  if(w === "速度") return "80 km/h";
+  if(w === "other_trains") return "T2 占用 [6,10)";
+  if(/^distance\b/i.test(w)) return "120 km";
+  if(/^speed\b/i.test(w)) return "80 km/h";
+  if(/^time\b/i.test(w)) return "2 hours";
+  if(/headway|separation|spacing/i.test(w)) return "3 minutes";
+  if(/^demand\b/i.test(w)) return "1950 veh/h";
+  if(/^capacity\b/i.test(w) && /veh\/h|flow/i.test(w)) return "1800 veh/h";
+  return "";
+}
 function askSend(){
   var qi = view.querySelector("#askQ"), fi = view.querySelector("#askFacts");
   if(!qi) return;
-  var q = (qi.value||"").trim(); if(!q) return;
+  if(state.askBusy){
+    var hb = view.querySelector("#askHint");
+    if(hb){ hb.textContent = "上一条还在发送中，等它回来再发（你输入的内容已保留）。"; hb.style.display = "block"; }
+    qi.focus(); return;
+  }
+  var q = (qi.value||"").trim();
+  if(!q){
+    var he = view.querySelector("#askHint");
+    if(he){ he.textContent = "请先输入问题（不能为空）。"; he.style.display = "block"; }
+    qi.focus(); return;
+  }
+  askClearHint();
   var facts = ((fi && fi.value) || "").split("\n").map(function(s){return s.trim();}).filter(function(s){return s;});
   var sess = state.askSess || askNewSession();
+  var gen = state.askGen;
+  var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  state.askBusy = true;
+  state.askCtl = ctl;
+  askBusyUi(true);
   qi.value = "";
   state.askLog.push({role:"u", text:q});
   var body = {id: state.askLog.length, question: q, session: sess};
   if(facts.length) body.facts = facts;
   askSetLog();
   var base = askApiBase();
-  fetch(base + "/api/ask", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)})
+  var opts = {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)};
+  if(ctl) opts.signal = ctl.signal;
+  fetch(base + "/api/ask", opts)
     .then(function(r){ return r.json(); })
     .then(function(out){
+      if(gen !== state.askGen) return;          // 已被「新会话」放弃的旧响应，不写回新会话
       if(!out || !out.ok){
         var e = (out && out.error) || {code:"unknown", message:"接口返回空"};
         state.askLog.push({role:"e", text:"请求未接受〔"+e.code+"〕"+e.message});
@@ -789,16 +833,25 @@ function askSend(){
       var wait = s.waiting ? ("〔等你补〕"+s.waiting+" —— 直接回这一格（如 T1 占用 [0,8)，T2 占用 [3,11)），或说「取消」") : "";
       var m = {role:"a", text:String(r.answer||""), meta:meta, wait:wait};
       var canWhy = !!s.followable || (r.trace||[]).some(function(x){ return String(x).indexOf("nlu:canonical=")===0 || String(x).indexOf("numeric:")===0; });
-      if(s.waiting==="window_fix") m.next = "T1 占用 [0,8)，T2 占用 [3,11)";
-      else if(s.waiting==="速度") m.next = "80 km/h";
-      else if(r.verdict && canWhy) m.next = "为什么";
+      var next = askNextFor(s, r);
+      if(!next && r.verdict && canWhy) next = "为什么";
+      if(next) m.next = next;
       state.askLog.push(m);
       state.askSess = sess;
       askSetLog();
     })
     .catch(function(err){
+      if(gen !== state.askGen) return;
+      if(err && (err.name === "AbortError" || /abort/i.test(String(err.message||"")))) return;
       state.askLog.push({role:"e", text:"连不上本机接口（"+base+"/api/ask）："+(err && err.message ? err.message : err)+"\n请在项目根运行 python -m tfm.serve.http 后再试。"});
       askSetLog(); askPing();
+    })
+    .finally(function(){
+      if(gen === state.askGen){
+        state.askBusy = false;
+        state.askCtl = null;
+        askBusyUi(false);
+      }
     });
 }
 
@@ -833,12 +886,23 @@ function bind(){
     var asend = view.querySelector("#askSend");
     if(asend) asend.addEventListener("click", askSend);
     if(aq) aq.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); askSend(); } });
+    if(aq) aq.addEventListener("input", function(){ if(this.value.trim()) askClearHint(); });
     var anw = view.querySelector("#askNew");
-    if(anw) anw.addEventListener("click", function(){ state.askLog=[]; state.askSess=""; render(); });
+    if(anw) anw.addEventListener("click", function(){
+      if(state.askCtl){ try{ state.askCtl.abort(); }catch(e){ } }
+      state.askGen += 1;
+      state.askBusy = false;
+      state.askCtl = null;
+      state.askLog=[]; state.askSess=""; render();
+    });
     var alog = view.querySelector("#askLog");
     if(alog) alog.addEventListener("click", function(e){
       var b = e.target.closest("button[data-next]"); if(!b) return;
-      var q = view.querySelector("#askQ"); if(q){ q.value=b.getAttribute("data-next"); q.focus(); }
+      if(state.askBusy) return;
+      var q = view.querySelector("#askQ"); if(!q) return;
+      q.value=b.getAttribute("data-next");
+      q.dispatchEvent(new Event("input", {bubbles:true}));
+      askSend();
     });
     var exs = view.querySelectorAll("button[data-ex]");
     Array.prototype.forEach.call(exs, function(b){ b.addEventListener("click", function(){

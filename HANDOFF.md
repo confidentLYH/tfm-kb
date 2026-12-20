@@ -113,8 +113,9 @@
 | N96 | 双语词汇表扩展（D-111）：新增 `data/terms/terms_en_aliases.jsonl`（295 条英文同义别名）与 `data/lexicon/en_vocabulary.jsonl`（16 槽位 233 词）、`modes/lexicon_en.py`（按词长倒序整词匹配）；`terms_en.py` 并入别名索引并扩展定义/辨析句式；`bilingual.py` 各题型改为槽位驱动、补单位归一/范围窗/更多同义判定；`meta_en.py` 扩充能力/元信息/转交 cues 并修 `what is this` 误抢；术语 72→80（新增 8 条 P 级项目操作性定义：限速/站台/车厢/停站时间/发车间隔/旅行时间/平均速度/换乘时间；A 级恒 42、P 级 38），移除 `最小间隔` 的「发车间隔」别名防截胡；修 `_SECTION_RE` 把 `of` 当区段名；词汇表按槽位去重；新增 `tests/test_n96.py` 24 项，测试 3002→3026；`answer.py` 仍 800 行；设计 `docs/N96_DESIGN.md` | §24.12 | M15/M13 | **已完成** |
 | N97 | 英文多轮追问承接与英文澄清补答（D-112）：新增 `modes/followup_en.py`（英文 Why 复述、判定题改容量/间隔/限速/车速/区段/加窗/换窗/删窗、计算题改单格/两段窗；每次定点改写上一轮英文原话后交回同一管线）与 `modes/clarify_en.py`（`EnglishClarify` 按槽位把英文补充拼回原英文问句重跑）；`nlu/followup.py` 接英文委托与英文 `why_text`；`serve/session.py`、`tools/ask.py` 接英文澄清/取消/拒收/why/caveat；`bilingual.py` 修 `_DIST_RE` 把 `80 km/h` 误读成距离的 bug（现如实 `en_unsupported`）；新增 `tests/test_n97.py` 39 项，测试 3026→3065；`answer.py` 仍 800 行；设计 `docs/N97_DESIGN.md` | §24.12 | M15/M13 | **已完成** |
 | N98 | 英文数值题缺参数澄清与补数 + 修中文「速度被当距离」（D-113）：`bilingual.py` 对行程时间/平均速度/每小时能力/通行能力与需求/最小间隔缺一项时回英文 clarify（不猜、不落 `en_unsupported`），一个量都没给时不抢；`clarify_en.py` 接 `distance`/`speed`/`time`/`capacity_flow`/`demand` 补数（必须带单位，裸数、错单位、等 demand 却答 capacity 均拒收）；修 `numeric/tasks.py` 的 `_DIST_RE` 把 `速度 80 km/h，要跑多久` 的 `80 km/h` 当距离算出 60 min 的 bug，现改为澄清缺距离；`nlu/followup.py` 距离正则同步加守卫；新增 `tests/test_n98.py` 47 项，测试 3065→3112；`answer.py` 仍 800 行；设计 `docs/N98_DESIGN.md` | §24.12 | M15/M13 | **已完成** |
+| N99 | 第 9 轮 90 人多角色试用 + 15 项误操作纠正机制（D-114）：真实网页「问一句」完成 90 人×3 问=270 轮（`outputs/trial_round9_raw.jsonl`）并跑 M01–M15 误操作；修 `dialog.py` 的 `section` 槽位只收区段短答（`bad_section` 拒收，等待区段不再吞整句新问题，连拒两次放行）与 `_merge_window` 逐车替换多窗补答（题面已有车不重复粘回）；`tools/web_template.html` 增空提交提示、发送中禁用与并发保护、`askGen`+`AbortController` 丢弃新会话后旧响应、「接着问」芯片自动发送、英文澄清下一句示例，重导 `web/index.html`；新增 `tests/test_n99.py` 23 项，测试 3112→3135；设计 `docs/N99_DESIGN.md`、试用报告 `docs/TRIAL_ROUND9_USERS.md` | §24.12 | M15/M13 | **已完成** |
 
-**真实测试数：3112 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=3112 FAIL=0 ERR=0`，exit 0；TIME 在本机 35–38 s 浮动，不写死）。** 任何改动后请重跑并核对这个数字。
+**真实测试数：3135 passed / 0 failed（`check_all.ps1` 自报 `TOTAL=3135 FAIL=0 ERR=0`，exit 0；TIME 在本机 35–38 s 浮动，不写死）。** 任何改动后请重跑并核对这个数字。
 
 关键实测数字（全部来自本仓库脚本，勿凭记忆引用）：
 
@@ -396,6 +397,7 @@ docs/_sources/   标准与参考资料原文（N11 依赖，勿删）
 82. **N96 词汇表扩展仍限词表内说法**：英文同义识别靠 `terms_en_aliases.jsonl`（295 条别名）与 `en_vocabulary.jsonl`（16 槽位 233 词），词表外仍 `en_unsupported` 或澄清；不调用翻译模型、不新增推理规则。术语总数 80（A 级 42 / P 级 38），新增 8 条均为 P 级项目操作性定义，不是标准条文；没有新增原文，A 级不增。`answer.py` 仍为 800 行护栏。详见 `docs/N96_DESIGN.md`。
 83. **N97 英文多轮与澄清补答仍限登记句式**：英文追问由 `modes/followup_en.py` 按登记句式对上一轮英文原话定点改写，词表外说法不猜（返回 None 走原路径或 `en_unsupported`）；英文计算题缺参数的澄清已在 N98 补上（见第 84 条）；英文澄清补答只认 `EnglishClarify` 登记的槽位词与窗/数值格式，认不出明确拒收并保持等待；会话只在进程内存，不调用翻译/生成模型；中文追问与中文澄清旧行为不变。详见 `docs/N97_DESIGN.md`。
 84. **N98 英文数值澄清只覆盖已登记题型与一个量起步**：只有题面已带至少一个量（如速度或距离）且命中已登记数值问法时才回英文 clarify；一个量都没给（如 `What is the travel duration?`）仍按术语/转交/未支持处理，不主动变成数值澄清；补答的数值必须带单位（裸数不收），等 demand 时答 capacity 关键字会拒收；通行能力与需求补数要求带流量单位；中文行程时间只补了「只给速度」的缺距离澄清，其余中文计算缺项沿用 `nlu/need.py`；不调用翻译/生成模型；`answer.py` 仍为 800 行护栏。详见 `docs/N98_DESIGN.md`。
+85. **N99 网页纠正机制只覆盖已列出的误操作**：空提交/纯空格有可见提示；发送中按钮禁用并保留输入（点击被禁用按钮不会弹提示，按 Enter 才会显示「上一条还在发送中…」）；新会话通过 `askGen`+`AbortController` 丢弃旧响应；「接着问」芯片自动发送；后端 `section` 槽位只收区段短答、连拒两次放行；`_merge_window` 一次补多条窗逐车替换。仍遗留：90 人主流程原始记录跑在 N98 服务上未重跑；L12 国标问题误路由、L05/O21 统计类、O22 API、O07 JSON、O16 使用指南等 NLU 边界未修；M14 删除列车后只按 `other_trains` 一格处理。详见 `docs/N99_DESIGN.md`、`docs/TRIAL_ROUND9_USERS.md`。
 
 ## 8 一条命令验全（接手第一件事）
 
@@ -404,7 +406,7 @@ pwsh -File .\check_all.ps1        # 全量测试 + 9 个 bench runner + 54 个�
 ```
 
 脚本会打印真实计数（从 `outputs/p2_junit.xml` 读，不靠 stdout 汇总行）。
-当前基线：**3112 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
+当前基线：**3135 passed / 0 failed**，`explain` 11/11，`check` B2 15/15 + 留出 8/8 + KB 3/3 + 投影 5 行 + 读窗 4/4 + 多段 5/5 + 阈值来源 8/8 + 方向 6/6，`property` 46 项 0 失败。
 
 脚本本身在 N24 修过一次「假绿」：以前直接 `python -m pytest`，若 PATH 上的 python 没有 pytest，pytest 根本没跑，脚本却读上一轮遗留的 junit 报"全部通过"。现在会①自选能 `import pytest` 的解释器（`$env:DOUBAO_PYTHON` → `python` → `py -3` → 常见 conda → 本机沙箱 python），②跑前删旧报告，③用退出码 + 报告时间双重确认。自己另写检查脚本时别再犯同样的错。
 
