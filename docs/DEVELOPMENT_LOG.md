@@ -4862,3 +4862,19 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：全量 **3190 passed / 0 failed**（3135→3190）；`check_all.ps1` `TOTAL=3190 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
 
 **遗留（如实）**：仍是词表触发而非语义理解，未收录说法继续落 `signature`；英文转交未同步两族；安全/合规/可靠性只是事实说明非认证或法律意见；会话仅进程内存；GitHub 远端 DNS 不可达，未 push。
+
+
+## N101
+
+**目标**：把 N100 中文补齐的元信息 10 类出口与 10 族转交对齐到英文入口（D-116），消除 `Can you return JSON?`、`Is this cost-effective?` 等落到 `en_unsupported` 的落差。
+
+**改动**：
+- `src/tfm/modes/meta_en.py`：新增 `_security_en`、`_usage_en`、`_standard_docs_en`、`_visual_en`、`_formula_en`、`_reliability_en`、`_origin_en`、`_greeting_en`（`_GREETING_RE` 整句匹配防 `hi` 子串误伤）；扩展 `_api_en`（严格 JSON、无图片导出、不接受上传）、`_license_en`（商用不默认授权、非法律意见）、`_scale_en`（谓词现场数）、`_META_CUES` 与 `answer_meta_en` 分支顺序。
+- `meta_en._HANDOFF_EN`：新增 `cost`、`other_domain` 两族；补 prediction/optimization/realtime/chitchat/reachability 英文触发；族数 8→10，与中文 `handoff.FAMILIES` 集合一致。
+- `tests/test_n101.py`：新增 28 项（族集合一致、四要素、新触发、成本/其他领域、各新元信息 kind、动态数字、无中文 caveat、四类判定/数值/释义/能力自述不回归、带数字护栏）。
+
+**复核**：英文探针 `How many terms are there?` / `How do I use this system?` / `Can you return JSON?` / `Which standard is this based on?` / `Is this system safe?` / `Can I use it commercially?` / `Can you draw a chart?` / `What is the formula for travel time?` / `Is your data reliable?` / `Who made this?` / `Hello` / `Thanks!` 均走 `meta`；`How much money can we save?` / `Is this cost-effective?` / `How long will it be congested?` / `Can you diagnose a disease?` 等走 `handoff`；`meta_en.py` 765 行。
+
+**测试结果**：全量 **3218 passed / 0 failed**（3190→3218）；`check_all.ps1` `TOTAL=3218 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
+
+**遗留（如实）**：英文仍是登记触发词+模板；英文 handoff 词表独立于中文，仅靠测试保证族集合一致；`meta_en.py` 765 行接近 800 行护栏，下轮再扩应先拆分；安全/合规/可靠性只是事实说明；GitHub 远端 DNS 不可达，未 push。

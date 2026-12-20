@@ -2,14 +2,14 @@
  "schema": "tfm-web/1",
  "project": "基于TSRL的交通领域大模型",
  "version": "0.1.0",
- "generated_at": "2026-12-20T15:21:57+08:00",
+ "generated_at": "2026-12-20T15:29:38+08:00",
  "counts": {
   "clauses": 53,
   "predicates": 64,
   "alignment": 17,
   "cases": 116,
   "samples": 90,
-  "limits": 86,
+  "limits": 87,
   "terms": 80,
   "handoff": 10
  },
@@ -462,6 +462,11 @@
   {
    "n": 86,
    "text": "N100 元信息/转交仍靠词表触发，不是语义理解：新增出口覆盖第 9 轮实测问句与近义说法，未收录的新说法仍落 `signature` 拒答；S17 跨题型追问（容量题后追问最小间隔改动）在无完整题面时仍进入澄清/拒收；安全/合规/可靠性回答只是事实说明，不是认证或法律意见；英文转交仍走 `meta_en._HANDOFF_EN`，未同步两族。",
+   "done": false
+  },
+  {
+   "n": 87,
+   "text": "N101 英文对齐仍靠登记触发词，且英文 handoff 词表独立维护：英文元信息/转交覆盖本轮实测问句与近义说法，未收录说法仍回 `en_unsupported`；`meta_en._HANDOFF_EN` 与中文 `handoff.FAMILIES` 仅由测试保证族集合一致，触发词不等价无法机械断言；`meta_en.py` 已 765 行接近 800 行护栏，继续扩英文元信息前需先拆分。",
    "done": false
   }
  ],
