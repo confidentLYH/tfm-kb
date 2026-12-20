@@ -221,18 +221,32 @@ def _tr_travel_time(t: str):
     if not _TRAVEL_ASK_RE.search(t):
         return None
     dist, speed = _dist_raw(t), _speed_raw(t)
-    if not dist or not speed:
-        return None
-    return f"{dist}，{speed}，多久到", None
+    if dist and speed:
+        return f"{dist}，{speed}，多久到", None
+    if not dist and not speed:
+        return None  # 一个量都没有：可能是「travel duration 是什么」，不抢
+    missing = []
+    if not dist:
+        missing.append("distance (e.g. 120 km)")
+    if not speed:
+        missing.append("speed (e.g. 80 km/h)")
+    return None, {"kind": "travel time", "missing": missing, "verb": "compute"}
 
 
 def _tr_speed_from_time(t: str):
     if not _AVG_SPEED_RE.search(t):
         return None
     dist, tm = _dist_raw(t), _time_raw_zh(t)
-    if not dist or not tm:
+    if dist and tm:
+        return f"{dist}，{tm}，平均速度是多少", None
+    if not dist and not tm:
         return None
-    return f"{dist}，{tm}，平均速度是多少", None
+    missing = []
+    if not dist:
+        missing.append("distance (e.g. 120 km)")
+    if not tm:
+        missing.append("time (e.g. 2 hours)")
+    return None, {"kind": "average speed", "missing": missing, "verb": "compute"}
 
 
 _HEADWAY_FWD_RE = re.compile(
@@ -262,13 +276,20 @@ def _tr_headway_capacity(t: str):
         return None
     got = _parse_headway(t)
     if got is None:
-        return None
+        return None, {"kind": "hourly throughput", "verb": "compute",
+                      "missing": ["minimum headway (e.g. 3 minutes)"]}
     mins, _ = got
     return f"最小间隔 {_fmt(mins)} 分钟，每小时最多开几列", None
 
 
 def _tr_capacity_demand(t: str):
-    if not (lexicon_en.has("capacity", t) and lexicon_en.has("demand", t)):
+    has_cap = lexicon_en.has("capacity", t)
+    has_dem = lexicon_en.has("demand", t)
+    if not (has_cap or has_dem):
+        return None
+    # 只有真的在谈流量（出现 demand 或 veh/h 等单位）才可能是「通行能力 vs 需求」数值题；
+    # 否则 `capacity 2, ... is it over capacity?` 会被 `over` 误抢成缺 demand。
+    if not (has_dem or re.search(r"\b(?:veh/h|vehicles?/h|pcu/h|vph)\b", t, re.I)):
         return None
     if not re.search(r"\b(exceed\w*|shortfall|deficit|surplus|margin|difference|compare|over|more\s+than|"
                      r"above|by\s+how\s+much|how\s+much|gap)\b", t, re.I):
@@ -278,11 +299,18 @@ def _tr_capacity_demand(t: str):
                    r"(veh/h|pcu/h|trains?/h)?", t, re.I)
     md = re.search(rf"(?:{_DEM})\s*(?:is\s+at|is\s+of|is|of|=|:|at|equals?)?\s*"
                    r"(\d+(?:\.\d+)?)\s*(veh/h|pcu/h|trains?/h)?", t, re.I)
-    if not (mc and md):
-        return None
-    c_unit = f" {mc.group(2)}" if mc.group(2) else ""
-    d_unit = f" {md.group(2)}" if md.group(2) else ""
-    return f"通行能力 {mc.group(1)}{c_unit}，需求 {md.group(1)}{d_unit}，超出多少", None
+    if mc and md:
+        c_unit = f" {mc.group(2)}" if mc.group(2) else ""
+        d_unit = f" {md.group(2)}" if md.group(2) else ""
+        return f"通行能力 {mc.group(1)}{c_unit}，需求 {md.group(1)}{d_unit}，超出多少", None
+    if not (mc or md):
+        return None  # 一个数都没给：不把概念问题硬转成计算澄清
+    missing = []
+    if not mc:
+        missing.append("capacity value (veh/h, e.g. capacity 1800 veh/h)")
+    if not md:
+        missing.append("demand value (veh/h, e.g. demand 1950 veh/h)")
+    return None, {"kind": "capacity versus demand", "missing": missing, "verb": "compute"}
 
 
 # ------------------------------------------------------------ 四类判定
@@ -302,11 +330,13 @@ def _tr_gap(t: str):
         return None  # 已由 _tr_headway_capacity 处理
     if not lexicon_en.has("gap_verb", t):
         return None
+    sec = _section(t)
     got = _parse_headway(t)
     if got is None:
+        if sec:
+            return None, {"kind": "minimum headway", "missing": ["minimum separation (e.g. 3 minutes)"]}
         return None
     mins, _ = got
-    sec = _section(t)
     if not sec:
         return None, {"kind": "minimum headway", "missing": ["section (e.g. BC section)"]}
     ws = _windows(t)
@@ -376,11 +406,12 @@ def translate(text: str) -> tuple[str | None, dict | None]:
 
 
 # ------------------------------------------------------------ 澄清与边界
-def _clarify_en(kind: str, missing: list[str], example: str, Answer):
+def _clarify_en(kind: str, missing: list[str], example: str, Answer, verb: str = "judge"):
     lines = [
-        f"I recognise this as a {kind} question, but I need the following before I can judge: "
+        f"I recognise this as a question about {kind}, but I need the following before I can {verb}: "
         + "; ".join(missing) + ".",
-        "I will not assume values for you; supply them and ask again.",
+        "I will not assume values for you; reply with the missing item in your next message "
+        "(or ask again with the complete question).",
         f"Example: {example}",
         "Verdict: none (not enough information—this is not a pass).",
     ]
@@ -460,8 +491,13 @@ def answer_english(text: str, *, store=None, rules=None, ontology=None,
             "minimum headway": "BC section minimum headway 3 minutes, T1 [0,3), T2 [4,8), is the minimum headway satisfied?",
             "speed limit": "Train T1 speed 120 km/h, speed limit 80 km/h, is it speeding?",
             "overlap": "Do T1 [0,8) and T2 [6,10) overlap?",
+            "travel time": "At 80 km/h, 120 km, what is the travel duration?",
+            "average speed": "120 km in 2 hours, what is the average speed?",
+            "hourly throughput": "With a 3-minute headway, how many trains per hour?",
+            "capacity versus demand": "capacity 1800 veh/h, demand 1950 veh/h, what is the shortfall?",
         }
-        return _clarify_en(info["kind"], info["missing"], examples.get(info["kind"], ""), Answer)
+        return _clarify_en(info["kind"], info["missing"], examples.get(info["kind"], ""), Answer,
+                           verb=info.get("verb", "judge"))
     if pending_definition is not None:
         return pending_definition
     return _unsupported_en(Answer)

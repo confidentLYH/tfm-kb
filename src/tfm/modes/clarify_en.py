@@ -16,11 +16,18 @@ import re
 from .followup_en import _WIN_NAMED, _WIN_RAW, _fmt, _split_tail
 
 _N = r"\d+(?:\.\d+)?"
-_SPEED_UNIT = r"(?:km/h|kph|kmph|km\s+per\s+hour|m/s|m\s+per\s+second)"
+_SPEED_UNIT = r"(?:km/h|kph|kmph|km\s+per\s+hour|kilomet(?:er|re)s?\s+per\s+hour|m/s|mps|m\s+per\s+second|met(?:er|re)s?\s+per\s+second)"
 _TIME_UNIT = r"(?:hours?|hrs?|h|minutes?|mins?|min|seconds?|secs?|s)"
 _RANGE = re.compile(
     rf"\b(T\d+)\b\s*(?:from\s+|occup(?:y|ies|ying)\s+)?(-?{_N})\s*(?:to|until|through|-|–|—)\s*(-?{_N})\b",
     re.I)
+#: N98：数值题补项——距离/速度/用时/流量都必须带单位，裸数不收（不猜单位）。
+_DIST_Q = re.compile(
+    rf"({_N})\s*(km|kilomet(?:er|re)s?|m|met(?:er|re)s?)\b(?!\s*(?:/|per\b))", re.I)
+_SPEED_Q = re.compile(rf"({_N})\s*({_SPEED_UNIT})\b", re.I)
+_TIME_Q = re.compile(rf"({_N})\s*(hours?|hrs?|h|minutes?|mins?|min)\b", re.I)
+_FLOW_UNIT = r"(?:vehicles?\s+per\s+hour|vehicles?/h|veh/h|vph|pcu/h|trains?\s+per\s+hour|trains?/h)"
+_FLOW_Q = re.compile(rf"({_N})\s*{_FLOW_UNIT}\b", re.I)
 
 
 def _insert_before_tail(q: str, cond: str) -> str:
@@ -42,12 +49,22 @@ def _slot_kind(slot_name: str) -> str:
     s = (slot_name or "").lower()
     if "window" in s or "occupancy" in s or "占用" in slot_name:
         return "window_fix"
+    if "demand" in s or "需求" in slot_name:
+        return "demand"
     if "capacity" in s or "upper bound" in s or "容量" in slot_name:
+        if "value" in s or "veh/h" in s or "flow" in s:
+            return "capacity_flow"
         return "capacity"
     if "headway" in s or "separation" in s or "spacing" in s or "gap" in s or "间隔" in slot_name:
         return "min_gap"
     if "speed limit" in s or "limit" in s or "限速" in slot_name:
         return "speed_limit"
+    if "speed" in s or "速度" in slot_name:
+        return "speed"
+    if "distance" in s or "距离" in slot_name:
+        return "distance"
+    if "time" in s or "用时" in slot_name:
+        return "time"
     if "section" in s or "区段" in slot_name:
         return "section"
     return ""
@@ -68,6 +85,37 @@ def _condition(kind: str, line: str, slot: dict) -> tuple[str | None, str]:
         if not m:
             return None, "Please give one number for the capacity upper bound, for example: capacity 2."
         return f"capacity {_fmt(m.group(1))}", "capacity upper bound"
+    if kind in ("capacity_flow", "demand"):
+        m = _FLOW_Q.search(text)
+        key = "capacity" if kind == "capacity_flow" else "demand"
+        other = "demand" if key == "capacity" else "capacity"
+        example = "capacity 1800 veh/h" if key == "capacity" else "demand 1950 veh/h"
+        has_key = bool(re.search(r"\b(?:capacity|cap)\b" if key == "capacity" else r"\bdemand\b", text, re.I))
+        has_other = bool(re.search(r"\bcap(?:acity)?\b" if other == "capacity" else r"\bdemand\b", text, re.I))
+        if has_other and not has_key:
+            return None, (f"You mentioned {other}, but the missing item is {key}. "
+                          f"Please give {key} with a flow unit, for example: {example}.")
+        if not m:
+            return None, f"Please give the {key} with a flow unit, for example: {example}."
+        return f"{key} {_fmt(m.group(1))} veh/h", key
+    if kind == "distance":
+        m = _DIST_Q.search(text)
+        if not m:
+            return None, "Please give the distance with a unit, for example: 120 km."
+        unit = "km" if m.group(2).lower().startswith("k") else "m"
+        return f"{_fmt(m.group(1))} {unit}", "distance"
+    if kind == "speed":
+        m = _SPEED_Q.search(text)
+        if not m:
+            return None, "Please give the speed with a unit, for example: 80 km/h."
+        unit = "km/h" if m.group(2).lower().startswith("k") else "m/s"
+        return f"{_fmt(m.group(1))} {unit}", "speed"
+    if kind == "time":
+        m = _TIME_Q.search(text)
+        if not m:
+            return None, "Please give the travel time with a unit, for example: 2 hours or 90 minutes."
+        unit = "hours" if m.group(2).lower().startswith("h") else "minutes"
+        return f"{_fmt(m.group(1))} {unit}", "time"
     if kind == "min_gap":
         m = re.search(rf"({_N})\s*({_TIME_UNIT})?", text, re.I)
         if not m:

@@ -91,7 +91,10 @@ def _p_milp(t: str) -> NumericResult | None:
               note=f"枚举 {math.perm(len(jobs))} 种次序，最优总延误 {round(total, 6)}")
 
 
-_DIST_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(km|千米|公里|m|米)")
+#: N98：`80 km/h` / `80 公里每小时` 里的 `80 km` / `80 公里` 不是距离，不能拿来当行程时间题的
+#: 距离（否则「速度 80 km/h，要跑多久」会被凭空算出 60 分钟）。
+_DIST_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(km|千米|公里|m|米)"
+                      r"(?!\s*(?:/|per\b)|\s*每|[A-Za-z])")
 #: N84：口语里「80 公里每小时 / 80 千米每小时 / 80 公里每时」比「80 km/h」更常见——补上同义写法。
 _SPEED_RE = re.compile(
     r"(\d+(?:\.\d+)?)\s*(km/h|千米/时|公里/小时|千米每小时|公里每小时|千米每时|公里每时|m/s|米/秒)")
@@ -126,9 +129,15 @@ def _p_travel_time(t: str) -> NumericResult | None:
     if not any(k in t for k in ("多久", "几小时", "几分钟", "行程时间", "旅行时间", "需要多长时间")):
         return None
     d = _DIST_RE.search(t)
+    v = _SPEED_RE.search(t)
     if d is None:
+        if v is not None:
+            # 只给了速度、问要多久：缺距离——澄清，别把速度里的数字当成距离
+            return _r("travel_time", "NOT_APPLICABLE", diag=("unbound",),
+                      proof={"reason": "缺距离", "speed_raw": v.group(0), "missing": ["距离"]},
+                      note="要算行程时间，还差距离（如 120 km）")
         return None
-    if _SPEED_RE.search(t) is None:
+    if v is None:
         # 只给了距离、问要多久：缺速度——澄清（列出缺哪一项），别落回「我没读准」
         return _r("travel_time", "NOT_APPLICABLE", diag=("unbound",),
                   proof={"reason": "缺速度", "distance_raw": d.group(0), "missing": ["速度"]},

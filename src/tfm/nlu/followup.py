@@ -132,14 +132,16 @@ class Plan:
 #: 判定题承接的是「规范句」；计算题没有规范句，承接的是**上一问的原话 + 任务类型**。
 _N = r"\d+(?:\.\d+)?"
 _RE_SPEED_Q = re.compile(rf"({_N})\s*(km/h|千米/时|公里/小时|千米每小时|公里每小时|千米每时|公里每时|m/s|米/秒)")
-_RE_DIST_Q = re.compile(rf"({_N})\s*(km|千米|公里|m|米)(?![A-Za-z/])")
+_RE_DIST_Q = re.compile(
+    rf"({_N})\s*(km|千米|公里|m|米)(?!\s*(?:/|per\b)|\s*每|[A-Za-z])")
 _RE_TIME_Q = re.compile(
     rf"({_N})\s*(小时|分钟|min|分(?![钟])|(?<![/A-Za-z])h(?![A-Za-z])|秒|(?<![/A-Za-z])s(?![A-Za-z]))")
 _RE_CAP_Q = re.compile(rf"(通行能力|需求)\s*(?:为|是|改成|改为|换成)?\s*({_N})")
 _RE_WIN_Q = re.compile(
     rf"([A-Za-z][A-Za-z0-9_]*)?\s*([\[(])\s*({_N})\s*,\s*({_N})\s*([\])])")
 _RE_ORIG_SPEED = re.compile(rf"{_N}\s*(?:km/h|千米/时|公里/小时|千米每小时|公里每小时|千米每时|公里每时|m/s|米/秒)")
-_RE_ORIG_DIST = re.compile(rf"{_N}\s*(?:km|千米|公里|m|米)(?![A-Za-z/])")
+_RE_ORIG_DIST = re.compile(
+    rf"{_N}\s*(?:km|千米|公里|m|米)(?!\s*(?:/|per\b)|\s*每|[A-Za-z])")
 _RE_ORIG_TIME = re.compile(
     rf"{_N}\s*(?:小时|分钟|min|分(?![钟])|(?<![/A-Za-z])h(?![A-Za-z]))")
 _RE_ORIG_HEADWAY = re.compile(

@@ -4815,3 +4815,18 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **测试结果**：全量 **3065 passed / 0 failed**（3026→3065）；`check_all.ps1` `TOTAL=3065 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
 
 **遗留（如实）**：英文追问仍只覆盖 `followup_en.py` 登记句式，词表外不猜；英文计算缺参数的澄清尚未实现；英文会话只在进程内存；不调用翻译/生成模型；`answer.py` 仍为 800 行护栏；本轮无数据文件变化，`web/` 未重导；GitHub 远端 DNS 仍不可达，未 push。
+
+## N98（D-113）英文数值题缺参数澄清与补数 + 修中文「速度被当距离」（2026-12-20）
+
+**背景**：用户要求「继续完善」。N97 已知边界：英文计算题缺参数仍落 `en_unsupported`（`At 80 km/h, what is the travel duration?`、`120 km, how long?` 等）。另在探针中发现中文 `numeric/tasks.py` 的 `_DIST_RE` 把 `速度 80 km/h，要跑多久` 里的 `80 km/h` 当成 `80 km` 距离，凭空算出 60 分钟——与 N97 英文 `_DIST_RE` 同类的完整性 bug，本轮一并修掉。
+
+**改动**：
+- `src/tfm/modes/bilingual.py`：`_tr_travel_time`、`_tr_speed_from_time`、`_tr_headway_capacity`、`_tr_capacity_demand`、`_tr_gap` 在已认出题型但缺一个必填量时返回 `info={kind, missing, verb}`；一个量都没给时仍返回 None；`_tr_capacity_demand` 只在出现 `demand` 或流量单位时接管，避免 `capacity 2 ... is it over capacity?` 被 `over` 误抢；`_clarify_en` 支持 `verb` 与「下一句补上」提示并补四种数值题示例。
+- `src/tfm/modes/clarify_en.py`：新增 `distance` / `speed` / `time` / `capacity_flow` / `demand` 槽位解析，数值必须带单位并归一；等 demand 时答 capacity 关键字拒收并说明缺哪个。
+- `src/tfm/numeric/tasks.py`：`_DIST_RE` 加负前瞻排除 `/`、`per`、`每`、紧邻字母；`_p_travel_time` 对只给速度的题返回 `NOT_APPLICABLE` + `missing=["距离"]`。
+- `src/tfm/nlu/followup.py`：`_RE_DIST_Q` / `_RE_ORIG_DIST` 同步守卫。
+- `tests/test_n98.py` 新增 47 项；`tests/test_n97.py` 的 `test_At_80kmh不再是距离` 断言更新为英文澄清缺距离。
+
+**测试结果**：全量 **3112 passed / 0 failed**（3065→3112）；`check_all.ps1` `TOTAL=3112 FAIL=0 ERR=0`，9 个 runner 与 54 个示例全过。
+
+**遗留（如实）**：英文数值澄清要求题面至少已给一个量，一个量都没给仍按术语/转交/未支持处理；补答数值必须带单位；不调用翻译/生成模型；`answer.py` 仍 800 行护栏；本轮无数据文件变化，`web/` 未重导；GitHub 远端 DNS 仍不可达，未 push。

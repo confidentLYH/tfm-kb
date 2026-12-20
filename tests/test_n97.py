@@ -221,10 +221,12 @@ class TestComputeFollowups:
         assert F.plan("What if the speed is 100?", t) is None
 
     def test_At_80kmh不再是距离(self):
-        """N96 遗留：`At 80 km/h, what is the travel duration?` 曾把 80 km/h 当距离算出 60 min。"""
+        """N96 遗留：`At 80 km/h, what is the travel duration?` 曾把 80 km/h 当距离算出 60 min；
+        N98 起改为英文澄清缺距离（仍不产生伪结论）。"""
         a = answer("At 80 km/h, what is the travel duration?")
-        assert a.action == "refuse" and a.codes == ("en_unsupported",)
-        assert a.verdict is None
+        assert a.action == "clarify" and a.verdict == "NOT_APPLICABLE"
+        assert a.mode == "bilingual" and a.value is None
+        assert "distance" in a.text and "not a pass" in a.text
 
 
 class TestEnglishClarifySupply:
