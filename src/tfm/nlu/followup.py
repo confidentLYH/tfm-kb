@@ -163,7 +163,14 @@ _TASK_CN: dict[str, str] = {
     "headway_capacity": "按最小间隔算每小时通过能力",
     "capacity_demand": "通行能力与需求比较",
     "interval_overlap": "两段占用窗是否重叠",
+    # N107：这四类暂时只接「为什么」，不接单参数改写（改写会如实提示重写整句）。
+    "speed_convert": "速度单位换算",
+    "unit_convert": "时间单位换算核对",
+    "sum": "同单位求和",
+    "milp_order": "单线区段顺序占用最小总延误",
 }
+#: N107：可被 `remember` 记住以便「为什么」复述的计算任务（`_TASK_PARAMS` 里的是还能改数的）。
+_REMEMBER_COMPUTE_TASKS = frozenset(_TASK_CN)
 #: 剥掉「换成 / 改成 / 呢 / 距离」这些说法后，若什么都不剩，才算「只改了一个数」的追问。
 _FILLERS = ("换成", "改成", "改为", "变成", "如果是", "如果", "若是", "假设", "假如", "按", "那么", "那",
             "把", "将",  # N88：真机试跑「把 T2 改成 [8,9) 呢」只多一个“把”就整句拒答
@@ -264,7 +271,7 @@ def _compute_turn(ans, question: str) -> Turn | None:
     if not isinstance(box, dict):
         return None
     task = str(box.get("task") or "")
-    if task not in _TASK_PARAMS:
+    if task not in _REMEMBER_COMPUTE_TASKS:
         return None
     if str(box.get("status") or "") == "NOT_APPLICABLE":
         return None
@@ -283,6 +290,10 @@ def _compute_turn(ans, question: str) -> Turn | None:
 def _unsupported(turn: Turn) -> str:
     cn = _TASK_CN.get(turn.task, turn.task)
     labels = turn.labels or "（无）"
+    if not turn.labels:
+        return (f"上一问是「{cn}」，这道算式暂不支持只改一个数重算。\n"
+                f"请把新条件完整写一句，我按新问题重算。\n"
+                f"（「为什么」仍可直接问，我会原样复述上一问的依据。）")
     return (f"上一问是「{cn}」，能换的数只有：{labels}。「{turn.question}」里别的量是算出来的结果，"
             f"不能直接当条件改。\n要改就照上一问能换的那几个说，例如：「换成 100 km/h 呢」「距离改成 240 km 呢」。\n"
             f"或者把新问题完整说一句，我按新问题重算。")

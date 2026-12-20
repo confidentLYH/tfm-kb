@@ -197,6 +197,18 @@ class _Session:
         self.last = _followup.recall(merged, ans)
         return self._envelope(req, out, followed=note, question=merged)
 
+    def _complete_new_question(self, req, store) -> bool:
+        """N107：等待补格时，若整句本身就是一道可独立判定的完整新问题，就别把它
+        当成补格吞掉。例如在等 window_fix 时重写一整句容量题（带区段、容量、两段窗）。
+        只认 `explain` 且 verdict 为真值（ENTAILED/REFUTED/CONFLICT）的结果；
+        单独补一项（"T2 占用 [6,10)"）自身判不出来，不会命中这里。"""
+        try:
+            probe = ask_json(req.question, store=store, as_of=req.as_of, agent=req.agent)
+        except Exception:  # noqa: BLE001 - 探针失败时按原来的补格路径走
+            return False
+        return probe.get("action") == "explain" and probe.get("verdict") in (
+            "ENTAILED", "REFUTED", "CONFLICT")
+
     def step(self, req, store) -> dict:
         if store is not None:
             self.store = store
@@ -204,9 +216,14 @@ class _Session:
         kwargs = {"as_of": req.as_of, "agent": req.agent}
 
         if self.clarify is not None:
-            got = self._supply(req, store)
-            if got is not None:
-                return got
+            if self._complete_new_question(req, store):
+                self.clarify = None
+                self.pending = None
+                self.rejects = 0
+            else:
+                got = self._supply(req, store)
+                if got is not None:
+                    return got
 
         plan = _followup.plan(req.question, self.last)
         # N103：上一问不可承接（例如英文题）或没有区段/占用窗可沿用，但下一句是「最小间隔改成 4 分钟呢」

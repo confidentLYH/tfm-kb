@@ -4961,3 +4961,22 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **复核**：探针「通行能力怎么算 / 怎么算通行能力 / 单位换算怎么算 / 速度单位换算怎么算 / 同单位求和怎么算 / 单线延误怎么算 / 每小时能力怎么算 / 计算公式是什么」全部 `explain/meta/formula`；英文 `how do you calculate capacity vs demand` / `how to convert km/h to m/s` / `how is minimum delay calculated` / 原有 `What is the formula for travel time?` 同源；带数字七道计算题仍为 `explain/compute` 且附独立复算卡；「成本怎么算」不误接。
 
 **测试结果**：全量 **3327 passed / 0 failed**（3287→3327）；`check_all.ps1` 全绿；8765 重启后 HTTP `/api/ask` 复核公式说明与带数字计算题。
+
+
+## N107
+
+**目标**：按用户要求用 90 位多角色模拟画像（10 教师/20 相关学生/20 无关/10 企业/30 其他）做第 11 轮真实网页试用（每人 3 问 = 270 轮）+ 27 项误操作纠正检查，并收口试用暴露的两处承接缺口（D-122）。
+
+**改动/执行**：
+- 第 11 轮采集：`outputs/trial11_plan.py` / `outputs/trial_round11_plan.json`（90 人问题集，较第 10 轮新增规则说明/公式说明/中英双语/四类判定/八类计算/澄清取消/跨题型/元信息转交诚信）；新增 `outputs/trial11_collector.py`（127.0.0.1:8767，`RESET=1` 才清空）；在内置浏览器 `http://127.0.0.1:8765/`「问一句」页签真实点击逐轮跑完 270 轮；`outputs/analyze_trial11.py` 生成 `outputs/trial11_matrix.md`。
+- 修复前先跑 270 轮 + M01–M27，归档 `outputs/trial_round11_raw_pre_fix.jsonl` / `outputs/trial_round11_misops_raw_pre_fix.jsonl`。暴露：T08-3 单线延误计算后「为什么」答成 `clarify/followup`「没有上一问」；M08 等待 `window_fix` 时整句容量新问题被吞。
+- 修复 N107① `src/tfm/nlu/followup.py`：`_TASK_CN` 增 `speed_convert`/`unit_convert`/`sum`/`milp_order`，`_REMEMBER_COMPUTE_TASKS = frozenset(_TASK_CN)`，`_compute_turn` 用该集合判断是否记住；`_unsupported` 对无参数可改的算式明确提示重写整句、「为什么」仍可问。
+- 修复 N107② `src/tfm/serve/session.py`：新增 `_Session._complete_new_question(req, store)` 只读探针，仅当 `action=="explain"` 且 `verdict in ("ENTAILED","REFUTED","CONFLICT")` 时返回 True；`step()` 在 `self.clarify is not None` 时先探测，命中则清空 `clarify/pending/rejects` 并按新问题走主流程，否则照旧 `_supply()`。
+- 新增 `tests/test_n107.py` 19 项（四类计算题 why、英文 why、改数说明与整句重写、跨题型；等待补格态完整新问题切题/正常补窗/乱答/取消/删车后切换/英文切题与补答）。
+- 修复后整套 270 轮 + M01–M27 在真实网页重跑，结果落盘 `outputs/trial_round11_raw.jsonl`（270 行）与 `outputs/trial_round11_misops_raw.jsonl`（27 行）；新增 `docs/N107_DESIGN.md`、`docs/TRIAL_ROUND11_USERS.md`，同步 `HANDOFF.md`（N107 行 + 限制 #93 + 基线）、`README.md`、`docs/MODULE_ROADMAP.md`。
+
+**复核**：修复后 270 轮 `signature 0/270`、无错误气泡、无缺动作；动作 `explain 222 / clarify 12 / refuse 36`；结论 `— 161 / ENTAILED 45 / REFUTED 19 / CONFLICT 3 / NOT_APPLICABLE 42`；模式 `meta 99 / definition 46 / — 43 / handoff 32 / compute 31 / capability 10 / bilingual 5 / integrity 4`；规则说明 17 轮、公式说明 14 轮；`followup` orphan 由 1→0；角色分布 explain/clarify/refuse：教师 30/0/0、学生 48/12/0、无关 45/0/15、企业 30/0/0、其他 69/0/21。27 项误操作均可预期/拒收/恢复：M08 等待态整句新问题直接 `explain/ENTAILED`，M25 单线延误计算后「为什么」复述上一问；M15（删车后只给一列窗的下句仍按补格拒收）、M21（公式问法混不完整英文容量数据回容量澄清 `signature`）、无车次纯数值超速问法（回缺主体澄清且文案不够精确）如实列为边界。
+
+**测试结果**：`tests/test_n107.py` 19 passed；全量 **3346 passed / 0 failed**（3327→3346）；`check_all.ps1` `TOTAL=3346 FAIL=0 ERR=0`。
+
+**遗留（如实）**：仍是画像模拟非真人、固定 90 人问题集；M15/M21 与无车次超速问法保留边界；修复后 M03/M04/M05 以缺车次超速句触发首轮澄清，但并发/新会话保护本身已验证；GitHub 远端 DNS 不可达，未 push。
