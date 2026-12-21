@@ -1,6 +1,6 @@
 {
-  "kb_version": "N118-v1",
-  "method": "FMM 词典分词 + PMI/左右熵新词发现 + TF-IDF 关键词 + BM25F 倒排 + 同句共现 PMI",
+  "kb_version": "N118-v2-emb",
+  "method": "FMM 词典分词 + PMI/左右熵新词发现 + TF-IDF 关键词 + BM25F 倒排 + 同句共现 PMI + PPMI 共现词向量/随机投影 128 维 + 混合检索 RRF",
   "no_llm": true,
   "no_network": true,
   "inputs": {
@@ -15,7 +15,10 @@
     "mined": 120,
     "terms_indexed": 421,
     "relations": 104,
-    "vocab_indexed": 47321
+    "vocab_indexed": 47321,
+    "embed_terms": 422,
+    "embed_dim": 128,
+    "embed_docs": 1888
   },
   "files": {
     "lexicon.jsonl": "cbf974fb9f02106c",
@@ -23,6 +26,7 @@
     "bm25_index.json": "f6a5aed893155493",
     "keyword_index.jsonl": "3c8f038c53e28f06",
     "term_index.jsonl": "4950a09219c18e54",
-    "term_relations.jsonl": "39883bc610a71ada"
+    "term_relations.jsonl": "39883bc610a71ada",
+    "embeddings.json": "c0991b7f4c5fe480"
   }
 }

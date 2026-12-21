@@ -280,6 +280,126 @@ def mine_new_words(chunks: list[dict], vocab: set[str], *, min_freq: int = 8, to
     return kept
 
 
+# ------------------------------------------- 3.5 向量嵌入（PPMI + 随机投影，无神经网络）
+EMBED_DIM = 128
+EMBED_VOCAB = 2000
+EMBED_WINDOW = 6
+EMBED_SEED = "tsrl-n119"
+EMBED_MIN_FREQ = 5
+
+
+def _sign_vec(key: str, dim: int = EMBED_DIM, seed: str = EMBED_SEED) -> list[float]:
+    """确定性 Rademacher 向量（±1），由 sha256(seed:key:块号) 生成，可复现。"""
+    out: list[float] = []
+    ctr = 0
+    while len(out) < dim:
+        dig = hashlib.sha256(f"{seed}:{key}:{ctr}".encode("utf-8")).digest()
+        for byte in dig:
+            for k in range(8):
+                if len(out) >= dim:
+                    break
+                out.append(1.0 if (byte >> k) & 1 else -1.0)
+        ctr += 1
+    return out
+
+
+def _normalize(vec: list[float]) -> list[float]:
+    n = math.sqrt(sum(x * x for x in vec))
+    if n <= 1e-12:
+        return [0.0] * len(vec)
+    return [x / n for x in vec]
+
+
+def build_embeddings(chunks: list[dict], body_tf: list[Counter], idf: dict[str, float],
+                     vocab: set[str], canon_fn, lex_terms: set[str], *, dim: int = EMBED_DIM,
+                     max_vocab: int = 800, window: int = EMBED_WINDOW) -> dict[str, Any]:
+    """分布向量：词-词同句共现 → PPMI → 随机投影到 dim 维；文档向量 = TF-IDF 加权词向量均值。
+
+    词表只取域内词条（N117 词条 + 人工术语 + 章节标题 + 新词候选），避免未登录双字碎片
+    （如「的隐」「仅能」）混进向量空间。不使用任何神经网络或外部权重：相似度来自语料自身共现统计。
+    """
+    total_tf: Counter[str] = Counter()
+    for bt in body_tf:
+        total_tf.update(bt)
+    terms = [t for t in lex_terms if total_tf.get(t, 0) >= 3 and len(t) >= 2 and t not in STOP]
+    terms.sort(key=lambda t: (-total_tf[t], t))
+    terms = terms[:max_vocab]
+    term_set = set(terms)
+
+    # 同句窗口共现（无序对）
+    pair: Counter[tuple[str, str]] = Counter()
+    row_sum: Counter[str] = Counter()
+    for c in chunks:
+        for sent in re.split(r"[。！？；\n]", c["text"]):
+            if len(sent) < 6:
+                continue
+            seq = [canon_fn(t) for t in segment(sent, vocab)]
+            seq = [t for t in seq if t in term_set]
+            L = len(seq)
+            if L < 2:
+                continue
+            for i in range(L):
+                a = seq[i]
+                for j in range(i + 1, min(L, i + 1 + window)):
+                    b = seq[j]
+                    if a == b:
+                        continue
+                    key = (a, b) if a < b else (b, a)
+                    pair[key] += 1
+                    row_sum[a] += 1
+                    row_sum[b] += 1
+    total = 2 * sum(pair.values()) or 1
+    ctx: dict[str, list[tuple[str, float]]] = defaultdict(list)
+    for (a, b), cnt in pair.items():
+        if cnt < 2:
+            continue
+        denom = row_sum[a] * row_sum[b]
+        if denom <= 0:
+            continue
+        pmi = math.log2(cnt * total / denom)
+        if pmi <= 0:
+            continue
+        ctx[a].append((b, pmi))
+        ctx[b].append((a, pmi))
+
+    sign: dict[str, list[float]] = {t: _sign_vec(t, dim) for t in terms}
+    word_vecs: dict[str, list[float]] = {}
+    for w in terms:
+        pairs = sorted(ctx.get(w, []), key=lambda x: (-x[1], x[0]))[:60]
+        if not pairs:
+            continue
+        vec = [0.0] * dim
+        for c, ppmi in pairs:
+            sv = sign[c]
+            for d in range(dim):
+                vec[d] += ppmi * sv[d]
+        word_vecs[w] = [round(x, 4) for x in _normalize(vec)]
+
+    doc_ids: list[str] = []
+    doc_vecs: list[list[float]] = []
+    for i, c in enumerate(chunks):
+        weighted = [((1.0 + math.log(tf)) * idf.get(t, 1.0), t) for t, tf in body_tf[i].items()
+                    if t in word_vecs]
+        weighted.sort(key=lambda x: (-x[0], x[1]))
+        vec = [0.0] * dim
+        for wt, t in weighted[:25]:
+            wv = word_vecs[t]
+            for d in range(dim):
+                vec[d] += wt * wv[d]
+        doc_ids.append(c["id"])
+        doc_vecs.append([round(x, 4) for x in _normalize(vec)])
+    emb_terms = sorted(word_vecs)
+    return {
+        "config": {"method": "word-word PPMI + deterministic Rademacher random projection; doc = TF-IDF weighted mean",
+                   "dim": dim, "vocab": len(emb_terms), "window": window, "seed": EMBED_SEED,
+                   "min_freq": EMBED_MIN_FREQ, "doc_tokens": 25},
+        "terms": emb_terms,
+        "word_vecs": [word_vecs[t] for t in emb_terms],
+        "doc_ids": doc_ids,
+        "doc_vecs": doc_vecs,
+    }
+
+
 # ----------------------------------------------------------- 4-6. 索引、关键词、词条
 def build(with_mining: bool = True) -> dict[str, Any]:
     chunks = _read_jsonl(CHUNKS)
@@ -431,6 +551,10 @@ def build(with_mining: bool = True) -> dict[str, Any]:
         })
     term_index.sort(key=lambda x: (-x["chunks"], -x["occurrences"], x["term"]))
 
+    # N119：本地分布向量嵌入（PPMI + 随机投影），只用语料共现统计，无神经网络
+    lex_terms = {t for t, e in lex.items() if not set(e["kinds"]) <= {"section_heading"}}
+    embeddings = build_embeddings(chunks, body_tf, idf, vocab, canon, lex_terms)
+
     KB_DIR.mkdir(parents=True, exist_ok=True)
     write_jsonl(KB_DIR / "lexicon.jsonl", [
         {"term": e["term"], "aliases": e["aliases"], "kinds": e["kinds"], "grades": e["grades"],
@@ -447,12 +571,14 @@ def build(with_mining: bool = True) -> dict[str, Any]:
         "postings": {k: postings[k] for k in sorted(postings)},
     }
     (KB_DIR / "bm25_index.json").write_text(json.dumps(bm25, ensure_ascii=False), encoding="utf-8")
+    (KB_DIR / "embeddings.json").write_text(json.dumps(embeddings, ensure_ascii=False), encoding="utf-8")
 
     files = ["lexicon.jsonl", "mined_candidates.jsonl", "bm25_index.json", "keyword_index.jsonl",
-             "term_index.jsonl", "term_relations.jsonl"]
+             "term_index.jsonl", "term_relations.jsonl", "embeddings.json"]
     manifest = {
-        "kb_version": "N118-v1",
-        "method": "FMM 词典分词 + PMI/左右熵新词发现 + TF-IDF 关键词 + BM25F 倒排 + 同句共现 PMI",
+        "kb_version": "N118-v2-emb",
+        "method": ("FMM 词典分词 + PMI/左右熵新词发现 + TF-IDF 关键词 + BM25F 倒排 + 同句共现 PMI + "
+                   "PPMI 共现词向量/随机投影 128 维 + 混合检索 RRF"),
         "no_llm": True, "no_network": True,
         "inputs": {
             "chunks.jsonl": _sha16(CHUNKS.read_text(encoding="utf-8")),
@@ -462,7 +588,9 @@ def build(with_mining: bool = True) -> dict[str, Any]:
         },
         "counts": {"chunks": N, "lexicon": len(lex), "mined": len(mined),
                    "terms_indexed": len(term_index), "relations": len(edges),
-                   "vocab_indexed": len(postings)},
+                   "vocab_indexed": len(postings),
+                   "embed_terms": len(embeddings["terms"]), "embed_dim": embeddings["config"]["dim"],
+                   "embed_docs": len(embeddings["doc_ids"])},
         "files": {f: _sha16((KB_DIR / f).read_text(encoding="utf-8")) for f in files},
     }
     (KB_DIR / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

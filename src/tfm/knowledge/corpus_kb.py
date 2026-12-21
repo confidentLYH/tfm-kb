@@ -165,6 +165,124 @@ def search(query: str, *, top_k: int = 5, source_filter: tuple[str, ...] | None 
     return out
 
 
+# ---------------------------------------------------- 向量检索（N119：本地分布嵌入）
+@lru_cache(maxsize=1)
+def _emb() -> dict:
+    path = KB_DIR / "embeddings.json"
+    if not path.is_file():
+        return {"terms": [], "word": {}, "docs": [], "dim": 0}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    word = dict(zip(data["terms"], data["word_vecs"]))
+    return {"terms": data["terms"], "word": word, "docs": data["doc_vecs"],
+            "doc_ids": data["doc_ids"], "dim": data["config"]["dim"], "config": data["config"]}
+
+
+def _dot(a: list[float], b: list[float]) -> float:
+    return sum(x * y for x, y in zip(a, b))
+
+
+def _norm(v: list[float]) -> list[float]:
+    n = math.sqrt(sum(x * x for x in v))
+    return [x / n for x in v] if n > 1e-12 else [0.0] * len(v)
+
+
+def embed_query(query: str) -> tuple[list[float], list[str]]:
+    """把问句映射成向量：切分 → 规范词 → 词向量加权平均 → 单位化。返回 (向量, 命中的向量词)。"""
+    e = _emb()
+    kb = load()
+    toks = segment(_clean_query(query))
+    vec = [0.0] * (e["dim"] or 1)
+    used: list[str] = []
+    for t in toks:
+        key = kb["alias2canon"].get(t, t)
+        wv = e["word"].get(key)
+        if wv is None:
+            continue
+        used.append(key)
+        for d in range(len(vec)):
+            vec[d] += wv[d]
+    return _norm(vec), used
+
+
+def search_vector(query: str, *, top_k: int = 5, source_filter: tuple[str, ...] | None = None,
+                  min_score: float = 0.0) -> list[dict]:
+    """余弦相似度检索（128 维分布向量），返回原文片段。"""
+    e = _emb()
+    if not e["dim"]:
+        return []
+    qv, used = embed_query(query)
+    if not any(qv):
+        return []
+    kb = load()
+    chunks = kb["chunks"]
+    sf = set(source_filter) if source_filter else None
+    scored: list[tuple[float, int]] = []
+    for i, dv in enumerate(e["docs"]):
+        if sf is not None and chunks[i]["source"] not in sf:
+            continue
+        sc = _dot(qv, dv)
+        if sc > min_score:
+            scored.append((sc, i))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    out: list[dict] = []
+    for sc, i in scored[:top_k]:
+        c = chunks[i]
+        out.append({
+            "chunk": c["id"], "source": c["source"], "short": c.get("short", ""),
+            "title": c.get("title", ""), "section": c.get("section", ""),
+            "score": round(sc, 4), "matched": used, "text": c["text"],
+        })
+    return out
+
+
+def neighbors(term: str, *, top_k: int = 8) -> list[dict]:
+    """词向量最近邻（余弦），用于看「语义上相近的词」——只是统计相似，不代表定义为同义。"""
+    e = _emb()
+    kb = load()
+    key = kb["alias2canon"].get(str(term or "").strip().lower(), str(term or "").strip())
+    qv = e["word"].get(key)
+    if qv is None:
+        return []
+    sims = []
+    for t, v in e["word"].items():
+        if t == key:
+            continue
+        sims.append((_dot(qv, v), t))
+    sims.sort(key=lambda x: (-x[0], x[1]))
+    return [{"term": t, "score": round(s, 4)} for s, t in sims[:top_k]]
+
+
+def search_hybrid(query: str, *, top_k: int = 5, source_filter: tuple[str, ...] | None = None,
+                  rrf_k: int = 60, vector_min: float = 0.12) -> list[dict]:
+    """混合检索：BM25F + 向量余弦，按 RRF（倒数排名融合）合并，不做任何生成。"""
+    bm = search(query, top_k=max(top_k * 4, 20), source_filter=source_filter)
+    vec = search_vector(query, top_k=max(top_k * 4, 20), source_filter=source_filter,
+                        min_score=vector_min)
+    pool: dict[str, dict] = {}
+
+    def _entry(h: dict) -> dict:
+        return pool.setdefault(h["chunk"], {
+            "chunk": h["chunk"], "source": h["source"], "short": h["short"],
+            "title": h["title"], "section": h["section"], "text": h["text"],
+            "rrf": 0.0, "bm25_rank": None, "vector_rank": None,
+            "bm25_score": None, "vector_score": None, "matched": [],
+        })
+    for rank, h in enumerate(bm, 1):
+        en = _entry(h)
+        en["rrf"] += 1.0 / (rrf_k + rank)
+        en["bm25_rank"], en["bm25_score"] = rank, h["score"]
+        en["matched"] = sorted(set(en["matched"]) | set(h.get("matched", [])))
+    for rank, h in enumerate(vec, 1):
+        en = _entry(h)
+        en["rrf"] += 1.0 / (rrf_k + rank)
+        en["vector_rank"], en["vector_score"] = rank, h["score"]
+        en["matched"] = sorted(set(en["matched"]) | set(h.get("matched", [])))
+    out = sorted(pool.values(), key=lambda x: (-x["rrf"], -(x["bm25_score"] or 0.0), x["chunk"]))
+    for o in out:
+        o["rrf"] = round(o["rrf"], 5)
+    return out[:top_k]
+
+
 @lru_cache(maxsize=1)
 def _doc_lens() -> tuple[list[int], list[int]]:
     kb = load()
