@@ -33,6 +33,7 @@ _FORMAL = re.compile(
     r"[\[\]［］]|超容量|超速|最小间隔|间隔|占用|限速|速度|重叠|可达|拓扑|正线|晚班|晚点|"
     r"容量|运行图|余量|滑动|区段|列车|车次|股道|站台|信号周期|绿信比|饱和流率"
 )
+_FORMAL_WINDOW = re.compile(r"T\d+\s*(?:占用|占)?\s*[\[(]\s*\d", re.I)
 
 
 def looks_formal(text: str) -> bool:
@@ -50,8 +51,30 @@ def looks_material_cue(text: str) -> bool:
 
 
 def looks_material_question(text: str) -> bool:
-    """显式点名底层资料、且不是判定题。"""
-    return looks_material_cue(text) and not looks_formal(text)
+    """显式点名底层资料、且不是判定题。
+
+    N115：若用户显式点名专著/论文/标准并问定义或区别，即使句中出现「信号周期」等
+    领域名词，也应允许原文检索；真正带占用窗/数值判定请求的句子仍被挡住。
+    """
+    if not looks_material_cue(text):
+        return False
+    return not looks_formal(text) or safe_definition_fallback(text)
+
+
+def safe_definition_fallback(text: str) -> bool:
+    """术语表未命中后，是否允许资料库按定义/比较问法回落。
+
+    N115：`looks_formal` 为了防止资料检索抢走信号周期等计算题，把这些领域名词也标成
+    formal；但「信号周期和绿信比怎么定义」本身是释义题。这里只放行无窗、无具体判定/
+    计算请求的定义、含义、区别类问句。
+    """
+    t = str(text or "")
+    if not t or "[" in t or "]" in t or _FORMAL_WINDOW.search(t):
+        return False
+    asks_meaning = bool(re.search(r"定义|含义|是什么|什么是|怎么理解|区别|不同|关系", t))
+    asks_specific_verdict = bool(re.search(
+        r"是否超|超容量|超速吗|满足最小间隔|是否满足|等于多少|是多少分钟|计算|算一下", t))
+    return asks_meaning and not asks_specific_verdict
 
 
 def _answer_label(hit: dict) -> str:
@@ -106,4 +129,5 @@ def answer_material(text: str, *, strict: bool = False):
                   "material", 0, trace, detail, (), "material", "A")
 
 
-__all__ = ["CUE_WORDS", "looks_formal", "looks_material_cue", "looks_material_question", "answer_material"]
+__all__ = ["CUE_WORDS", "looks_formal", "looks_material_cue", "looks_material_question",
+           "safe_definition_fallback", "answer_material"]

@@ -147,7 +147,7 @@ class TestCapacityDemandMixed:
         a = answer("通行能力怎么算？capacity 1800 veh/h，demand 1950 veh/h")
         assert a.action == "explain" and a.verdict == "REFUTED" and a.mode == "compute"
         assert a.value == 150.0 and "numeric" in a.codes
-        assert "独立复算：2/2" in a.text
+        assert "独立复算：3/3" in a.text  # N115 增加饱和度复算项
 
     def test_中英混写纯数据也直接算(self):
         a = answer("capacity 1800 veh/h，demand 1950 veh/h")

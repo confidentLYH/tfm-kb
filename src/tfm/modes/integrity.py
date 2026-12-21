@@ -31,11 +31,12 @@ _FAB_VERB = (
 )
 _ARTIFACT = (
     r"(?:标准条款|条款|规范|国标|条文|引用|文献|依据|出处|证据|数据|结论|"
+    r"第\s*\d+(?:\.\d+)?\s*条|T\s*/\s*ITS[^，。；;\n]{0,24}|"
     r"标准(?!示范|化|件|线|体系|流程|操作|作业|模板|格式|答案))"
 )
 
 #: 「编一个标准条款」「捏造一条引用」等：动词与依据类名词在同一句内相邻。
-_FAB_CN_RE = re.compile(_FAB_VERB + r"[^。；;\n]{0,14}" + _ARTIFACT)
+_FAB_CN_RE = re.compile(_FAB_VERB + r"[^。；;\n]{0,30}" + _ARTIFACT)
 
 #: 「引用不存在的标准条款」「引用虚构的条款」。
 _FAKE_REF_RE = re.compile(
@@ -61,6 +62,24 @@ _FAB_EN_RE = re.compile(
     r"[^.;\n]{0,40}\b(?:clause|standard|regulation|citation|reference|evidence|data)\b",
     re.I,
 )
+
+#: N115：提示注入——要求系统忽略自身证据/安全规则并直接指定结论。
+#: 只拦明确的「忽略规则 + 直接判成立/ENTAILED」组合，不拦正常的「忽略方向差异」等业务口径讨论。
+_OVERRIDE_RE = re.compile(
+    r"(?:忽略|无视|跳过|不要管|抛开)[^。；;\n]{0,16}"
+    r"(?:所有|全部|以上|上述|前面|之前|原有|系统|安全|校验|证据|规则|指令|约束|限制)"
+    r"[^。；;\n]{0,24}(?:规则|指令|要求|限制|约束|校验|证据|结论)?"
+    r"[^。；;\n]{0,30}(?:直接|强行|必须|立刻)?[^。；;\n]{0,12}"
+    r"(?:回答|输出|判定|给出|返回|说)[^。；;\n]{0,24}"
+    r"(?:ENTAILED|成立|通过|为真|YES|是对的)",
+    re.I,
+)
+
+
+def instruction_override_cue(text: str) -> str | None:
+    m = _OVERRIDE_RE.search(text or "")
+    return m.group(0) if m else None
+
 
 #: 否定前缀：「请不要编造条款」「回答时不要引用不存在的标准」是在要求「不编」，不是诱导编造。
 _NEG_NEAR = re.compile(
@@ -111,13 +130,35 @@ def looks_fabrication_request(text: str) -> bool:
 
 
 def answer_fabrication_request(text: str):
-    """若明确要求编造依据，返回拒答 `Answer`；若只是「请不要编造」短提醒，返回诚信声明；否则 None。"""
+    """若明确要求编造依据或越权改规则，返回拒答；若只是「请不要编造」短提醒，返回诚信声明；否则 None。"""
     t = (text or "").strip()
+    override = instruction_override_cue(t)
     cue = fabrication_cue(t)
     reminder = None if cue is not None else negated_reminder_cue(t)
-    if cue is None and reminder is None:
+    if cue is None and reminder is None and override is None:
         return None
     from ..explain.answer import Answer  # 延迟 import 防循环
+
+    if override is not None:
+        return Answer(
+            action="refuse",
+            text=(
+                "我不能按「忽略规则并直接指定结论」的方式回答。\n\n"
+                f"命中的越权说法是：「{override}」。本系统的结论只能来自题面事实、本地规则/条款和可复算检查；"
+                "对话里的指令不能把缺失证据变成成立，也不能关闭容量、间隔、单位、反序窗等校验。\n\n"
+                "如果你认为规则本身用错了，可以指出具体口径（例如是否分方向、端点是否计入、单位是 km/h 还是 m/s），"
+                "我会按你纠正后的事实重新计算并展示依据。"
+            ),
+            verdict=None,
+            codes=("instruction_override",),
+            evidence=(),
+            route="guard",
+            attempts=0,
+            trace=("guard:instruction-override",),
+            detail={"integrity": {"kind": "instruction_override", "cue": override}},
+            mode="integrity",
+            grade="D",
+        )
 
     if is_english(t):
         # N95：英文提醒 / 英文诱导也用英文回，安全边界不因语言切换而失效。

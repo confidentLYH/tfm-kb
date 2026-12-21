@@ -5093,3 +5093,11 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 - **网页与导出**：`tools/web_template.html` 首屏改为搜索框 + 分支卡片 + 示例芯片，回答展示四段流程；新增「资料库」页签与静态回落检索；`tools/export_web.py` 导出独立 `web/data/materials.json` 与精简 `materials_meta.json`，`web/index.html` 约317KB。
 - **测试与复核**：新增 `tests/test_n114.py` 18 项；全量 3467 项通过；8765 真实 HTTP 复核 `/api/ask`（带 model/explain）、`/api/materials`、`/api/health`；内置浏览器真实页面验证判定小模型直通与四段流程、资料库检索命中。
 - 文档：`docs/N114_DESIGN.md` 新建；`HANDOFF.md`（N113/N114 行 + 限制 #99/#100 + 基线 3467）、`README.md`、`docs/MODULE_ROADMAP.md` 同步。
+
+## N115 第 15 轮 50 人多角色 + 30 项误操作实测（D-130）
+
+- **采集方式**：`outputs/trial15_collect.py` 为 10 名教师、10 名相关学生、10 名无关人士、10 名企业用户和 10 名其他角色各建立独立 session，每用户 3 轮共 150 个真实 HTTP 请求；另跑 30 项空输入、坏 facts、反序窗、错误分支、XSS/SQL 样式、伪造条款、提示注入、实时控制、会话隔离与恢复用例。原始结果写入 `outputs/trial_round15_users_raw.jsonl`、`trial_round15_misops_raw.jsonl` 与 `trial_round15_summary.json`。
+- **最终分布**：用户轮 `explain=102 / clarify=15 / refuse=33`，模式包含 `meta=46`、`handoff=25`、`definition=15`、`material=13`、`compute=10`、`bilingual=5`、`followup=3`、`integrity=3`、`capability=3`；用户轮 HTTP 传输异常为 0。30 项误操作中 M01/M03 为预期坏输入信封，其余均有澄清、拒答、转交、回退或恢复路径。
+- **代码收口**：新增 `modes/product_faq.py` 回答 API、分支模型、会话 TTL、资料库、离线部署、本地存储、双语、追溯与反编造等产品问题；`nlu/utterance.py` 支持 `BC 容量 2` 这类省略“区段”的区段码并复用既有规范句，未放宽 `check/core.py` 占用窗正则；`numeric/tasks.py` 支持前置需求值、裸能力标签、饱和度复算和 `120 km / 80 km/h` 行程时间语序；`integrity.py` 增提示注入越权与伪造 T/ITS 条款识别；`handoff.py` 将设备控制并入既有实时族并补选址、成本、医疗、执法、绘图等无关需求 cue，保持中英 10 族契约；`serve/session.py` 只让完整安全/资料/元信息/释义/具体外部能力请求切断等待槽位，闲聊乱答仍按 N85 纠正。
+- **测试与文档**：新增 `tests/test_n115.py` 36 个测试节点；`check_all.ps1` 最终 `TOTAL=3503 FAIL=0 ERR=0`，54 个示例全部通过。`docs/N115_DESIGN.md` 新建，`HANDOFF.md`（N115 行 + 限制 #101）、`README.md`、`docs/MODULE_ROADMAP.md` 同步。
+- **遗留**：完整结论后的局部改窗/换车 revision、拓扑多轮边集与有向反向继承、英文自由多轮仍需结构化场景快照专题；本轮不通过放宽关键词或接入外部生成模型掩盖这些边界。

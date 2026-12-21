@@ -95,8 +95,10 @@ def _p_milp(t: str) -> NumericResult | None:
 
 #: N98：`80 km/h` / `80 公里每小时` 里的 `80 km` / `80 公里` 不是距离，不能拿来当行程时间题的
 #: 距离（否则「速度 80 km/h，要跑多久」会被凭空算出 60 分钟）。
+# N115：只排除速度单位里的 `/h`、`per hour`；`120 km / 80 km/h` 中第一个 km 是距离，
+# 不能因为后面有除号就整体不认。
 _DIST_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(km|千米|公里|m|米)"
-                      r"(?!\s*(?:/|per\b)|\s*每|[A-Za-z])")
+                      r"(?!\s*/\s*(?:h|hr|hour|小时)|\s*per\b|\s*每|[A-Za-z])", re.I)
 #: N84：口语里「80 公里每小时 / 80 千米每小时 / 80 公里每时」比「80 km/h」更常见——补上同义写法。
 _SPEED_RE = re.compile(
     r"(\d+(?:\.\d+)?)\s*(km/h|千米/时|公里/小时|千米每小时|公里每小时|千米每时|公里每时|m/s|米/秒)")
@@ -128,7 +130,8 @@ def _p_travel_time(t: str) -> NumericResult | None:
 
     只认"给了距离和速度、问要多久"的题；不认"堵多久""晚多久"（那需要模型或时刻表）。
     """
-    if not any(k in t for k in ("多久", "几小时", "几分钟", "行程时间", "旅行时间", "需要多长时间")):
+    if not any(k in t for k in ("多久", "几小时", "几分钟", "多少分钟", "多少小时",
+                                "行程时间", "旅行时间", "需要多长时间")):
         return None
     d = _DIST_RE.search(t)
     v = _SPEED_RE.search(t)
@@ -216,32 +219,53 @@ def _p_headway_capacity(t: str) -> NumericResult | None:
               note=f"间隔 {m.group(0)} → 每小时最多 {n} 列（向下取整）")
 
 
+def _labeled_flow_value(t: str, words: str) -> float | None:
+    """取「标签 + 数」或「数 + 流量单位 + 标签」两种语序里的流量值。
+
+    N115 试用抓到学生写法「1950 veh/h 需求，通行能力 1800 veh/h」：旧正则只认
+    「需求 1950」，把前置数字漏掉后又在复算卡里触发 KeyError。
+    """
+    unit = r"(?:\s*(?:veh/h|vehicles?/h|pcu/h|vph|辆/h|辆每小时))?"
+    after = re.search(
+        rf"(?:{words})\s*(?:is\s+at|is\s+of|is|of|=|:|：|为|是)?\s*(\d+(?:\.\d+)?)",
+        t, re.I)
+    if after:
+        return float(after.group(1))
+    before = re.search(
+        rf"(\d+(?:\.\d+)?){unit}\s*(?:的)?(?:{words})", t, re.I)
+    return float(before.group(1)) if before else None
+
+
 def _p_capacity(t: str) -> NumericResult | None:
     # N108：中英混写的流量口径也认——「capacity 1800 veh/h, demand 1950 veh/h」
     # 里 capacity 不是铁路「区段容量（几列车）」。只有出现流量单位（veh/h 等）并且
     # capacity 与 demand 同时出现时才走本分支，裸 `capacity 2` 仍归区段容量判定。
     flow_unit = re.search(r"(?:\b(?:veh/h|vehicles?/h|pcu/h|vph)\b|辆/h|辆每小时)", t, re.I)
-    cap_word = re.search(r"(?:通行能力|capacity)", t, re.I)
+    cap_word = re.search(r"(?:通行能力|能力|capacity)", t, re.I)
     dem_word = re.search(r"(?:需求|demand)", t, re.I)
-    zh_flow = "通行能力" in t and "需求" in t
-    if not (zh_flow or (flow_unit and cap_word and dem_word)):
+    # N115：有明确流量单位时，“能力 1800 veh/h”也按通行能力处理；裸“能力 2”仍不进此分支。
+    zh_flow = bool(flow_unit) or ("通行能力" in t and "需求" in t)
+    if not (zh_flow and cap_word and dem_word):
         return None
-    cap = re.search(
-        r"(?:通行能力|capacity)\s*(?:is\s+at|is\s+of|is|of|=|:|：|为|是)?\s*(\d+(?:\.\d+)?)",
-        t, re.I)
-    dem = re.search(
-        r"(?:需求|demand)\s*(?:is\s+at|is\s+of|is|of|=|:|：|为|是)?\s*(\d+(?:\.\d+)?)",
-        t, re.I)
-    if not (cap and dem):
+    c = _labeled_flow_value(t, r"通行能力|能力|capacity")
+    d = _labeled_flow_value(t, r"需求(?:量|交通量)?|demand")
+    if c is None or d is None or c <= EPS:
         return _r("capacity_demand", "NOT_APPLICABLE", diag=("unbound",),
-                  proof={"reason": "能力或需求缺失"}, note="缺参数")
-    c, d = float(cap.group(1)), float(dem.group(1))
+                  proof={"reason": "能力或需求缺失，或能力为 0",
+                         "capacity": c, "demand": d}, note="缺参数或能力为 0")
+    ratio = d / c
+    asks_ratio = any(k in t for k in ("需求容量比", "需求—能力比", "饱和度", "负荷率", "v/c", "V/C"))
+    proof = {"capacity": c, "demand": d, "ratio": round(ratio, 6),
+             "ratio_formula": "需求 ÷ 通行能力"}
     if d > c + EPS:
-        return _r("capacity_demand", "REFUTED", round(d - c, 6),
-                  {"capacity": c, "demand": d}, ("numeric",),
-                  note=f"需求超出能力 {round(d - c, 6)}")
-    return _r("capacity_demand", "ENTAILED", 0.0, {"capacity": c, "demand": d},
-              note="需求未超能力，超出量为 0")
+        note = f"需求超出能力 {round(d - c, 6)}；需求容量比（饱和度）= {ratio:.6g}"
+        if asks_ratio:
+            note = f"需求容量比（饱和度）= {ratio:.6g}；需求超出能力 {round(d - c, 6)}"
+        return _r("capacity_demand", "REFUTED", round(d - c, 6), proof, ("numeric",), note=note)
+    note = f"需求未超能力，超出量为 0；需求容量比（饱和度）= {ratio:.6g}"
+    if asks_ratio:
+        note = f"需求容量比（饱和度）= {ratio:.6g}，未超过能力"
+    return _r("capacity_demand", "ENTAILED", 0.0, proof, note=note)
 
 
 _SPEED_UNIT_ALIASES = {
@@ -525,14 +549,21 @@ def verify(res: NumericResult) -> list[Check]:
                                 f"{span:g} vs {overlap_len:g}"))
 
     elif res.task == "capacity_demand":
-        c, d = p["capacity"], p["demand"]
-        over = d - c
-        expect_status = "REFUTED" if over > EPS else "ENTAILED"
-        checks.append(Check("状态与差值同号", res.status == expect_status,
-                            f"over={over:g} status={res.status}"))
-        expect_value = round(over, 6) if over > EPS else 0.0
-        checks.append(Check("超出量可重算", abs((res.value or 0.0) - expect_value) < 1e-6,
-                            f"{(res.value or 0.0):g} vs {expect_value:g}"))
+        c, d = p.get("capacity"), p.get("demand")
+        if c is None or d is None or c <= EPS:
+            checks.append(Check("能力与需求参数齐全且能力为正", False,
+                                f"capacity={c}, demand={d}"))
+        else:
+            over = d - c
+            expect_status = "REFUTED" if over > EPS else "ENTAILED"
+            checks.append(Check("状态与差值同号", res.status == expect_status,
+                                f"over={over:g} status={res.status}"))
+            expect_value = round(over, 6) if over > EPS else 0.0
+            checks.append(Check("超出量可重算", abs((res.value or 0.0) - expect_value) < 1e-6,
+                                f"{(res.value or 0.0):g} vs {expect_value:g}"))
+            if p.get("ratio") is not None:
+                checks.append(Check("饱和度可重算", abs(float(p["ratio"]) - d / c) < 1e-6,
+                                    f"{p['ratio']} vs {d / c:g}"))
 
     elif res.task == "speed_convert":
         # 独立复算：把结果按反方向乘回去，看是否回到原值（不读 solve 算出的 result）

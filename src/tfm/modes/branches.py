@@ -100,7 +100,8 @@ def _looks_meta(text: str) -> bool:
         r"你是谁|你是什么|你能|你会|可以做|干什么|做什么|怎么用|如何使用|如何使用|规则是什么|怎么判|"
         r"判定规则|统计口径|条款出处|哪一条|契约|schema|字段|接口|怎么调用|api|数据来源|数据哪来|"
         r"规模|多少条|多少个|总数|词表|术语表|谓词|部署|私有化|离线|开源|许可|license|"
-        r"模型里存|存了什么|知识库", t))
+        r"模型里存|存了什么|知识库|输入格式|请求字段|响应字段|会话|并发|ttl|"
+        r"片段.*编号|向量|embedding|中英文|双语|通用大模型|分支模型|model", t))
 
 
 def _fallback(selected: str, reason: str) -> tuple[None, dict]:
@@ -182,6 +183,11 @@ def try_branch(text: str, model: str | None, *, store=None, rules=None, ontology
         cap = _cap(text)
         if cap is not None:
             return cap, {"selected": "meta", "used": "meta", "label": BRANCHES["meta"]["label"],
+                         "fallback": None}
+        from .product_faq import answer_product_faq as _faq
+        faq = _faq(text)
+        if faq is not None:
+            return faq, {"selected": "meta", "used": "meta", "label": BRANCHES["meta"]["label"],
                          "fallback": None}
         from . import answer_meta as _meta
         meta_ans = _meta(text)

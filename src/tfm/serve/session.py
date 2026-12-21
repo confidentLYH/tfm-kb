@@ -236,6 +236,15 @@ class _Session:
         if probe.get("action") == "explain" and probe.get("verdict") in (
                 "ENTAILED", "REFUTED", "CONFLICT"):
             return True
+        # N115：安全/资料/元信息/释义是完整新请求；转交只接具体交通外部能力族，
+        # 闲聊仍按“未提供当前槽位”的纠正路径处理，避免破坏 N85 等待态契约。
+        if probe.get("mode") in {"integrity", "material", "meta", "definition"}:
+            return True
+        if probe.get("mode") == "handoff":
+            from ..modes.handoff import family_of
+            return family_of(req.question) in {
+                "prediction", "optimization", "realtime", "data_request",
+                "cost", "transfer_time", "reachability"}
         return probe.get("action") == "clarify" and _explicit_new_question(req.question)
 
     def step(self, req, store) -> dict:

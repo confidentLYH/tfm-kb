@@ -65,6 +65,10 @@ _HINT_PAIR_SINGLE_RE = re.compile(r"(?:区段|区间|闭塞分区|分区|站间|
 _GENERIC_SECTION_RE = re.compile(
     r"(?:某|该|本|这|那)(?:一)?(?:个)?(?:区段|区间|段|闭塞分区|站间|断面)")
 
+# N115：「BC 容量 2」省略“区段”时，字母码后直接跟指标词也按区段名识别。
+_CODE_METRIC_RE = re.compile(
+    r"(?<![A-Za-z])([A-Z]{1,3})(?![A-Za-z0-9])\s*(?=容量|最小间隔|间隔|限速|速度)")
+
 #: 阈值：容量类。"能力是 2 列" / "上限 2" / "最多能放 2 列"
 _CAP_ALT_RE = re.compile(
     r"(?:通过能力|通行能力|输送能力|运输能力|能力|容量|上限|满载)"
@@ -137,9 +141,11 @@ def _section(text: str) -> str | None:
     got = section_id(text)
     if got:
         return got
-    m = _PAIR_RE.search(text) or _PAIR_HINT_RE.search(text) or _HINT_PAIR_RE.search(text)
+    m = (_PAIR_RE.search(text) or _PAIR_HINT_RE.search(text) or _HINT_PAIR_RE.search(text)
+         or _CODE_METRIC_RE.search(text))
     if m:
-        return f"Section_{m.group(1)}{m.group(2)}"
+        code = m.group(1) if m.re is _CODE_METRIC_RE else f"{m.group(1)}{m.group(2)}"
+        return f"Section_{code}"
     # N90：单字母区段（`C 区段` / `区段 C`）
     m = _PAIR_HINT_SINGLE_RE.search(text) or _HINT_PAIR_SINGLE_RE.search(text)
     if m:

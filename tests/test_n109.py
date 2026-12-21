@@ -36,7 +36,7 @@ class TestMixedCapacityDemandFollowup:
         assert r2["action"] == "explain" and r2["verdict"] == "REFUTED"
         assert r2["mode"] == "compute" and "数值 300" in r2["answer"]
         assert "把「需求」换成 2100" in (s2.get("followed") or "")
-        assert "demand=2100.0" in r2["answer"] and "独立复算：2/2" in r2["answer"]
+        assert "demand=2100.0" in r2["answer"] and "独立复算：3/3" in r2["answer"]
         r3, s3 = _ask(st, "为什么")
         assert r3["action"] == "explain" and r3["mode"] == "compute"
         assert r3["verdict"] == "REFUTED" and "复述上一问" in (s3.get("followed") or "")

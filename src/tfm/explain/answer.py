@@ -729,6 +729,10 @@ def _answer_full(text: str, *, store=None, rules=None, ontology=None, as_of: flo
     capable = _capability(text)
     if capable is not None:
         return capable
+
+    from ..modes.product_faq import answer_product_faq as _faq
+    if (faq := _faq(text)) is not None:
+        return faq
     from ..modes import answer_meta as _meta
 
     # N114：显式点名资料的非判定题走资料库原文摘录（looks_material_question 挡掉判定题）。
@@ -739,8 +743,7 @@ def _answer_full(text: str, *, store=None, rules=None, ontology=None, as_of: flo
             return from_material
 
     # N94/N105：「统计口径」/「XX 判定规则是什么」先让元信息答（带数值的判定题不会被抢）。
-    if ("统计口径" in text or (any(k in text for k in ("判定规则", "判断规则"))
-            and any(k in text for k in ("超速", "容量", "间隔", "可达", "拓扑")))):
+    if "统计口径" in text or (any(k in text for k in ("判定规则", "判断规则")) and any(k in text for k in ("超速", "容量", "间隔", "可达", "拓扑"))):
         about_meta = _meta(text)
         if about_meta is not None:
             return about_meta
@@ -748,13 +751,11 @@ def _answer_full(text: str, *, store=None, rules=None, ontology=None, as_of: flo
     defined = _define(text)
     if defined is not None:
         # N90：术语表未收录时，元概念问题（schema/谓词对齐）先让元信息答，再回落资料库原文。
-        if (getattr(defined, "action", None) == "refuse"
-                and "no_term" in (getattr(defined, "codes", ()) or ())):
+        if getattr(defined, "action", None) == "refuse" and "no_term" in (getattr(defined, "codes", ()) or ()):
             about_meta = _meta(text)
             if about_meta is not None:
                 return about_meta
-            # N114：术语表未收录但资料库有直接片段时用原文摘录（严格阈值）。
-            if not _material.looks_formal(text):
+            if not _material.looks_formal(text):  # N114 资料库严格原文回落
                 from_material = _material.answer_material(text, strict=True)
                 if from_material is not None:
                     return from_material
@@ -794,5 +795,5 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
     """对外入口（N114）：可选 `model` 分支小模型；不传/auto/失败都走完整规则管线，见 `branches.answer_with_model`。"""
     from ..modes.branches import answer_with_model
     return answer_with_model(_answer_full, text, store=store, rules=rules, ontology=ontology,
-                             as_of=as_of, agent=agent, allow_repair=allow_repair,
-                             paraphrase=paraphrase, shorthand_windows=shorthand_windows, model=model)
+                             as_of=as_of, agent=agent, allow_repair=allow_repair, paraphrase=paraphrase,
+                             shorthand_windows=shorthand_windows, model=model)
