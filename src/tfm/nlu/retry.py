@@ -137,6 +137,17 @@ def retry(text: str, res, again, *, enabled: bool = True, shorthand_windows: boo
         return res
 
     reading = read(text)
+    # N113：反序简写窗（`T1 [8,2)`）原路径说「还没有任何占用窗」——用户明明写了一条，只是写反了。
+    # 补上「占用」再走一次结构检查，让已有的 inverted 追问说出端点写反；不改判定。
+    if (shorthand_windows and "还没有任何占用窗" in (res.text or "")
+            and re.search(r"[\u4e00-\u9fff]", text or "")
+            and re.search(r"[A-Za-z]\d+\s*[\[\(]\s*\d+(?:\.\d+)?\s*[,，]\s*\d+(?:\.\d+)?\s*[\]\)]", text or "")):
+        norm = re.sub(r"([A-Za-z]\d+)\s*(?=[\[\(])", r"\1 占用 ", text)
+        res_norm = again(norm)
+        if res_norm.action == "clarify" and "inverted" in (res_norm.codes or ()):
+            return _replace(res_norm, text=res_norm.text.rstrip()
+                            + f"\n（已按同义说法归一为：「{norm}」）",
+                            trace=tuple(res_norm.trace) + ("nlu:shorthand-reversed",))
     if reading.kind == "none":
         # 只给"句式和谓词都没实现"这种**没读懂**的拒答换文案；像「红灯，不必停车」
         # 这种**有理由的拒答**（否定翻译风险）一个字都不许动——理由比措辞重要。

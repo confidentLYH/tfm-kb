@@ -5077,3 +5077,19 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 **真实网页复核**：N112 代码重启 8765 后在内置浏览器「问一句」页签逐轮点击：单条简写窗间隔/容量题均先 `clarify`（「只看到 T1 一条占用窗」）并在补第二条窗后分别 `explain/ENTAILED`、`explain/CONFLICT`；重叠题反序 `[12,8)` 拒答明确显示「占用窗是否重叠：止点早于起点（写反了）……起 < 止」，改对 `[8,12)` 后 `explain/REFUTED`（数值 0，端点相接不算重叠）。
 
 **遗留（如实）**：简写窗修复仅限同义归一已能读出的中文整句（完全无括号口语仍走原澄清、不猜）；英文入口保持原单窗英文澄清与槽位、英文整句仍中英对照；`reversed` 仍拒绝计算、只补理由与改法（起 < 止），不自动交换端点；未登记数值任务名 `task_zh()` 原样返回；第 13 轮画像模拟、非慢网压测、GitHub 未 push 等边界保持。
+## N113 第 14 轮 90 人 + 37 项误操作收口（D-128）
+
+围绕第 14 轮真实网页 270 轮记录暴露的 8 处窄缺口收口：① `check/reachability.py` 拓扑边清单补 `→`/`->` 箭头；② `nlu/followup.py` / `serve/session.py` / `nlu/utterance.py` 等待态带车次简写窗 `T2 [5,8)` 可补入，无车次仍拒；③ `modes/meta.py`、`capability.py`、英文 `separation` 规则、告别 `回头见`、成本转交 `省钱` 等词表补口。
+
+- 新增 `tests/test_n113.py` 15 项；`docs/N113_DESIGN.md` 新建；`HANDOFF.md`、`README.md`、`docs/MODULE_ROADMAP.md` 同步。
+- `outputs/analyze_trial14.py` 核对 270 轮：`sig_rounds=0 sig_users=0 err=0 bad=0 misops=37`；`outputs/trial_round14_misops_raw.jsonl` 37 行完整快照（M01–M37）。
+
+## N114 底层资料库 + 分支小模型 + 四段流程（D-129）
+
+- **资料抽取**：新建 `tools/extract_materials.py`，4 份 docx 用 python-docx、5 份标准 PDF 用 MinerU（`--model pipeline`）转 Markdown 后切块；产出 `data/materials/chunks.jsonl`（1888 段）与 `sources.json`（9 来源、623,477 字）。
+- **资料问答**：新建 `src/tfm/knowledge/materials.py`（纯本地 n-gram/别名/来源过滤/定义加权/硬门检索）与 `src/tfm/modes/material.py`（逐字原文摘录，A 级，`material_hit`）；接入 `explain/answer.py` 显式资料入口与释义未收录后的严格回落；`contract.py` 加对应 caveat。
+- **分支小模型**：新建 `src/tfm/modes/branches.py`（`auto/judge/calc/info/meta/en`、`try_branch`、`model_info_from_trace`、`answer_with_model`）；`Request.model`、`handler`、`session` 全链路传递；分支不成品一律回退完整管线，诚信边界优先；`answer.py` 拆出分支包装并压到 800 行护栏内。
+- **四段流程与 HTTP**：新建 `src/tfm/serve/pipeline.py`（只装配同一份响应为四段，判定题展示 `Occupancy(...)` 等 TSRL 事实/计算题展示公式/资料题展示检索词/非判定题如实标非正式）；`serve/http.py` 新增 `/api/materials`、`/data/materials.json`，`/api/ask` 在 `explain:true` 时外层附加 `pipeline`（`response` 仍 15 字段）。
+- **网页与导出**：`tools/web_template.html` 首屏改为搜索框 + 分支卡片 + 示例芯片，回答展示四段流程；新增「资料库」页签与静态回落检索；`tools/export_web.py` 导出独立 `web/data/materials.json` 与精简 `materials_meta.json`，`web/index.html` 316KB。
+- **测试与复核**：新增 `tests/test_n114.py` 18 项；全量 3467 项通过；8765 真实 HTTP 复核 `/api/ask`（带 model/explain）、`/api/materials`、`/api/health`；内置浏览器真实页面验证判定小模型直通与四段流程、资料库检索命中。
+- 文档：`docs/N114_DESIGN.md` 新建；`HANDOFF.md`（N113/N114 行 + 限制 #99/#100 + 基线 3467）、`README.md`、`docs/MODULE_ROADMAP.md` 同步。

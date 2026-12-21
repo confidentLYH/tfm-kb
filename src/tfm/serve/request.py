@@ -52,6 +52,8 @@ class Request:
     id: str | int | None = None
     #: N85：同一个 `session` 的多行请求共享上下文（承接上一轮 / 补一格）；不给 = 无状态
     session: str | int | None = None
+    #: N114：可选分支小模型 id（auto / judge / calc / info / meta / en）；非法值按 auto。
+    model: str | None = None
 
 
 def _loads(raw: str):
@@ -104,7 +106,9 @@ def parse_request(obj) -> Request:
                    as_of=float(as_of) if as_of is not None else None,
                    agent=agent,
                    id=obj.get("id"),
-                   session=session.strip() if isinstance(session, str) else session)
+                   session=session.strip() if isinstance(session, str) else session,
+                   model=(obj.get("model").strip() if isinstance(obj.get("model"), str)
+                          and obj.get("model").strip() else None))
 
 
 __all__ = ["ERROR_CODES", "Request", "RequestError", "parse_request"]

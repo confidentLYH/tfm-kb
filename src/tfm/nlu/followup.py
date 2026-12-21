@@ -514,6 +514,12 @@ def remember(ans, question: str) -> Turn | None:
     nlu = detail.get("nlu") or {}
     canonical = nlu.get("canonical")
     if not canonical:
+        # N113：拓扑题没有 NLU 规范句，但「为什么」仍应能复述上一问，不误报没有上一问。
+        if str(detail.get("kind")) == "topology" and getattr(ans, "verdict", None):
+            return Turn(question=question, canonical="", kind="topology", section=None,
+                        answer=getattr(ans, "text", "") or "",
+                        verdict=getattr(ans, "verdict", None),
+                        note=str(detail.get("note") or ""))
         return _recover_direct_check(ans, question, detail) or _compute_turn(ans, question)
     return Turn(
         question=question,

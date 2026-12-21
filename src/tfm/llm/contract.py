@@ -214,6 +214,10 @@ def caveats_of(ans) -> list[str]:
         add("这是本系统的操作性定义（P 级），不是标准条文——引用前请对照原文")
     if grade == "A" and getattr(ans, "mode", None) == "definition":
         add("本条照抄标准原句，未作改写；条款号与行号可回溯")
+    # N114：资料库原文摘录（A 级）——逐字引用，但检索是关键词匹配，不等于读遍全文。
+    if getattr(ans, "mode", None) == "material":
+        add("这是资料库原文摘录（A 级）：按关键词检索命中并逐字引用，未改写、未补写；"
+            "检索可能未覆盖全文全部相关段落，核对请回原文对应章节")
     if grade == "D" and getattr(ans, "mode", None) == "definition":
         add("本条未收录：这是「库里没有」，不是「这个概念不存在」")
     # N75（D-90）：B 级 = 可复算。说清"复算通过"只覆盖算式，不覆盖口径选择。

@@ -242,7 +242,7 @@ class _Session:
         if store is not None:
             self.store = store
         store = store if store is not None else self.store
-        kwargs = {"as_of": req.as_of, "agent": req.agent}
+        kwargs = {"as_of": req.as_of, "agent": req.agent, "model": getattr(req, "model", None)}
 
         if self.clarify is not None:
             if self._complete_new_question(req, store):

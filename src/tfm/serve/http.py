@@ -28,10 +28,14 @@ import argparse
 import json
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
+from ..knowledge.materials import load_sources, search_materials, source_stats
 from .handler import handle
+from .pipeline import build_pipeline
 from .session import DEFAULT_MAX_SESSIONS, DEFAULT_TTL_SECONDS, SessionStore
 
 MAX_BODY = 64 * 1024
@@ -81,12 +85,42 @@ def _make_handler(store: SessionStore, lock: threading.Lock, index_path: Path | 
             self.end_headers()
 
         def do_GET(self):
-            path = self.path.split("?", 1)[0]
+            parts = urlsplit(self.path)
+            path = parts.path
             if path == "/api/health":
                 with lock:
                     policy = store.stats()
                 self._json(200, {"ok": True, "service": "tfm-local", "sessions": True,
                                  "ask": "/api/ask", "session_policy": policy})
+                return
+            if path == "/api/materials":
+                # N114：资料库检索（GET /api/materials?q=...）；只返回原文片段与来源元信息
+                qs = parse_qs(parts.query)
+                q = (qs.get("q") or [""])[0].strip()
+                top = (qs.get("top") or ["3"])[0]
+                try:
+                    top_k = max(1, min(8, int(top)))
+                except ValueError:
+                    top_k = 3
+                hits = search_materials(q, top_k=top_k) if q else []
+                body = {"ok": True, "query": q, "stats": source_stats(),
+                        "sources": load_sources().get("sources", []),
+                        "hits": [{"id": h.get("id"), "source": h.get("source"),
+                                  "title": h.get("title"), "short": h.get("short"),
+                                  "kind": h.get("kind"), "section": h.get("section"),
+                                  "score": h.get("score"), "text": h.get("text")} for h in hits]}
+                self._json(200, body)
+                return
+            if path.startswith("/data/") and ".." not in path and "\\" not in path:
+                # 静态数据：GitHub Pages 与本地接口共用同一份 web/data/materials.json
+                name = path[len("/data/"):]
+                if name in ("materials.json",):
+                    p = DEFAULT_INDEX.parent / "data" / name
+                    if p.is_file():
+                        self._send(200, p.read_bytes(), "application/json; charset=utf-8")
+                        return
+                self._json(404, {"ok": False, "error": {
+                    "code": "not_found", "message": f"没有这个数据文件：{name}"}})
                 return
             if path in ("/", "/index.html"):
                 if index_path is not None and index_path.is_file():
@@ -132,8 +166,28 @@ def _make_handler(store: SessionStore, lock: threading.Lock, index_path: Path | 
                 return
             raw = self.rfile.read(n) if n else b""
             text = raw.decode("utf-8", errors="replace")
+            req_obj = None
+            try:
+                parsed = json.loads(text) if text else None
+                if isinstance(parsed, dict):
+                    req_obj = parsed
+            except Exception:
+                req_obj = None
+            t0 = time.perf_counter()
             with lock:  # SessionStore 不是线程安全的：同一进程里串行进会话
                 out = handle(text, sessions=store)
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
+            # N114：界面需要四段流程时（explain:true）在信封外层附加 pipeline；
+            # response 的 15 个契约字段保持不变，老调用方不传 explain 时响应形状不变。
+            if req_obj and req_obj.get("explain") is True and isinstance(out, dict) and out.get("ok") \
+                    and isinstance(out.get("response"), dict):
+                req_model = req_obj.get("model")
+                out = dict(out)
+                out["pipeline"] = build_pipeline(
+                    str(req_obj.get("question") or ""), out["response"],
+                    requested_model=req_model if isinstance(req_model, str) else None,
+                    session=out.get("session") if isinstance(out.get("session"), dict) else None,
+                    elapsed_ms=elapsed_ms)
             self._json(200, out)
 
     return Handler

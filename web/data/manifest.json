@@ -1,13 +1,13 @@
 {
  "schema": "tfm-web/1",
- "generated_at": "2026-12-20T19:34:54+08:00",
+ "generated_at": "2026-12-21T08:23:59+08:00",
  "entry": "index.html",
  "files": {
   "meta": {
    "path": "data/meta.json",
    "bytes": 61545,
    "rows": 1,
-   "sha256": "5771e0a54068b35a5a4666a835f8625be0e193d4c04de47aa4cd58d12f5c4c2a"
+   "sha256": "9e5806b4cdf0f95d784561873ba472fe0f916c48e0c40425ce2eec2dfb17302b"
   },
   "standards": {
    "path": "data/standards.json",
@@ -41,9 +41,21 @@
   },
   "handoff": {
    "path": "data/handoff.json",
-   "bytes": 9631,
+   "bytes": 9665,
    "rows": 10,
-   "sha256": "3d29067fc959e44aa4302dd3eb1dd0c0c049390c78084d10786b151b53cbcd3f"
+   "sha256": "20e26d6ea43d2821929ba45327b6f8efdb1641980083e612e724ed8aedd802ed"
+  },
+  "materials_meta": {
+   "path": "data/materials_meta.json",
+   "bytes": 3557,
+   "rows": 1,
+   "sha256": "eba30321a73eccbb78424f314edce50208516e608586207cdb2093fb497088c3"
+  },
+  "materials_full": {
+   "path": "data/materials.json",
+   "bytes": 2063025,
+   "rows": 1888,
+   "sha256": "ad6fcfe9dfb06def39062b3a73d86a0c7e8b8a455f0d09d6ee0a6f0c020337bc"
   }
  }
 }

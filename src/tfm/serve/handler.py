@@ -79,7 +79,8 @@ def handle(obj: Any, sessions=None) -> dict:
                     "error": {"code": "internal", "message": f"{type(exc).__name__}: {exc}"}}
 
     try:
-        resp = ask_json(req.question, store=store, as_of=req.as_of, agent=req.agent)
+        resp = ask_json(req.question, store=store, as_of=req.as_of, agent=req.agent,
+                        model=req.model)
     except Exception as exc:  # 内部错误也要变成一行，不能 traceback 出去
         return {"id": rid, "ok": False,
                 "error": {"code": "internal", "message": f"{type(exc).__name__}: {exc}"}}

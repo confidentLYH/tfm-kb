@@ -300,13 +300,12 @@ def _sentence(slot_name: str, target: str | None, raw: str) -> str:
         # N47（D-60）：`need_window` 的提示一直在教用户「把那条窗写出来」，
         # 那这一格就必须收一条窗——否则提示与受理自相矛盾（探针 P6 实测）。
         if _WIN.search(text):
-            if "占用" not in text or not re.search(r"T\d+", text):
-                # `other_trains` 的 target 是**区段名**，不是车名；用区段名去补车名
-                # 会拼出「B—C 区段 占用 [5,10)」，解析不出窗。宁可不收，也不替它编号。
+            if not re.search(r"[A-Za-z]\d+", text):  # target 是区段名，不拿来补车名；宁可不收
                 if not target or "区段" in str(target):
-                    raise SupplyRejected("no_text", slot_name, raw,
-                                         "这条窗没写车次：请写成「T2 占用 [5,10)」")
+                    raise SupplyRejected("no_text", slot_name, raw, "这条窗没写车次：请写成「T2 占用 [5,10)」")
                 text = f"{target} 占用 {text}"
+            elif "占用" not in text:  # N113：等待态简写窗「T2 [5,8)」已有车次，只缺「占用」
+                text = re.sub(r"([A-Za-z]\d+)\s*(?=\s*[\[\(])", r"\1 占用 ", text, count=1)
             return text
         # N47（D-60）：报个总数也是有效回答（「共 3 列车」「3」），不必逼人逐条报窗
         count = _train_count(text)

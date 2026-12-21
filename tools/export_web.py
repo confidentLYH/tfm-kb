@@ -289,13 +289,24 @@ def render_html(files: dict[str, dict]) -> Path:
     """把数据内联进模板 —— 单文件，file:// 双击也能开，不依赖 fetch。"""
     tpl = (ROOT / "tools" / "web_template.html").read_text(encoding="utf-8")
     payload = {k: json.loads((DATA / Path(v["path"]).name).read_text(encoding="utf-8"))
-               for k, v in files.items()}
+               for k, v in files.items() if k != "materials"}
     blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     blob = blob.replace("</", "<\\/")  # 防止 </script> 提前闭合
     html = tpl.replace("/*__TFM_DATA__*/null", blob)
     out = OUT / "index.html"
     out.write_text(html, encoding="utf-8")
     return out
+
+
+def materials() -> tuple[dict, list[dict]]:
+    """读取 N114 资料库抽取产物；不存在时返回空结构（导出仍可完成）。"""
+    mp = ROOT / "data" / "materials"
+    sp = mp / "sources.json"
+    cp = mp / "chunks.jsonl"
+    if not sp.exists() or not cp.exists():
+        return {"version": "v1", "n_sources": 0, "n_chunks": 0, "total_chars": 0, "sources": []}, []
+    meta = json.loads(sp.read_text(encoding="utf-8"))
+    return meta, _read_jsonl(cp)
 
 
 def main() -> int:
@@ -315,6 +326,17 @@ def main() -> int:
     mt["counts"]["handoff"] = hof["n"]
     mt["capability"] = capability_text()
 
+    # N114：底层资料库（专著/5 标准/两篇硕士论文/科技报告）。全文只进独立 materials.json，
+    # index.html 只内联精简元信息（materials_meta），避免单页被 2MB 原文撑大。
+    matmeta, matchunks = materials()
+    mat_small = {k: matmeta.get(k) for k in ("version", "built_by", "n_sources", "n_chunks", "total_chars", "sources")}
+    mat_full = {"version": matmeta.get("version"), "sources": matmeta.get("sources", []), "chunks": matchunks}
+    mat_text = json.dumps(mat_full, ensure_ascii=False, separators=(",", ":"))
+    (DATA / "materials.json").write_text(mat_text, encoding="utf-8")
+    mat_file = {
+        "path": "data/materials.json", "bytes": len(mat_text.encode("utf-8")),
+        "rows": len(matchunks), "sha256": hashlib.sha256(mat_text.encode("utf-8")).hexdigest(),
+    }
     files = {
         "meta": write_json("meta.json", mt),
         "standards": write_json("standards.json", clauses),
@@ -323,13 +345,16 @@ def main() -> int:
         "samples": write_json("samples.json", smp),
         "terms": write_json("terms.json", trm),
         "handoff": write_json("handoff.json", hof),
+        "materials_meta": write_json("materials_meta.json", mat_small),
+        "materials": mat_file,
     }
     manifest = {
         "schema": SCHEMA,
         "generated_at": mt["generated_at"],
         "entry": "index.html",
-        "files": files,
+        "files": {k: v for k, v in files.items() if k != "materials"},
     }
+    manifest["files"]["materials_full"] = mat_file
     mf = write_json("manifest.json", manifest)
 
     html = None if args.no_html else render_html(files)

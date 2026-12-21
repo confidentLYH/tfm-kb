@@ -25,6 +25,8 @@ CUES_EN = (
     "how do you judge capacity", "how is capacity judged", "how to judge capacity", "capacity rule",
     "how do you judge minimum gap", "how is minimum gap judged", "how to judge minimum gap",
     "minimum gap rule", "headway rule",
+    "how do you judge minimum separation", "how is minimum separation judged",
+    "how to judge minimum separation", "minimum separation rule",
     "how do you judge reachability", "how is reachability judged", "how to judge reachability",
     "reachability rule", "how do you judge topology", "topology rule",
     "judging rules", "judge rules", "how do you judge", "how do you decide", "four checks",
@@ -59,7 +61,8 @@ def topic_en(text: str):
         return "speeding"
     if "capacity" in low and any(k in low for k in ("judge", "rule", "decide", "check")):
         return "capacity"
-    if ("minimum gap" in low or "min gap" in low or "headway" in low) and any(
+    if ("minimum gap" in low or "min gap" in low or "minimum separation" in low
+            or "min separation" in low or "headway" in low) and any(
             k in low for k in ("judge", "rule", "decide", "check")):
         return "gap"
     if any(k in low for k in ("reach", "topolog", "connected", "connectivity")) and any(

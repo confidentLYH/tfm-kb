@@ -1,13 +1,6 @@
 """端到端入口：一句中文 → 编译 → 守门 / 数值 → 解释或拒答。
-
-这是 N4–N5–N3/N2 第一次串成一条线，也是"最小闭环"的可执行版本：
-
-    文本 → [numeric?] → solve+verify → 解释
-         → [compile]   → claims        → Gate.decide → 解释/澄清/拒答
-                                  ↘ 一次有界修复（并入本轮陈述的事实）→ 重判
-
-**有界**指：修复只做一次，且修复动作只有一种——把本轮陈述里已经编译出来的事实
-并入工作知识库后重判。不做"换个说法再问一遍""放宽规则"这类动作。
+文本 → [numeric?] → solve+verify → 解释 → [compile] → claims → Gate.decide → 解释/澄清/拒答。
+有界修复只做一次：把本轮已编译事实并入工作知识库后重判；不放宽规则、不换说法兜底。
 """
 
 from __future__ import annotations
@@ -596,11 +589,7 @@ def _answer_check(text: str, *, store=None, as_of: float | None = None,
 
 def _answer_once(text: str, *, store=None, rules=None, ontology=None, as_of: float | None = None,
                  agent: str | None = None, allow_repair: bool = True) -> Answer:
-    """一条路走到底：数值 → 结构检查 → 编译 → 守门。不做问法归一（那是 `answer` 的事）。
-
-    N30 / D-38：`as_of` 没显式给时，从**问句**里读时刻（"15 时"/"14:30"/"下午 3 点"）。
-    显式参数永远优先；读不出就保持原行为，不猜。
-    """
+    """一条路走到底：数值 → 结构检查 → 编译 → 守门；不做问法归一（那是外层的事）。"""
     as_of_note: str | None = None
     if as_of is None and is_question(text):
         tp = parse_time(text)
@@ -716,22 +705,11 @@ def _answer_once(text: str, *, store=None, rules=None, ontology=None, as_of: flo
                   _v(decision.verdict), None, decision.codes, (), "gate", 1, tuple(trace))
 
 
-def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | None = None,
-           agent: str | None = None, allow_repair: bool = True,
-           paraphrase: bool = True, shorthand_windows: bool = True) -> Answer:
-    """对一句中文给出可交付的答复（或明确拒答）。
-
-    N30 / D-38：`as_of` 没显式给时，从**问句**里读时刻（"15 时"/"14:30"/"下午 3 点"）。
-    显式参数永远优先；读不出就保持原行为，不猜。
-
-    N73 / D-88：原来那条路**没给出结论**（拒答，或追问却问偏了）时，再试一次"问法归一"——
-    把人话读成"在问哪一类题"：有把握就拼成规范句重判一次（判定逻辑一字不动），
-    没把握就说清"你在问什么、还缺什么、可以怎么说"。已经给出结论的路径不经过这里，
-    所以 116 题的行为不变（`paraphrase=False` 可关掉，用于对照）。
-
-    N74 / D-89：先分"这是哪一类问题"。释义题（`X 是什么`）不进判定管线——
-    以前它们掉进判定器兜底，被说成"我没读准"。
-    """
+def _answer_full(text: str, *, store=None, rules=None, ontology=None, as_of: float | None = None,
+                 agent: str | None = None, allow_repair: bool = True,
+                 paraphrase: bool = True, shorthand_windows: bool = True) -> Answer:
+    """对一句中文给出可交付答复或明确拒答。`as_of` 未给时从问句读时刻，读不出不猜。
+    N73 问法归一用于未得出结论的问句；N74 释义题不进判定管线；N114 起由 `answer` 外层包分支路由。"""
     from ..modes import answer_capability as _capability
     from ..modes import answer_definition as _define
     from ..modes import answer_fabrication_request as _fabrication
@@ -747,13 +725,18 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
     if _bi.lang.is_english(text):
         return _bi.answer_english(text, store=store, rules=rules, ontology=ontology, as_of=as_of, agent=agent, allow_repair=allow_repair)
 
-    # N89：问「你是谁 / 这系统是干嘛的」属于自述，不是术语释义（以前「你是什么」会被释义拿去说
-    # 「本库没有收录『你』」）。能力询问的命中词都是整句式（见 capability.CUES），
-    # 「什么是列车」这类术语问法不含它们，所以放释义之前不会抢走释义题。
+    # N89：能力自述先于术语释义（整句式命中，不抢「什么是列车」这类释义题）。
     capable = _capability(text)
     if capable is not None:
         return capable
     from ..modes import answer_meta as _meta
+
+    # N114：显式点名资料的非判定题走资料库原文摘录（looks_material_question 挡掉判定题）。
+    from ..modes import material as _material
+    if _material.looks_material_question(text):
+        from_material = _material.answer_material(text)
+        if from_material is not None:
+            return from_material
 
     # N94/N105：「统计口径」/「XX 判定规则是什么」先让元信息答（带数值的判定题不会被抢）。
     if ("统计口径" in text or (any(k in text for k in ("判定规则", "判断规则"))
@@ -764,13 +747,17 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
 
     defined = _define(text)
     if defined is not None:
-        # N90：术语表里没有的词，如果它其实是「问系统自己」的元概念（schema / 谓词对齐），
-        # 释义的「未收录」会先把话说完——用户问的是契约版本或对齐台账，不是要术语定义。
+        # N90：术语表未收录时，元概念问题（schema/谓词对齐）先让元信息答，再回落资料库原文。
         if (getattr(defined, "action", None) == "refuse"
                 and "no_term" in (getattr(defined, "codes", ()) or ())):
             about_meta = _meta(text)
             if about_meta is not None:
                 return about_meta
+            # N114：术语表未收录但资料库有直接片段时用原文摘录（严格阈值）。
+            if not _material.looks_formal(text):
+                from_material = _material.answer_material(text, strict=True)
+                if from_material is not None:
+                    return from_material
         return defined
     # N77（D-92）：四类做不了的事（预测 / 优化 / 实时 / 闲聊）给交接单，而不是一句"不支持"。
     from ..modes import answer_handoff as _handoff
@@ -798,3 +785,14 @@ def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | N
                             as_of=as_of, agent=agent, allow_repair=allow_repair)
 
     return _nlu_retry(text, res, _again, enabled=paraphrase, shorthand_windows=shorthand_windows)
+
+
+def answer(text: str, *, store=None, rules=None, ontology=None, as_of: float | None = None,
+           agent: str | None = None, allow_repair: bool = True,
+           paraphrase: bool = True, shorthand_windows: bool = True,
+           model: str | None = None) -> Answer:
+    """对外入口（N114）：可选 `model` 分支小模型；不传/auto/失败都走完整规则管线，见 `branches.answer_with_model`。"""
+    from ..modes.branches import answer_with_model
+    return answer_with_model(_answer_full, text, store=store, rules=rules, ontology=ontology,
+                             as_of=as_of, agent=agent, allow_repair=allow_repair,
+                             paraphrase=paraphrase, shorthand_windows=shorthand_windows, model=model)

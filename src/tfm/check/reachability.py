@@ -20,14 +20,14 @@ _ORAL_RE = re.compile(
 
 #: 「申报在 A—C 区段」：直达边存在性（旧口径）。
 _DECLARED_EDGE_RE = re.compile(
-    r"申报(?:在)?\s*([A-Z]\d?)\s*[—\-–]\s*([A-Z]\d?)\s*区段"
+    r"申报(?:在)?\s*([A-Z]\d?)\s*(?:—|–|-|->|→|⇒)\s*([A-Z]\d?)\s*区段"
 )
 
 #: 运行区段清单头：`运行区段：A—B、B—C；...`。
 _HEAD_RE = re.compile(r"(?:运行|已知)区段\s*[:：]?\s*([^。；;\n]*)")
 
-#: 清单里的无向边：`A—B`（也认半角连字符/短横）。
-_EDGE_RE = re.compile(r"([A-Z]\d?)\s*[—\-–]\s*([A-Z]\d?)")
+#: 清单里的无向边：`A—B`（也认连字符、短横与箭头 `A→B`/`A->B`）。
+_EDGE_RE = re.compile(r"([A-Z]\d?)\s*(?:—|–|-|->|→|⇒)\s*([A-Z]\d?)")
 
 
 def parse_topology_question(t: str) -> tuple[str | None, tuple[str, str] | None, str]:
