@@ -9,11 +9,16 @@
 接口面：
     GET  /                      → web/index.html（同源托管，双击即用；--no-page 可关）
     GET  /api/health            → {"ok": true, "service": "tfm-local", ...}
-    GET  /api/auth/status       → N120：登录状态（是否开启登录、是否已登录）
-    POST /api/auth/register     → N120：创建本机账号并返回 Bearer 令牌
-    POST /api/auth/login        → N120：账密登录，返回 Bearer 令牌
-    POST /api/auth/logout       → N120：注销当前令牌
-    GET  /api/contract          → N120：接口契约（本机接口 + GitHub 静态接口）
+    GET  /api/auth/status       → N122：登录状态 + 角色 + 注册开关 + 预置管理员提示
+    POST /api/auth/register     → N122：公开注册申请（默认关闭；开启后凭 GitHub PAT，写入后台并通知管理员）
+    POST /api/auth/login        → N122：GitHub 云端账号登录（GitHub PAT）或预置管理员本机密码
+    POST /api/auth/logout       → N122：注销当前令牌
+    GET  /api/cloud/file?path=  → N122：读取 GitHub 云端清单登记的文件并按 sha256 校验
+    GET  /api/admin/registrations        → N122：管理员查看注册申请（仅 owner）
+    POST /api/admin/registrations/{id}/approve|reject → N122：管理员审核
+    GET/POST /api/admin/registration-policy → N122：注册开关与通知 Webhook
+    GET  /api/admin/notifications        → N122：发给管理员的通知记录（仅 owner）
+    GET  /api/contract          → N122：接口契约（本机接口 + GitHub 静态接口）
     POST /api/ask               → 请求体同 `python -m tfm.serve` 的一行 JSON（可带 session）
     GET  /api/materials?q=      → N114：资料库原文片段检索
     GET  /api/kb/search?q=...   → N121：语料知识库 BM25F/向量/RRF 检索 + 追溯
@@ -26,10 +31,13 @@
 
 边界：
     - 只绑 127.0.0.1（默认），不对外网开放。
-    - N120 起命令行入口默认开启登录（`--no-auth` 可关）：/api/ask、/api/materials、
-      /api/cloud/* 需要 `Authorization: Bearer <token>`；`make_server()` 直接调用默认
-      不开启登录，保持旧调用方与测试兼容。账号只存本机 data/auth/users.json（PBKDF2 哈希），
+    - N122 起命令行入口默认开启登录（`--no-auth` 可关）：/api/ask、/api/materials、
+      /api/kb/*、/api/cloud/*、/api/admin/* 需要 `Authorization: Bearer <token>`；
+      待审核/被拒绝的账号即使持有令牌也只能看状态，调用业务接口返回 403 并说明原因。
+      账号存本机 data/auth/accounts.json（密码/PAT 不落盘，密码只存 PBKDF2 哈希），
       令牌只在进程内存，重启失效。
+    - 待审核的注册申请写入 data/auth/accounts.json 的 registrations，并追加到
+      data/auth/admin_inbox.jsonl（发给管理员的通知记录）；配置了 Webhook 时尽力外发。
     - 会话在进程内存里（SessionStore），停进程即清；N102 起默认闲置 30 分钟过期、
       最多保留 200 个会话（超出按最久未使用淘汰），过期后同一 id 从第 1 轮重新开始并在
       `session.reset` 里一次性说明原因。
@@ -42,6 +50,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
+import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -51,7 +63,9 @@ from urllib.parse import parse_qs, urlsplit
 
 from ..knowledge.materials import load_sources, search_materials, source_stats
 from ..knowledge import kb_service as _kb
-from .auth import DEFAULT_USERS_PATH, TOKEN_TTL_SECONDS, AuthError, AuthStore
+from .auth import (DEFAULT_ACCOUNTS_PATH, DEFAULT_USERS_PATH, REGISTRATION_CLOSED_MSG,
+                   TOKEN_TTL_SECONDS, AuthError, AuthStore, is_github_token,
+                   validate_github_login as _validate_gh_login)
 from .cloud import CloudConnector, CloudError, contract, DEFAULT_PAGES, DEFAULT_REPO
 from .handler import handle
 from .pipeline import build_pipeline
@@ -72,14 +86,50 @@ CORS_HEADERS = {
 }
 
 UNAUTHORIZED = {"code": "unauthorized",
-                "message": "请先登录：在页面输入账号密码，或携带 Authorization: Bearer <token>"}
+                "message": "请先登录：在页面输入 GitHub 云端账号与访问令牌（或管理员本机密码），"
+                           "或携带 Authorization: Bearer <token>"}
 
 _CLOUD_HTTP_STATUS = {
     "missing_credentials": 400, "bad_repo": 400,
     "github_unauthorized": 401, "github_user_mismatch": 401,
     "github_forbidden": 403, "repo_not_found": 404,
     "github_unreachable": 502, "github_error": 502,
+    "github_timeout": 502,
+    "file_not_allowed": 400, "cloud_not_connected": 409,
+    "file_unavailable": 502, "file_too_large": 413,
 }
+
+_AUTH_HTTP_STATUS = {
+    "invalid_credentials": 401, "github_unauthorized": 401, "github_user_mismatch": 401,
+    "locked": 429, "registration_closed": 403, "pending_approval": 403,
+    "registration_rejected": 403, "account_disabled": 403, "github_token_required": 400,
+    "bad_github_login": 400, "bad_mode": 400, "bad_action": 400, "bad_username": 400,
+    "weak_password": 400, "account_exists": 409,
+}
+
+_REG_ID_RE = re.compile(r"^/api/admin/registrations/([A-Za-z0-9\-]+)/(approve|reject)$")
+
+
+def resolve_local_github_token() -> str:
+    """本机已登录的 GitHub 身份令牌（用于预置管理员用本机密码登录后自动连云端）。
+
+    顺序：环境变量 TFM_GITHUB_TOKEN → `gh auth token`（走系统钥匙串，本系统不落盘）。
+    拿不到就返回空串——登录本身仍然成功，只是云端卡片显示未连接。
+    """
+    tok = (os.environ.get("TFM_GITHUB_TOKEN") or "").strip()
+    if tok:
+        return tok
+    gh = shutil.which("gh")
+    if not gh:
+        return ""
+    try:
+        out = subprocess.run([gh, "auth", "token"], capture_output=True, text=True,
+                             timeout=4, encoding="utf-8", errors="replace")
+        if out.returncode == 0:
+            return (out.stdout or "").strip()
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
 
 
 def kb_stats() -> dict:
@@ -105,9 +155,13 @@ def kb_sources() -> list[dict]:
 
 
 def _make_handler(store: SessionStore, lock: threading.Lock, index_path: Path | None,
-                  auth: AuthStore | None = None, cloud: CloudConnector | None = None):
+                  auth: AuthStore | None = None, cloud: CloudConnector | None = None,
+                  server_token_provider=None):
+    """server_token_provider：无参可调用，返回本机已登录的 GitHub 令牌（用于密码登录后自动连云端）。
+    None 表示不做自动连接（测试与 --no-auth 场景保持不触网）。"""
+
     class Handler(BaseHTTPRequestHandler):
-        server_version = "tfm-local/2"
+        server_version = "tfm-local/3"
 
         def log_message(self, fmt, *args):  # 静默：不往终端刷访问日志（也不让敏感头进日志）
             return
@@ -147,15 +201,150 @@ def _make_handler(store: SessionStore, lock: threading.Lock, index_path: Path | 
             except Exception:
                 return ""
 
-        def _require_auth(self) -> tuple[bool, str | None]:
-            """返回 (是否放行, 用户名)。未启用登录时直接放行。"""
+        def _require_auth(self, *, owner_only: bool = False) -> tuple[bool, str | None]:
+            """返回 (是否放行, 用户名)。未启用登录时直接放行。
+
+            N122：令牌有效但账号处于待审核/被拒绝/停用状态时回 403 并说明原因；
+            owner_only=True 时只放行 role=owner 的账号。
+            """
             if auth is None:
                 return True, None
             user = auth.verify(self._token())
             if not user:
                 self._json(401, {"ok": False, "error": UNAUTHORIZED})
                 return False, None
+            acct = auth.account(user) or {}
+            status = acct.get("status") or "approved"
+            if status != "approved":
+                code = {"pending": "pending_approval", "rejected": "registration_rejected"}.get(
+                    status, "account_disabled")
+                msg = {"pending": "注册申请已提交，正在等待管理员审核；审核通过后才能使用该功能。",
+                       "rejected": "注册申请未通过管理员审核；如需接入请联系管理员。"}.get(
+                    status, "该账号已被停用，请联系管理员。")
+                self._error(403, code, msg)
+                return False, None
+            if owner_only and (acct.get("role") or "") != "owner":
+                self._error(403, "forbidden", "只有管理员（owner）账号可以使用该管理接口")
+                return False, None
             return True, user
+
+        def _cloud_or_new(self) -> CloudConnector:
+            return cloud if cloud is not None else CloudConnector()
+
+        # ---------------------------------------------------- N122：GitHub 云端账号登录/注册
+        def _login_github(self, identifier: str, token: str) -> dict:
+            """GitHub PAT 登录：先查本地账号是否存在且绑定该 GitHub 用户，再向 GitHub 校验令牌。"""
+            if auth is None:  # pragma: no cover - 调用方已判断
+                raise AuthError("auth_disabled", "本服务未开启登录")
+            client = self._client()
+            name = (identifier or "").strip()
+            if not name:
+                raise AuthError("invalid_credentials", "请填写 GitHub 用户名（或已绑定的邮箱别名）与访问令牌")
+            auth.check_lock(name, client)
+            acct = auth.find(name)
+            if acct is None:
+                return self._register_github(name, token, "", client, auto=True)
+            gh = str(acct.get("github") or acct.get("username") or "").strip()
+            conn = self._cloud_or_new()
+            try:
+                st = conn.connect(gh, token)
+            except CloudError as exc:
+                if exc.code in ("github_unauthorized", "github_user_mismatch"):
+                    auth.note_failure(name, client)
+                    raise AuthError(exc.code, exc.message) from None
+                raise
+            res = auth.login_github(name, st.get("user") or "", client=client)
+            res = dict(res)
+            res["cloud"] = st
+            res["account_status"] = (auth.account(res["username"]) or {}).get("status", "approved")
+            return res
+
+        def _register_github(self, identifier: str, token: str, note: str, client: str,
+                             *, auto: bool = False) -> dict:
+            """公开注册（需管理员开启）：必须用 GitHub PAT 证明拥有该 GitHub 账号。"""
+            if auth is None:  # pragma: no cover
+                raise AuthError("auth_disabled", "本服务未开启登录")
+            name = (identifier or "").strip()
+            secret = (token or "").strip()
+            if not is_github_token(secret):
+                raise AuthError(
+                    "github_token_required",
+                    "注册必须填写 GitHub Personal Access Token（以 ghp_ / github_pat_ 开头）来验证 GitHub 账号；"
+                    "本机不再提供账号密码自由注册。")
+            if auth.registration_mode() != "open":
+                raise AuthError("registration_closed", REGISTRATION_CLOSED_MSG)
+            try:
+                gh = _validate_gh_login(name)
+            except AuthError:
+                raise AuthError("bad_github_login",
+                                "申请注册的账号名必须是 GitHub 用户名（用于证明 GitHub 账号归属）") from None
+            auth.check_lock(gh, client)
+            existing = auth.find(gh)
+            if existing is not None and (existing.get("status") or "") == "approved":
+                raise AuthError("account_exists", "这个 GitHub 账号已经注册，请直接登录。")
+            conn = self._cloud_or_new()
+            try:
+                st = conn.connect(gh, secret)
+            except CloudError as exc:
+                if exc.code in ("github_unauthorized", "github_user_mismatch"):
+                    auth.note_failure(gh, client)
+                    raise AuthError(exc.code, exc.message) from None
+                raise
+            out = auth.register_pending(st.get("user") or gh, note=note, client=client,
+                                        repo=str(st.get("repo") or ""))
+            res = dict(out["session"])
+            res.update({"cloud": st, "account_status": "pending", "role": "member",
+                        "registration": out["registration"], "duplicate": bool(out.get("duplicate")),
+                        "message": ("申请已提交过，仍在等待管理员审核；已记录，不会重复通知。"
+                                    if out.get("duplicate") else
+                                    "注册申请已提交：已记录到后台并通知管理员，审核通过后即可使用。")
+                        if not auto else
+                        "该 GitHub 账号尚未开通，申请已提交：已记录到后台并通知管理员，审核通过后即可使用。"})
+            return res
+
+        def _auto_connect_cloud(self, username: str) -> dict:
+            """本机密码登录后，用本机已登录的 GitHub 身份（gh / 环境变量）自动连云端；失败不阻塞登录。"""
+            base = cloud.status() if cloud is not None else {"connected": False}
+            if cloud is None or server_token_provider is None or auth is None:
+                return base
+            acct = auth.account(username) or {}
+            gh = str(acct.get("github") or "").strip()
+            if not gh:
+                return base
+            try:
+                token = str(server_token_provider() or "").strip()
+            except Exception:  # noqa: BLE001
+                token = ""
+            if not token:
+                return {"connected": False,
+                        "reason": "no_local_github_token",
+                        "message": "本机未找到已登录的 GitHub 身份（可设 TFM_GITHUB_TOKEN 或运行 gh auth login），"
+                                   "也可以在登录框直接填 GitHub 访问令牌。"}
+            try:
+                return cloud.connect(gh, token)
+            except CloudError as exc:
+                return {"connected": False, "reason": exc.code, "message": exc.message}
+
+        def _status_payload(self) -> dict:
+            user = auth.verify(self._token()) if auth is not None else None
+            acct = auth.account(user) if (auth is not None and user) else None
+            payload = {
+                "ok": True, "auth_required": auth is not None,
+                "has_users": bool(auth.has_users()) if auth is not None else False,
+                "logged_in": acct is not None,
+                "username": acct.get("username") if acct else None,
+                "role": acct.get("role") if acct else None,
+                "account_status": acct.get("status") if acct else None,
+                "github": acct.get("github") if acct else None,
+                "registration_mode": auth.registration_mode() if auth is not None else "closed",
+                "owner": auth.owner_hint() if auth is not None else None,
+                "token_ttl_seconds": auth.ttl_seconds if auth is not None else 0,
+            }
+            if acct is not None and acct.get("role") == "owner" and auth is not None:
+                payload["pending_registrations"] = auth.pending_count()
+            if acct is not None and cloud is not None:
+                payload["cloud"] = cloud.status()
+            return payload
 
         def _read_json(self):
             """读请求体；出错时已写好响应并返回 None，否则返回 (text, obj)。"""
@@ -212,14 +401,61 @@ def _make_handler(store: SessionStore, lock: threading.Lock, index_path: Path | 
                                  "auth_required": auth is not None})
                 return
             if path == "/api/auth/status":
-                user = auth.verify(self._token()) if auth is not None else None
-                self._json(200, {"ok": True, "auth_required": auth is not None,
-                                 "has_users": bool(auth.has_users()) if auth is not None else False,
-                                 "logged_in": user is not None, "username": user,
-                                 "token_ttl_seconds": auth.ttl_seconds if auth is not None else 0})
+                self._json(200, self._status_payload())
                 return
             if path == "/api/contract":
                 self._json(200, contract())
+                return
+            if path == "/api/cloud/file":
+                # N122：读取 GitHub 云端已发布清单登记的文件（白名单 + sha256 对账）
+                ok, _ = self._require_auth()
+                if not ok:
+                    return
+                qs = parse_qs(parts.query)
+                rel = (qs.get("path") or [""])[0].strip()
+                if cloud is None:
+                    self._error(409, "cloud_not_connected", "尚未连接 GitHub 云端，请先登录或连接 GitHub 账号")
+                    return
+                try:
+                    res = cloud.fetch_file(rel)
+                except CloudError as exc:
+                    self._error(_CLOUD_HTTP_STATUS.get(exc.code, 502), exc.code, exc.message)
+                    return
+                body = {"ok": True, "cloud_file": res}
+                self._json(200, body)
+                return
+            if path == "/api/admin/registrations":
+                ok, _ = self._require_auth(owner_only=True)
+                if not ok:
+                    return
+                qs = parse_qs(parts.query)
+                status_f = (qs.get("status") or [""])[0].strip().lower() or None
+                rows = auth.list_registrations(status_f) if auth is not None else []
+                inbox = auth.inbox(20) if auth is not None else []
+                self._json(200, {"ok": True, "registration_mode": auth.registration_mode() if auth else "closed",
+                                 "pending": auth.pending_count() if auth else 0, "registrations": rows,
+                                 "notifications": inbox})
+                return
+            if path == "/api/admin/registration-policy":
+                ok, _ = self._require_auth(owner_only=True)
+                if not ok:
+                    return
+                with lock:
+                    st = auth.policy() if auth is not None else {}
+                self._json(200, {"ok": True, "policy": st,
+                                 "registration_mode": st.get("registration", "closed"),
+                                 "pending": auth.pending_count() if auth is not None else 0})
+                return
+            if path == "/api/admin/notifications":
+                ok, _ = self._require_auth(owner_only=True)
+                if not ok:
+                    return
+                qs = parse_qs(parts.query)
+                try:
+                    lim = max(1, min(200, int((qs.get("limit") or ["50"])[0])))
+                except ValueError:
+                    lim = 50
+                self._json(200, {"ok": True, "notifications": auth.inbox(lim) if auth is not None else []})
                 return
             if path == "/api/materials":
                 ok, _ = self._require_auth()
@@ -323,14 +559,14 @@ def _make_handler(store: SessionStore, lock: threading.Lock, index_path: Path | 
 
         # ------------------------------------------------------------ POST
         def _handle_auth(self, path: str) -> bool:
-            """处理 /api/auth/*；返回是否已处理。"""
+            """处理 /api/auth/*（N122：GitHub 云端账号登录 / 申请注册 / 注销）；返回是否已处理。"""
             if path not in ("/api/auth/register", "/api/auth/login", "/api/auth/logout"):
                 return False
-            if auth is None:
-                self._error(400, "auth_disabled", "本服务未开启登录（--no-auth）")
-                return True
             got = self._read_json()
             if got is None:
+                return True
+            if auth is None:
+                self._error(400, "auth_disabled", "本服务未开启登录（--no-auth），无需登录即可调用本机接口")
                 return True
             _, obj = got
             obj = obj or {}
@@ -339,29 +575,63 @@ def _make_handler(store: SessionStore, lock: threading.Lock, index_path: Path | 
                     done = auth.logout(self._token())
                     self._json(200, {"ok": True, "logged_out": done})
                     return True
-                username = str(obj.get("username") or "")
-                password = str(obj.get("password") or "")
+                username = str(obj.get("username") or "").strip()
+                secret = str(obj.get("password") or obj.get("token") or "").strip()
                 if path == "/api/auth/register":
-                    res = auth.register(username, password, client=self._client())
-                    status = 200
+                    res = self._register_github(username, secret, str(obj.get("note") or "")[:200],
+                                                self._client())
+                elif is_github_token(secret):
+                    res = self._login_github(username, secret)
                 else:
-                    res = auth.login(username, password, client=self._client())
-                    status = 200
+                    res = dict(auth.login(username, secret, client=self._client()))
+                    res["cloud"] = self._auto_connect_cloud(res["username"])
                 res = dict(res)
                 res["ok"] = True
-                self._json(status, res)
+                self._json(200, res)
             except AuthError as exc:
-                st = {"invalid_credentials": 401, "locked": 429,
-                      "username_taken": 409, "bad_username": 400, "weak_password": 400}.get(exc.code, 400)
-                if exc.code == "locked":
-                    self._error(st, exc.code, exc.message, retry_after=exc.retry_after)
-                else:
-                    self._error(st, exc.code, exc.message)
+                st = _AUTH_HTTP_STATUS.get(exc.code, 400)
+                extra = {}
+                if exc.retry_after is not None:
+                    extra["retry_after"] = exc.retry_after
+                self._error(st, exc.code, exc.message, **extra)
+            except CloudError as exc:
+                self._error(_CLOUD_HTTP_STATUS.get(exc.code, 502), exc.code, exc.message)
+            return True
+
+        def _handle_admin_post(self, path: str) -> bool:
+            """N122：管理员审核 / 注册开关。返回是否已处理（未鉴权前已读完请求体）。"""
+            if not (path == "/api/admin/registration-policy" or _REG_ID_RE.match(path)):
+                return False
+            got = self._read_json()
+            if got is None:
+                return True
+            ok, user = self._require_auth(owner_only=True)
+            if not ok:
+                return True
+            _, obj = got
+            obj = obj or {}
+            try:
+                if path == "/api/admin/registration-policy":
+                    mode = obj.get("registration")
+                    webhook = obj.get("webhook_url")
+                    pol = auth.set_policy(registration=mode if mode is not None else None,
+                                           webhook_url=webhook if webhook is not None else None)
+                    self._json(200, {"ok": True, "policy": pol, "registration_mode": pol["registration"]})
+                    return True
+                m = _REG_ID_RE.match(path)
+                reg_id, action = m.group(1), m.group(2)
+                out = auth.decide(reg_id, action, actor=user or "owner")
+                self._json(200, {"ok": True, "registration": out["registration"],
+                                 "account": out["account"], "pending": auth.pending_count()})
+            except AuthError as exc:
+                self._error(_AUTH_HTTP_STATUS.get(exc.code, 400), exc.code, exc.message)
             return True
 
         def do_POST(self):
             path = self.path.split("?", 1)[0]
             if self._handle_auth(path):
+                return
+            if self._handle_admin_post(path):
                 return
 
             if path == "/api/cloud/connect":
@@ -444,20 +714,25 @@ def make_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, *,
                 index_path: Path | None = None, require_auth: bool = False,
                 auth: AuthStore | None = None, cloud: CloudConnector | None = None,
                 users_path: str | Path | None = None,
-                token_ttl: int = TOKEN_TTL_SECONDS) -> ThreadingHTTPServer:
+                token_ttl: int = TOKEN_TTL_SECONDS,
+                server_token_provider=None,
+                inbox_path: str | Path | None = None) -> ThreadingHTTPServer:
     """建一个（未启动的）本机接口服务器。`port=0` 让系统挑空闲端口（测试用）。
 
     require_auth=True 或传入 auth 时开启登录；默认不开启，保持旧调用方兼容。
+    server_token_provider：本机已登录 GitHub 身份令牌的提供者（main() 传入 gh/环境变量读取；
+    不传则本机密码登录后不自动连云端，测试不触网）。
     """
     store = sessions if sessions is not None else SessionStore()
     lock = threading.Lock()
     idx = index_path if index_path is not None else (DEFAULT_INDEX if page else None)
     auth_store = auth
     if auth_store is None and require_auth:
-        auth_store = AuthStore(users_path if users_path is not None else DEFAULT_USERS_PATH,
-                               ttl_seconds=token_ttl)
+        auth_store = AuthStore(users_path if users_path is not None else DEFAULT_ACCOUNTS_PATH,
+                               ttl_seconds=token_ttl, inbox_path=inbox_path)
     cloud_conn = cloud if cloud is not None else CloudConnector()
-    server = _LocalServer((host, port), _make_handler(store, lock, idx, auth_store, cloud_conn))
+    server = _LocalServer((host, port), _make_handler(store, lock, idx, auth_store, cloud_conn,
+                                                      server_token_provider))
     server.store = store  # 暴露给测试 / 调用方查会话
     server.auth = auth_store
     server.cloud = cloud_conn
@@ -476,16 +751,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-sessions", type=int, default=DEFAULT_MAX_SESSIONS,
                     help=f"进程内最多保留会话数（默认 {DEFAULT_MAX_SESSIONS}，超出按最久未使用淘汰）")
     ap.add_argument("--auth", action=argparse.BooleanOptionalAction, default=True,
-                    help="开启本机账号登录（默认开启；--no-auth 关闭）")
-    ap.add_argument("--users", default=str(DEFAULT_USERS_PATH),
-                    help=f"账号文件（默认 {DEFAULT_USERS_PATH}，只存密码哈希）")
+                    help="开启登录（默认开启；--no-auth 关闭，仅本机单用户临时使用）")
+    ap.add_argument("--users", "--accounts", dest="users", default=str(DEFAULT_ACCOUNTS_PATH),
+                    help=f"账号文件（默认 {DEFAULT_ACCOUNTS_PATH}；N122 GitHub 云端账号，密码只存哈希）")
     ap.add_argument("--token-ttl", type=int, default=TOKEN_TTL_SECONDS,
                     help=f"登录令牌有效期秒数（默认 {TOKEN_TTL_SECONDS}）")
     args = ap.parse_args(argv)
     try:
         sessions = SessionStore(max_sessions=args.max_sessions, ttl_seconds=args.session_ttl)
         server = make_server(args.host, args.port, page=not args.no_page, sessions=sessions,
-                             require_auth=args.auth, users_path=args.users, token_ttl=args.token_ttl)
+                             require_auth=args.auth, users_path=args.users, token_ttl=args.token_ttl,
+                             server_token_provider=resolve_local_github_token)
     except (OSError, ValueError) as exc:
         print(f"[tfm-local] 起不来（{args.host}:{args.port}）：{exc}\n"
               f"            端口被占用时换一个：python -m tfm.serve.http --port 8766",
@@ -494,9 +770,10 @@ def main(argv: list[str] | None = None) -> int:
     host, port = server.server_address[:2]
     print(f"[tfm-local] 接口已启动：http://{host}:{port}/   （Ctrl+C 停）", flush=True)
     if args.auth:
-        n_users = len(server.auth._users) if server.auth else 0  # noqa: SLF001
-        print(f"[tfm-local] 登录：已开启（本机账号 {n_users} 个；首次打开页面点「注册」创建账号）",
-              flush=True)
+        st = server.auth.stats() if server.auth else {}
+        print(f"[tfm-local] 登录：已开启（GitHub 云端账号 {st.get('users', 0)} 个；"
+              f"公开注册：{'开放申请' if st.get('registration') == 'open' else '未开放'}；"
+              "预置管理员账号用 `python -m tfm.serve.auth preset-owner` 设置）", flush=True)
     else:
         print("[tfm-local] 登录：已关闭（--no-auth，仅建议本机单用户临时使用）", flush=True)
     print("[tfm-local] 页面：打开上面的地址 → 登录 → 页签「问一句」；接口：GET /api/health  POST /api/ask",

@@ -26,7 +26,7 @@ if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
 from tfm.knowledge import kb_service  # noqa: E402
-from tfm.serve.auth import AuthStore  # noqa: E402
+from tfm.serve.auth import AccountStore  # noqa: E402
 from tfm.serve.http import make_server  # noqa: E402
 
 PW = "Traffic#2026"
@@ -55,7 +55,7 @@ def _req(base: str, method: str, path: str, obj=None, token: str | None = None):
 
 class _Server:
     def __init__(self, tmp_path):
-        self.store = AuthStore(tmp_path / "users.json", iterations=1200, ttl_seconds=3600, now=_Clock())
+        self.store = AccountStore(tmp_path / "accounts.json", iterations=1200, ttl_seconds=3600, now=_Clock())
         self.server = make_server("127.0.0.1", 0, page=False, auth=self.store)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -149,7 +149,8 @@ class TestKBHttp:
     @pytest.fixture()
     def srv(self, tmp_path):
         s = _Server(tmp_path)
-        reg = s.store.register("kbuser01", PW)
+        s.store.ensure_account("kbuser01", password=PW)
+        reg = s.store.login("kbuser01", PW)
         s.token = reg["token"]
         yield s
         s.close()
@@ -209,7 +210,7 @@ class TestContractAndWeb:
         assert {"/api/kb/search?q=&mode=&source=&top=", "/api/kb/term?term=",
                 "/api/kb/neighbors?term=&top="} <= paths
         api = json.loads((ROOT / "web" / "api.json").read_text(encoding="utf-8"))
-        assert api["schema"] == "tfm-api/1" and api["version"] == "N121" and api == contract()
+        assert api["schema"] == "tfm-api/1" and api["version"] == "N122" and api == contract()
         manifest = json.loads((ROOT / "web" / "data" / "manifest.json").read_text(encoding="utf-8"))
         assert manifest["api"]["sha256"] == hashlib.sha256(
             (ROOT / "web" / "api.json").read_bytes()).hexdigest()

@@ -1,6 +1,6 @@
 {
  "schema": "tfm-api/1",
- "version": "N121",
+ "version": "N122",
  "service": "基于TSRL的交通领域大模型 · 本机接口",
  "bind": "127.0.0.1",
  "auth": {
@@ -10,7 +10,7 @@
   "register": "POST /api/auth/register",
   "logout": "POST /api/auth/logout",
   "status": "GET /api/auth/status",
-  "note": "账号只存在本机 data/auth/users.json（PBKDF2 哈希）；令牌只在内存，重启失效。"
+  "note": "N122 GitHub 云端账号：预置管理员 confidentLYH（别名 1436779982@qq.com）；GitHub 用户名/别名 + GitHub Personal Access Token 登录并由服务端校验，登录后自动连接该账号的 GitHub 云端清单；公开注册默认关闭，管理员开放后新用户凭 GitHub 账号申请，申请写入 data/auth/accounts.json 并进入管理员通知队列，审核通过前不能调用提问接口。令牌只在内存，重启失效。"
  },
  "endpoints": [
   {
@@ -23,27 +23,28 @@
    "method": "GET",
    "path": "/api/auth/status",
    "auth": false,
-   "desc": "是否开启登录、是否已有账号、当前令牌是否有效"
+   "desc": "是否开启登录、当前令牌是否有效、角色/账号状态、注册开关与预置管理员提示"
   },
   {
    "method": "POST",
    "path": "/api/auth/register",
    "auth": false,
    "body": {
-    "username": "str",
-    "password": "str"
+    "username": "GitHub 用户名",
+    "password": "GitHub Personal Access Token",
+    "note": "str?"
    },
-   "desc": "创建本机账号并返回令牌"
+   "desc": "公开注册（默认关闭；管理员开启后凭 GitHub PAT 申请，记录并通知管理员，待审核）"
   },
   {
    "method": "POST",
    "path": "/api/auth/login",
    "auth": false,
    "body": {
-    "username": "str",
-    "password": "str"
+    "username": "GitHub 用户名或已绑定别名",
+    "password": "GitHub PAT 或管理员本机密码"
    },
-   "desc": "账密登录，返回 Bearer 令牌"
+   "desc": "登录并（凭 GitHub PAT 时）自动连接 GitHub 云端，返回 Bearer 令牌"
   },
   {
    "method": "POST",
@@ -119,6 +120,52 @@
    "path": "/api/cloud/disconnect",
    "auth": true,
    "desc": "断开云端连接记录"
+  },
+  {
+   "method": "GET",
+   "path": "/api/cloud/file?path=data/meta.json",
+   "auth": true,
+   "desc": "N122 读取 GitHub 云端已发布清单登记的文件，并按清单 sha256 校验"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/registrations",
+   "auth": true,
+   "desc": "N122 管理员查看注册申请（仅 owner）"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/registrations/{id}/approve",
+   "auth": true,
+   "desc": "N122 管理员通过注册申请（仅 owner）"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/registrations/{id}/reject",
+   "auth": true,
+   "desc": "N122 管理员拒绝注册申请（仅 owner）"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/registration-policy",
+   "auth": true,
+   "desc": "N122 查看公开注册开关与通知队列（仅 owner）"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/registration-policy",
+   "auth": true,
+   "body": {
+    "registration": "closed | open",
+    "webhook_url": "str?"
+   },
+   "desc": "N122 管理员开启/关闭公开注册、配置通知 Webhook（仅 owner）"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/notifications",
+   "auth": true,
+   "desc": "N122 发给管理员的通知记录（仅 owner）"
   }
  ],
  "github": {

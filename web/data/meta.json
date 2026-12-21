@@ -2,14 +2,14 @@
  "schema": "tfm-web/1",
  "project": "基于TSRL的交通领域大模型",
  "version": "0.1.0",
- "generated_at": "2026-12-21T12:02:33+08:00",
+ "generated_at": "2026-12-21T13:56:54+08:00",
  "counts": {
   "clauses": 53,
   "predicates": 64,
   "alignment": 17,
   "cases": 116,
   "samples": 90,
-  "limits": 102,
+  "limits": 103,
   "terms": 80,
   "handoff": 10,
   "kb_terms": 421
@@ -543,6 +543,11 @@
   {
    "n": 102,
    "text": "拓扑多轮与英文自由多轮仍未完整继承：T04 的 `A 到 E 呢` 不能靠猜边解决；后续若做拓扑 revision，需要显式维护边集合增量、有向方向、反向可达与未知节点状态，并继续只在用户给出的清单内搜索。英文多轮目前覆盖已登记句式（N116 仅补 `T<n> is [区间]` 改窗），自由表达仍可能 `en_unsupported`；不要接入外部生成模型掩盖。",
+   "done": false
+  },
+  {
+   "n": 103,
+   "text": "N122 的“GitHub 云端账号”是本地账号绑定 GitHub 身份，不是 GitHub OAuth 应用：用户输入 GitHub 用户名 + PAT（只读即可），服务端向 `api.github.com/user` 校验后与 `data/auth/accounts.json` 中绑定的 `github` 比对；PAT 不落盘、不回显，只存在进程内存登录态中，服务重启需重新登录。预置管理员本机密码（PBKDF2 哈希，仅存 gitignored 本机文件）只用于管理员兜底登录，未知身份不能再用本地密码注册；公开注册默认关闭，开放后仍需管理员审核。未配置 `TFM_ADMIN_WEBHOOK`/`webhook_url` 时“通知管理员”是写本机 `admin_inbox.jsonl` 队列，不会主动推送微信/邮件；外发 sender 目前仅在单元测试注入验证。`data/auth/*` 为每台机器各自运行态，不随仓库分发；离线或 GitHub 不可达时无法用 PAT 登录，只能用管理员本机密码 + 本机 `gh` 登录兜底。管理员的 PAT 请只勾选只读权限；开放公众注册前需确认公开 Pages 上 `data/`（含论文原文 `materials.json`）的可见范围。详见 `docs/N122_DESIGN.md`。",
    "done": false
   }
  ],

@@ -17,8 +17,8 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
-import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -27,6 +27,7 @@ from urllib.parse import quote
 DEFAULT_REPO = "confidentLYH/tfm-kb"
 DEFAULT_PAGES = "https://confidentLYH.github.io/tfm-kb"
 API = "https://api.github.com"
+MAX_CLOUD_FILE_BYTES = 512 * 1024  # 云端文件读取上限：足够看 meta/manifest/api，不把整包拖进内存
 
 
 class CloudError(Exception):
@@ -64,6 +65,10 @@ class CloudConnector:
         self.repo = repo
         self.pages_base = pages_base.rstrip("/")
         self._state: dict = {"connected": False}
+        # N122：连接成功时记住清单里登记的文件路径与 sha256，供 /api/cloud/file 白名单校验；
+        # 不保存令牌（边界与 N120 相同）。
+        self._file_hashes: dict[str, str] = {}
+        self._allowed_paths: set[str] = set()
 
     # ------------------------------------------------------------ 查询
     def status(self) -> dict:
@@ -71,7 +76,50 @@ class CloudConnector:
 
     def disconnect(self) -> dict:
         self._state = {"connected": False}
+        self._file_hashes = {}
+        self._allowed_paths = set()
         return self.status()
+
+    # ------------------------------------------------------------ N122：读取云端内容
+    def fetch_file(self, rel_path: str) -> dict:
+        """读取 GitHub 云端已发布清单里登记的某个文件，并按清单 sha256 校验。
+
+        只允许清单登记的文件（外加 data/manifest.json），避免把本机接口变成任意 URL 代理；
+        读取走公开的 GitHub Pages，不需要也不能携带令牌。
+        """
+        if not self._state.get("connected"):
+            raise CloudError("cloud_not_connected", "尚未连接 GitHub 云端，请先登录或连接 GitHub 账号")
+        rel = (rel_path or "").strip().lstrip("/")
+        if (not rel or "\\" in rel or "?" in rel or "#" in rel
+                or any(seg in ("..", ".") for seg in rel.split("/"))):
+            raise CloudError("file_not_allowed", "云端文件路径不合法")
+        if rel not in self._allowed_paths:
+            sample = "、".join(sorted(self._allowed_paths)[:4]) or "（当前清单为空）"
+            raise CloudError("file_not_allowed", f"只能读取已发布清单登记的文件，例如 {sample}；{rel} 不在清单内")
+        st, body = self._call(f"{self.pages_base}/{quote(rel, safe='/')}", None)
+        if st != 200:
+            raise CloudError("file_unavailable", f"GitHub Pages 读取失败（HTTP {st}）：{rel}")
+        if len(body) > MAX_CLOUD_FILE_BYTES:
+            raise CloudError("file_too_large", f"云端文件超过 {MAX_CLOUD_FILE_BYTES // 1024} KB 读取上限：{rel}")
+        sha = hashlib.sha256(body).hexdigest()
+        expected = self._file_hashes.get(rel)
+        out = {
+            "path": rel,
+            "bytes": len(body),
+            "sha256": sha,
+            "expected_sha256": expected,
+            "sha256_ok": (sha == expected) if expected else None,
+            "source": "pages",
+            "fetched_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+        }
+        if rel.endswith(".json"):
+            try:
+                parsed = json.loads(body.decode("utf-8"))
+                if isinstance(parsed, dict) and len(body) <= 256 * 1024:
+                    out["json"] = parsed
+            except Exception:
+                out["sha256_ok"] = False if expected else None
+        return out
 
     # ------------------------------------------------------------ 连接
     def connect(self, username: str, token: str, repo: str | None = None) -> dict:
@@ -134,12 +182,22 @@ class CloudConnector:
                     manifest = None
 
         msum = None
+        hashes: dict[str, str] = {}
         if isinstance(manifest, dict):
             files = manifest.get("files") or {}
+            if isinstance(files, dict):
+                for _k, info in files.items():
+                    if isinstance(info, dict) and info.get("path") and info.get("sha256"):
+                        hashes[str(info["path"])] = str(info["sha256"])
+            api_info = manifest.get("api")
+            if isinstance(api_info, dict) and api_info.get("path") and api_info.get("sha256"):
+                hashes[str(api_info["path"])] = str(api_info["sha256"])
             msum = {"schema": manifest.get("schema"), "generated_at": manifest.get("generated_at"),
                     "entry": manifest.get("entry"),
                     "files": len(files) if isinstance(files, dict) else 0,
                     "file_names": sorted(files.keys()) if isinstance(files, dict) else []}
+        self._file_hashes = hashes
+        self._allowed_paths = set(hashes) | {"data/manifest.json"}
 
         self._state = {
             "connected": True,
@@ -148,6 +206,7 @@ class CloudConnector:
             "private": bool(rj.get("private")),
             "source": source or "none",
             "manifest": msum,
+            "files_verifiable": len(hashes),
             "api_base": f"{self.pages_base}/api.json",
             "checked_at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
         }
@@ -161,7 +220,7 @@ class CloudConnector:
                              "连不上 GitHub（检查网络或系统代理），本地功能不受影响") from None
 
 
-def contract(version: str = "N121", repo: str = DEFAULT_REPO,
+def contract(version: str = "N122", repo: str = DEFAULT_REPO,
              pages_base: str = DEFAULT_PAGES) -> dict:
     """接口契约（本机接口 + GitHub 静态数据接口），同时写进 web/api.json 并由 /api/contract 返回。"""
     return {
@@ -176,17 +235,23 @@ def contract(version: str = "N121", repo: str = DEFAULT_REPO,
             "register": "POST /api/auth/register",
             "logout": "POST /api/auth/logout",
             "status": "GET /api/auth/status",
-            "note": "账号只存在本机 data/auth/users.json（PBKDF2 哈希）；令牌只在内存，重启失效。",
+            "note": ("N122 GitHub 云端账号：预置管理员 confidentLYH（别名 1436779982@qq.com）；"
+                     "GitHub 用户名/别名 + GitHub Personal Access Token 登录并由服务端校验，"
+                     "登录后自动连接该账号的 GitHub 云端清单；公开注册默认关闭，管理员开放后"
+                     "新用户凭 GitHub 账号申请，申请写入 data/auth/accounts.json 并进入管理员通知队列，"
+                     "审核通过前不能调用提问接口。令牌只在内存，重启失效。"),
         },
         "endpoints": [
             {"method": "GET", "path": "/api/health", "auth": False,
              "desc": "健康检查与会话策略"},
             {"method": "GET", "path": "/api/auth/status", "auth": False,
-             "desc": "是否开启登录、是否已有账号、当前令牌是否有效"},
+             "desc": "是否开启登录、当前令牌是否有效、角色/账号状态、注册开关与预置管理员提示"},
             {"method": "POST", "path": "/api/auth/register", "auth": False,
-             "body": {"username": "str", "password": "str"}, "desc": "创建本机账号并返回令牌"},
+             "body": {"username": "GitHub 用户名", "password": "GitHub Personal Access Token", "note": "str?"},
+             "desc": "公开注册（默认关闭；管理员开启后凭 GitHub PAT 申请，记录并通知管理员，待审核）"},
             {"method": "POST", "path": "/api/auth/login", "auth": False,
-             "body": {"username": "str", "password": "str"}, "desc": "账密登录，返回 Bearer 令牌"},
+             "body": {"username": "GitHub 用户名或已绑定别名", "password": "GitHub PAT 或管理员本机密码"},
+             "desc": "登录并（凭 GitHub PAT 时）自动连接 GitHub 云端，返回 Bearer 令牌"},
             {"method": "POST", "path": "/api/auth/logout", "auth": True, "desc": "注销当前令牌"},
             {"method": "POST", "path": "/api/ask", "auth": True,
              "body": {"id": "int", "question": "str", "session": "str?", "model": "str?",
@@ -206,6 +271,21 @@ def contract(version: str = "N121", repo: str = DEFAULT_REPO,
              "desc": "验证 GitHub 令牌并读取线上接口清单；令牌不落盘"},
             {"method": "GET", "path": "/api/cloud/status", "auth": True, "desc": "最近一次云端连接状态"},
             {"method": "POST", "path": "/api/cloud/disconnect", "auth": True, "desc": "断开云端连接记录"},
+            {"method": "GET", "path": "/api/cloud/file?path=data/meta.json", "auth": True,
+             "desc": "N122 读取 GitHub 云端已发布清单登记的文件，并按清单 sha256 校验"},
+            {"method": "GET", "path": "/api/admin/registrations", "auth": True,
+             "desc": "N122 管理员查看注册申请（仅 owner）"},
+            {"method": "POST", "path": "/api/admin/registrations/{id}/approve", "auth": True,
+             "desc": "N122 管理员通过注册申请（仅 owner）"},
+            {"method": "POST", "path": "/api/admin/registrations/{id}/reject", "auth": True,
+             "desc": "N122 管理员拒绝注册申请（仅 owner）"},
+            {"method": "GET", "path": "/api/admin/registration-policy", "auth": True,
+             "desc": "N122 查看公开注册开关与通知队列（仅 owner）"},
+            {"method": "POST", "path": "/api/admin/registration-policy", "auth": True,
+             "body": {"registration": "closed | open", "webhook_url": "str?"},
+             "desc": "N122 管理员开启/关闭公开注册、配置通知 Webhook（仅 owner）"},
+            {"method": "GET", "path": "/api/admin/notifications", "auth": True,
+             "desc": "N122 发给管理员的通知记录（仅 owner）"},
         ],
         "github": {
             "repo": repo,
