@@ -36,7 +36,7 @@ _CONVERT_Q = re.compile(r"^\s*convert\b", re.I)
 _WIN_RAW = re.compile(rf"[\[(]\s*(-?{_N})\s*,\s*(-?{_N})\s*[\])]")
 _WIN_NAMED = re.compile(
     rf"\b(T\d+)\b\s*(?:occup(?:y|ies|ying)|us(?:e|es|ing)|reserv(?:e|es|ing)|"
-    rf"is\s+at|at|[:=])?\s*([\[(])\s*(-?{_N})\s*,\s*(-?{_N})\s*([\])])", re.I)
+    rf"is\s+at|\bis\b|at|[:=])?\s*([\[(])\s*(-?{_N})\s*,\s*(-?{_N})\s*([\])])", re.I)
 
 #: 为什么 / 孤儿追问：整句短说法。
 _WHY = re.compile(
@@ -127,7 +127,7 @@ def _train_window_re(name: str) -> re.Pattern:
     return re.compile(
         rf"\s*(?:,\s*)?\b{re.escape(name)}\b\s*"
         rf"(?:occup(?:y|ies|ying|ied)|us(?:e|es|ing)|reserv(?:e|es|ing)|"
-        rf"is\s+at|at|[:=])?\s*[\[(]\s*-?{_N}\s*,\s*-?{_N}\s*[\])]", re.I)
+        rf"is\s+at|\bis\b|at|[:=])?\s*[\[(]\s*-?{_N}\s*,\s*-?{_N}\s*[\])]", re.I)
 
 
 def _windows_in(q: str) -> list[tuple[str, str, str]]:

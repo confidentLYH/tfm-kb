@@ -43,6 +43,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .scene_edit import apply_window_changes, is_structured_revision
+
 #: 追问里出现的占用窗。允许中间有「占用」二字（规范句里就带着），车次名必填——
 #: 否则「再加 [10,12)」不知道该记在谁名下。
 _WIN = re.compile(
@@ -715,6 +717,21 @@ def plan(text: str, turn: Turn | None) -> Plan | None:
         if not keep:
             return Plan("drop_window", None,
                         "去掉之后一段占用都不剩，判不了——请至少留一段窗。")
+
+    # ②b 定点改某列车的占用窗：`T2 改成 [2,8)` / `如果 T2 是 [2,8) 呢`
+    changed_windows = apply_window_changes(_windows_segment(base), t)
+    if changed_windows is not None:
+        new_windows, notes, missing = changed_windows
+        if missing:
+            names = "、".join(dict.fromkeys(missing))
+            return Plan(
+                "need_window", None,
+                f"原场景里没有 {names} 的占用窗，我不能把“修改”静默当成“新增”。"
+                f"请确认车次是否写错；若确实要新增，请说“再加 {names} 占用 [起,止)”，"
+                "或把完整场景重新写一遍。")
+        if new_windows:
+            new_rest = "，".join(new_windows) + ("，" + tail if tail else "")
+            return Plan("set_window", head + new_rest, "；".join(notes) + "，其余不动，再判一遍")
 
     # ③ 改容量 / 改间隔
     m = _CAP.search(t)

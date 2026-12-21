@@ -5101,3 +5101,13 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 - **代码收口**：新增 `modes/product_faq.py` 回答 API、分支模型、会话 TTL、资料库、离线部署、本地存储、双语、追溯与反编造等产品问题；`nlu/utterance.py` 支持 `BC 容量 2` 这类省略“区段”的区段码并复用既有规范句，未放宽 `check/core.py` 占用窗正则；`numeric/tasks.py` 支持前置需求值、裸能力标签、饱和度复算和 `120 km / 80 km/h` 行程时间语序；`integrity.py` 增提示注入越权与伪造 T/ITS 条款识别；`handoff.py` 将设备控制并入既有实时族并补选址、成本、医疗、执法、绘图等无关需求 cue，保持中英 10 族契约；`serve/session.py` 只让完整安全/资料/元信息/释义/具体外部能力请求切断等待槽位，闲聊乱答仍按 N85 纠正。
 - **测试与文档**：新增 `tests/test_n115.py` 36 个测试节点；`check_all.ps1` 最终 `TOTAL=3503 FAIL=0 ERR=0`，54 个示例全部通过。`docs/N115_DESIGN.md` 新建，`HANDOFF.md`（N115 行 + 限制 #101）、`README.md`、`docs/MODULE_ROADMAP.md` 同步。
 - **遗留**：完整结论后的局部改窗/换车 revision、拓扑多轮边集与有向反向继承、英文自由多轮仍需结构化场景快照专题；本轮不通过放宽关键词或接入外部生成模型掩盖这些边界。
+
+## N116 完整结论后的局部 revision（D-131）
+
+- **问题复现**：从 `outputs/trial_round15_users_raw.jsonl` 取回 T02/T08 原始上下文：T02 在间隔结论后问“如果 T2 是 [2,8) 呢”落 `signature`；T08 在容量结论后插入“最小间隔规则是什么”，再问“T3 改成 [9,12) 后呢”时会话已丢失判定场景。
+- **结构化改窗**：新增 `src/tfm/nlu/scene_edit.py`，集中放置命名窗改写正则、区间格式化、按车次替换和显式改写判别；`nlu/followup.py` 接入 `set_window` 计划，只替换目标车次窗，区段、阈值、其他窗和判定问句尾保持不变，再交回原检查器。
+- **场景快照**：`serve/session.py` 新增 `scene` 与 `_remember_turn()`；`last` 仍表示最近一轮，`scene` 保存最近带规范句/计算任务的完整场景。术语、资料、FAQ 等轮次不会清空 `scene`，但只有显式 revision 才允许回退，避免普通闲聊或裸补格被误接到旧题。
+- **纠正机制**：反序改写进入 `window_fix` 后，下一句“T2 改成 [2,8)”会作为修正 revision 放弃旧坏合并句并重放；裸窗 `T2 [2,8)` 仍走原补格路径。原场景不存在的 `T9 改成 ...` 不静默追加，而要求用户确认车次或明确新增。
+- **双语**：`modes/followup_en.py` 允许 `T2 is [2,8)` 连接形式，支持 `What if T2 is [2,8)?`。
+- **测试与文档**：新增 `tests/test_n116.py` 5 项；全量 pytest 与 `check_all.ps1` 结果归档到 `outputs/`；`docs/N116_DESIGN.md` 新建，`README.md`、`HANDOFF.md`、`docs/MODULE_ROADMAP.md` 同步。
+- **遗留**：拓扑边集合增量/有向反向继承、字段级场景 diff 卡片、英文自由多轮仍未完成，已在 HANDOFF #101/#102 留账。

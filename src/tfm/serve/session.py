@@ -120,6 +120,7 @@ class _Session:
         self.sid = sid
         self.turn = 0
         self.last = None            # 上一轮可承接的 Turn
+        self.scene = None           # N116：最近一个完整判定场景；中间插入释义/资料时仍可定点改写
         self.clarify = None         # 待补的 ClarifySession
         self.pending = None         # 上一轮 clarify 的响应（被拒收时原样带出）
         self.last_response = None   # 上一轮的响应（「为什么」复述用）
@@ -153,6 +154,23 @@ class _Session:
             env["session"]["reset"] = self.reset_reason
             self.reset_reason = None
         return env
+
+    def _remember_turn(self, turn) -> None:
+        """更新最近一轮；完整判定/计算场景另存一份，避免中间的释义请求清空改写上下文。"""
+        self.last = turn
+        if turn is not None and (getattr(turn, "canonical", "") or getattr(turn, "task", "")):
+            self.scene = turn
+
+    def _plan_with_scene(self, question: str):
+        """先接最近一轮；若刚插入释义/资料导致 last 不可接，但本句明确在改数值/窗，
+        则回退到最近完整判定场景。只在显式改写时回退，避免把闲聊误接到旧题。"""
+        plan = _followup.plan(question, self.last)
+        if plan is not None or self.scene is None or self.scene is self.last:
+            return plan, self.last
+        if not _followup.is_structured_revision(question):
+            return plan, self.last
+        scene_plan = _followup.plan(question, self.scene)
+        return (scene_plan, self.scene) if scene_plan is not None else (plan, self.last)
 
     def _supply(self, req, store) -> dict | None:
         """上一轮在等补一格：先当补充喂进去。返回 None 表示改走新问题。"""
@@ -216,7 +234,7 @@ class _Session:
         self.clarify = None
         self.pending = None
         ans = _answer(merged, store=csess._store_now())
-        self.last = _followup.recall(merged, ans)
+        self._remember_turn(_followup.recall(merged, ans))
         return self._envelope(req, out, followed=note, question=merged)
 
     def _complete_new_question(self, req, store) -> bool:
@@ -258,12 +276,18 @@ class _Session:
                 self.clarify = None
                 self.pending = None
                 self.rejects = 0
+            elif self.scene is not None and _followup.is_structured_revision(req.question):
+                # N116：上一次改写产生了“窗写反”等待态，但用户这句是在定点修正改写，
+                # 不是回答旧 ClarifySession 的槽位；丢弃坏的待补合并句，从最近完整场景重放。
+                self.clarify = None
+                self.pending = None
+                self.rejects = 0
             else:
                 got = self._supply(req, store)
                 if got is not None:
                     return got
 
-        plan = _followup.plan(req.question, self.last)
+        plan, plan_turn = self._plan_with_scene(req.question)
         # N110：非澄清态说「取消」——与终端 ask.py 的「现在没有待补的格」对齐，不丢给未识别 signature。
         if self.clarify is None and _is_cancel(req.question):
             msg = ("There is nothing pending to cancel. Ask a new question in full."
@@ -296,16 +320,16 @@ class _Session:
                 return self._envelope(req, _notice(req.question, f"〔承接〕{plan.note}"),
                                       followed=plan.note)
             out, turn, sess = _ask_and_turn(plan.question, store, kwargs, plan=plan,
-                                            prev=self.last)
+                                            prev=plan_turn)
             # N111：改写已被拒（如反序窗）时保留上一问，用户改对后还能接着承接。
             if turn is not None:
-                self.last = turn
+                self._remember_turn(turn)
             self.clarify = sess
             self.pending = out if sess is not None else None
             return self._envelope(req, out, followed=plan.note, question=plan.question)
 
         out, turn, sess = _ask_and_turn(req.question, store, kwargs)
-        self.last = turn
+        self._remember_turn(turn)
         self.clarify = sess
         self.pending = out if sess is not None else None
         self.rejects = 0
