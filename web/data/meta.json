@@ -2,7 +2,7 @@
  "schema": "tfm-web/1",
  "project": "基于TSRL的交通领域大模型",
  "version": "0.1.0",
- "generated_at": "2026-12-21T10:38:05+08:00",
+ "generated_at": "2026-12-21T11:36:14+08:00",
  "counts": {
   "clauses": 53,
   "predicates": 64,

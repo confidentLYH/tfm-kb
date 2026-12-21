@@ -338,6 +338,10 @@ class TestPublishedContractAndPage:
         mf = json.loads(mf_p.read_text(encoding="utf-8"))
         import hashlib
         assert mf["api"]["sha256"] == hashlib.sha256(api_p.read_bytes()).hexdigest()
+        # 清单 files 里每份 sha256 都必须和磁盘一致（含后写入的 meta.json）
+        for _k, info in mf["files"].items():
+            got = hashlib.sha256((ROOT / "web" / info["path"]).read_bytes()).hexdigest()
+            assert got == info["sha256"], f"manifest sha 不一致：{info['path']}"
         assert mf["github"]["pages_base"].startswith("https://confidentLYH.github.io/")
 
     def test_kb_exports(self):

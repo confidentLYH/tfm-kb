@@ -416,6 +416,7 @@ def main() -> int:
                 "embed_dims": kb_counts.get("embed_dim"), "embed_docs": kb_counts.get("embed_docs"),
                 "version": kb_counts.get("kb_version", "N118-v2-emb")}
     files["meta"] = write_json("meta.json", mt)  # 重新写入，带上 kb 统计
+    manifest["files"]["meta"] = files["meta"]  # 清单里的 sha256 同步为更新后的 meta.json
     manifest["api"] = api_file
     manifest["github"] = json.loads(api_text).get("github", {})
     manifest["kb"] = {"terms": kb_t, "embeddings": kb_e}
