@@ -1,13 +1,13 @@
 {
  "schema": "tfm-web/1",
- "generated_at": "2026-12-21T13:56:54+08:00",
+ "generated_at": "2026-12-21T14:20:29+08:00",
  "entry": "index.html",
  "files": {
   "meta": {
    "path": "data/meta.json",
-   "bytes": 65183,
+   "bytes": 66269,
    "rows": 1,
-   "sha256": "d2752bc2b639e64b4e450e97b968318190810d201699294e66b2d705c42af440"
+   "sha256": "5bbadd1384e46648396e54c9032ca0da3ae7bd52262a7566537d09824ffc2946"
   },
   "standards": {
    "path": "data/standards.json",
@@ -60,9 +60,9 @@
  },
  "api": {
   "path": "api.json",
-  "bytes": 5532,
-  "rows": 21,
-  "sha256": "071eaf8e125902c7750ce1a655fe2d11ba9d28524473009749a9b8e130612530"
+  "bytes": 5822,
+  "rows": 22,
+  "sha256": "45bc16a2b4e7f28cb4501c65f204676002524bcd7b9a95b50d2d173a6e22f3bc"
  },
  "github": {
   "repo": "confidentLYH/tfm-kb",

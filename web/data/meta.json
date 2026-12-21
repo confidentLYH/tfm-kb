@@ -2,14 +2,14 @@
  "schema": "tfm-web/1",
  "project": "基于TSRL的交通领域大模型",
  "version": "0.1.0",
- "generated_at": "2026-12-21T13:56:54+08:00",
+ "generated_at": "2026-12-21T14:20:29+08:00",
  "counts": {
   "clauses": 53,
   "predicates": 64,
   "alignment": 17,
   "cases": 116,
   "samples": 90,
-  "limits": 103,
+  "limits": 104,
   "terms": 80,
   "handoff": 10,
   "kb_terms": 421
@@ -548,6 +548,11 @@
   {
    "n": 103,
    "text": "N122 的“GitHub 云端账号”是本地账号绑定 GitHub 身份，不是 GitHub OAuth 应用：用户输入 GitHub 用户名 + PAT（只读即可），服务端向 `api.github.com/user` 校验后与 `data/auth/accounts.json` 中绑定的 `github` 比对；PAT 不落盘、不回显，只存在进程内存登录态中，服务重启需重新登录。预置管理员本机密码（PBKDF2 哈希，仅存 gitignored 本机文件）只用于管理员兜底登录，未知身份不能再用本地密码注册；公开注册默认关闭，开放后仍需管理员审核。未配置 `TFM_ADMIN_WEBHOOK`/`webhook_url` 时“通知管理员”是写本机 `admin_inbox.jsonl` 队列，不会主动推送微信/邮件；外发 sender 目前仅在单元测试注入验证。`data/auth/*` 为每台机器各自运行态，不随仓库分发；离线或 GitHub 不可达时无法用 PAT 登录，只能用管理员本机密码 + 本机 `gh` 登录兜底。管理员的 PAT 请只勾选只读权限；开放公众注册前需确认公开 Pages 上 `data/`（含论文原文 `materials.json`）的可见范围。详见 `docs/N122_DESIGN.md`。",
+   "done": false
+  },
+  {
+   "n": 104,
+   "text": "N123 的云端文件下拉与管理员通知中心仍是“只读白名单 + 尽力外发”：`GET /api/cloud/files` 只列线上 `manifest` 登记的 10 项（9 份数据 + `api.json`），读取仍受单文件 ≤512KB、JSON 解析 ≤256KB 与 `data/meta.json` 优先限制，不能浏览仓库任意路径；页面 JSON 预览只展示前 4000 字符（超出截断并注明完整字节数），>256KB 的 JSON 只提示不展示正文。管理员通知队列网页只显示最近 8 条（接口默认 20，`/api/admin/notifications?limit=` clamp 1..200，CLI `inbox --limit` 同步支持）；Webhook 外发失败不重试、不签名，只把 `ok/status/error` 记入通知记录，且真实网络端到端“新用户申请→审核→Webhook 投递”因只有一个 GitHub 账号无法在浏览器里完整演练，仅由单元测试（假 GitHub + 本地真实 HTTP 接收器）覆盖。管理员本机初始密码仍建议尽快用 `python -m tfm.serve.auth passwd confidentLYH` 修改。详见 `docs/N123_DESIGN.md`。",
    "done": false
   }
  ],

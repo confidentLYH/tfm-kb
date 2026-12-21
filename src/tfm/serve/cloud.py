@@ -69,6 +69,8 @@ class CloudConnector:
         # 不保存令牌（边界与 N120 相同）。
         self._file_hashes: dict[str, str] = {}
         self._allowed_paths: set[str] = set()
+        # N123：清单里每份文件的元信息（路径/字节/行数/sha256），供页面下拉选择读取
+        self._file_index: list[dict] = []
 
     # ------------------------------------------------------------ 查询
     def status(self) -> dict:
@@ -78,7 +80,15 @@ class CloudConnector:
         self._state = {"connected": False}
         self._file_hashes = {}
         self._allowed_paths = set()
+        self._file_index = []
         return self.status()
+
+    # ------------------------------------------------------------ N123：云端文件列表
+    def files(self) -> list[dict]:
+        """返回线上清单里登记的可读文件列表（只读，不含令牌）；未连接时抛 CloudError。"""
+        if not self._state.get("connected"):
+            raise CloudError("cloud_not_connected", "尚未连接 GitHub 云端，请先登录或连接 GitHub 账号")
+        return [dict(x) for x in self._file_index]
 
     # ------------------------------------------------------------ N122：读取云端内容
     def fetch_file(self, rel_path: str) -> dict:
@@ -183,21 +193,33 @@ class CloudConnector:
 
         msum = None
         hashes: dict[str, str] = {}
+        file_index: list[dict] = []
         if isinstance(manifest, dict):
             files = manifest.get("files") or {}
             if isinstance(files, dict):
-                for _k, info in files.items():
+                for k, info in files.items():
                     if isinstance(info, dict) and info.get("path") and info.get("sha256"):
                         hashes[str(info["path"])] = str(info["sha256"])
+                        file_index.append({"key": str(k), "kind": "data", "path": str(info["path"]),
+                                           "bytes": int(info.get("bytes") or 0),
+                                           "rows": info.get("rows"),
+                                           "sha256": str(info["sha256"])})
             api_info = manifest.get("api")
             if isinstance(api_info, dict) and api_info.get("path") and api_info.get("sha256"):
                 hashes[str(api_info["path"])] = str(api_info["sha256"])
+                file_index.append({"key": "api", "kind": "api", "path": str(api_info["path"]),
+                                   "bytes": int(api_info.get("bytes") or 0),
+                                   "rows": api_info.get("rows"),
+                                   "sha256": str(api_info["sha256"])})
+            file_index.sort(key=lambda x: (0 if x["path"] == "data/meta.json" else 1, x["path"]))
             msum = {"schema": manifest.get("schema"), "generated_at": manifest.get("generated_at"),
                     "entry": manifest.get("entry"),
                     "files": len(files) if isinstance(files, dict) else 0,
-                    "file_names": sorted(files.keys()) if isinstance(files, dict) else []}
+                    "file_names": sorted(files.keys()) if isinstance(files, dict) else [],
+                    "files_index": [dict(x) for x in file_index]}
         self._file_hashes = hashes
         self._allowed_paths = set(hashes) | {"data/manifest.json"}
+        self._file_index = file_index
 
         self._state = {
             "connected": True,
@@ -220,7 +242,7 @@ class CloudConnector:
                              "连不上 GitHub（检查网络或系统代理），本地功能不受影响") from None
 
 
-def contract(version: str = "N122", repo: str = DEFAULT_REPO,
+def contract(version: str = "N123", repo: str = DEFAULT_REPO,
              pages_base: str = DEFAULT_PAGES) -> dict:
     """接口契约（本机接口 + GitHub 静态数据接口），同时写进 web/api.json 并由 /api/contract 返回。"""
     return {
@@ -273,8 +295,10 @@ def contract(version: str = "N122", repo: str = DEFAULT_REPO,
             {"method": "POST", "path": "/api/cloud/disconnect", "auth": True, "desc": "断开云端连接记录"},
             {"method": "GET", "path": "/api/cloud/file?path=data/meta.json", "auth": True,
              "desc": "N122 读取 GitHub 云端已发布清单登记的文件，并按清单 sha256 校验"},
+            {"method": "GET", "path": "/api/cloud/files", "auth": True,
+             "desc": "N123 列出 GitHub 云端清单登记的可读文件（路径/字节/行数/sha256，供页面下拉选择读取）"},
             {"method": "GET", "path": "/api/admin/registrations", "auth": True,
-             "desc": "N122 管理员查看注册申请（仅 owner）"},
+             "desc": "N122 管理员查看注册申请、待审核数、通知队列与 Webhook 配置（仅 owner）"},
             {"method": "POST", "path": "/api/admin/registrations/{id}/approve", "auth": True,
              "desc": "N122 管理员通过注册申请（仅 owner）"},
             {"method": "POST", "path": "/api/admin/registrations/{id}/reject", "auth": True,
@@ -282,8 +306,8 @@ def contract(version: str = "N122", repo: str = DEFAULT_REPO,
             {"method": "GET", "path": "/api/admin/registration-policy", "auth": True,
              "desc": "N122 查看公开注册开关与通知队列（仅 owner）"},
             {"method": "POST", "path": "/api/admin/registration-policy", "auth": True,
-             "body": {"registration": "closed | open", "webhook_url": "str?"},
-             "desc": "N122 管理员开启/关闭公开注册、配置通知 Webhook（仅 owner）"},
+             "body": {"registration": "closed | open", "webhook_url": "str?（http/https，留空清除）"},
+             "desc": "N122/N123 管理员开启/关闭公开注册、配置通知 Webhook（仅 owner）"},
             {"method": "GET", "path": "/api/admin/notifications", "auth": True,
              "desc": "N122 发给管理员的通知记录（仅 owner）"},
         ],

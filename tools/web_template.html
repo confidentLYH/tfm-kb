@@ -211,12 +211,21 @@ pre .k{color:#8fb8f5}
 .hd .btn{padding:4px 10px;font-size:12px}
 .cloud-box input{flex:1;min-width:170px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);
   background:var(--bg2);color:var(--tx);font-size:13px;font-family:inherit}
-.cloud-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cloud-box select,.cloud-actions select{flex:1;min-width:230px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);
+  background:var(--bg2);color:var(--tx);font-size:12.5px;font-family:inherit}
+.cloud-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
 .cf-out{margin-top:8px;padding:8px 10px;border-radius:9px;background:var(--bg2);border:1px solid var(--line);
   color:var(--tx2);font-size:12px;line-height:1.65}
+.cf-pre{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line);
+  max-height:220px;overflow:auto;font:11.5px/1.55 ui-monospace,Consolas,"Courier New",monospace;
+  white-space:pre-wrap;word-break:break-all;color:var(--tx2)}
 .adm-box{margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2)}
 .adm-box .ah{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--tx2)}
 .adm-box .ah .sp{flex:1}
+.adm-sub{margin-top:12px;font-size:12px;color:var(--tx2);font-weight:600}
+.adm-web{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.adm-web input{flex:1;min-width:230px;padding:7px 9px;border-radius:8px;border:1px solid var(--line);
+  background:var(--panel);color:var(--tx);font-size:12px;font-family:inherit}
 .adm-item{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:8px 9px;border-radius:8px;
   background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--tx2);line-height:1.6}
 .adm-item .sp{flex:1}
@@ -262,6 +271,7 @@ pre .k{color:#8fb8f5}
     <div class="auth-sub" id="authSub">输入 GitHub 用户名（或已绑定别名）与 GitHub 个人访问令牌（PAT）。服务端会向 GitHub 校验令牌确属该账号，并自动读取你 GitHub 账号名下的云端接口与数据清单；本机不再开放账号密码自由注册。</div>
     <input id="authUser" placeholder="GitHub 用户名（或管理员别名）" autocomplete="username" value="confidentLYH" />
     <input id="authPass" type="password" placeholder="GitHub Personal Access Token（或管理员本机密码）" autocomplete="current-password" />
+    <input id="authNote" maxlength="200" placeholder="申请留言（可选：姓名 / 单位 / 用途，最多 200 字；仅申请注册时提交）" autocomplete="off" style="display:none" />
     <div class="auth-row">
       <button class="btn pri" id="authLogin">登录并连接 GitHub 云端</button>
       <button class="btn" id="authRegister" disabled title="公开注册尚未开放，由管理员在后台开启">申请注册（未开放）</button>
@@ -843,6 +853,8 @@ function authApplyPolicy(j){
   state.ownerHint = (j && j.owner) || state.ownerHint;
   var reg = document.getElementById("authRegister"), pol = document.getElementById("authPolicy");
   var u = document.getElementById("authUser");
+  var noteEl = document.getElementById("authNote");
+  if(noteEl) noteEl.style.display = state.regMode === "open" ? "" : "none";
   if(state.ownerHint && u && !u.value) u.value = state.ownerHint.github || state.ownerHint.username || "";
   if(u && state.ownerHint){
     var alias = (state.ownerHint.aliases || []).join(" / ");
@@ -927,8 +939,14 @@ function authSubmit(mode){
   }
   var base = askApiBase();
   var url = base + (mode === "register" ? "/api/auth/register" : "/api/auth/login");
+  var payload = {username:u, password:p};
+  if(mode === "register"){
+    var nEl = document.getElementById("authNote");
+    var note = ((nEl && nEl.value) || "").trim().slice(0, 200);
+    if(note) payload.note = note;
+  }
   authMsg(mode === "register" ? "正在向 GitHub 校验令牌并提交注册申请…" : "正在向 GitHub 校验账号并读取云端清单…", false);
-  fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({username:u, password:p})})
+  fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)})
     .then(function(r){ return r.json().then(function(j){ return {status:r.status, j:j}; }); })
     .then(function(res){
       var j = (res && res.j) || {};
@@ -936,6 +954,7 @@ function authSubmit(mode){
       authStore(j.token || "", j.username || u);
       state.authRole = j.role || ""; state.authStatus = j.account_status || "approved";
       if(pEl) pEl.value = "";
+      var nClear = document.getElementById("authNote"); if(nClear) nClear.value = "";
       if(j.cloud && j.cloud.connected){ state.cloud = j.cloud; }
       if(mode === "register" && state.authStatus === "pending"){
         authHideGate(); authHeaderUi();
@@ -970,6 +989,7 @@ function cloudRender(st, msg, bad){
   if(!st || !st.connected){
     el.innerHTML = msg ? '<span style="color:'+(bad?'var(--warn)':'var(--tx3)')+'">'+esc(msg)+'</span>' :
       '未连接。'+(st && st.message ? esc(st.message)+' ' : '')+'连接后可核对 GitHub 上托管的接口契约（api.json）与数据清单版本，并读取清单登记的文件；问答与判定仍在本机完成。';
+    cloudFilesPopulate(null);
     return;
   }
   var m = st.manifest || {};
@@ -977,6 +997,20 @@ function cloudRender(st, msg, bad){
     '<br>接口契约 <span class="mono">'+esc(st.api_base||"")+'</span>（来源 '+esc(st.source||"-")+'）'+
     (m.generated_at ? '<br>线上清单：schema '+esc(m.schema||"-")+' · 生成于 '+esc(String(m.generated_at).replace("T"," ").slice(0,19))+' · '+esc(m.files||0)+' 份数据 · '+esc(st.files_verifiable||0)+' 份可做 sha256 对账' : '<br>线上清单：未读取到（仓库可能还没发布过 Pages）')+
     '<br>校验时间 '+esc(String(st.checked_at||"").replace("T"," ").slice(0,19))+' · 令牌未保存';
+  cloudFilesPopulate(st);
+}
+/* N123：把线上清单登记的文件填进下拉框，默认选中 data/meta.json */
+function cloudFilesPopulate(st){
+  var sel = document.getElementById("cloudFileSel"); if(!sel) return;
+  var idx = (st && st.manifest && st.manifest.files_index) || [];
+  var prev = sel.value || "data/meta.json";
+  if(!idx.length){ sel.innerHTML = '<option value="data/meta.json">data/meta.json（默认）</option>'; return; }
+  sel.innerHTML = idx.map(function(f){
+    var kb = f.bytes ? Math.max(1, Math.round(f.bytes / 1024)) : 0;
+    var lab = f.path + (kb ? '（' + kb + ' KB' + (f.rows != null ? ' · ' + f.rows + ' 行' : '') + '）' : '');
+    return '<option value="'+esc(f.path)+'">'+esc(lab)+'</option>';
+  }).join("");
+  sel.value = idx.some(function(f){ return f.path === prev; }) ? prev : idx[0].path;
 }
 function cloudRefresh(){
   if(!state.authToken) return;
@@ -1026,13 +1060,30 @@ function cloudFileRender(res, msg, bad){
     (res.sha256_ok===true?'sha256 对账通过':(res.sha256_ok===false?'sha256 不一致':'清单未登记哈希'))+'</span> '+
     '已从 GitHub 云端读取 <span class="mono">'+esc(res.path)+'</span>（'+esc(res.bytes)+' 字节，来源 '+esc(res.source||"pages")+'）'+
     (keys ? '<br>云端内容：'+keys : '')+
-    '<br><span class="mono" style="font-size:11px;color:var(--tx3)">sha256 '+esc(String(res.sha256||"").slice(0,16))+'…</span>';
+    '<br><span class="mono" style="font-size:11px;color:var(--tx3)">sha256 '+esc(String(res.sha256||"").slice(0,16))+'…</span>'+
+    cloudFilePreview(res);
+}
+/* N123：JSON 文件最多展示 4000 字符（超出截断并说明）；非 JSON 只对账不展示正文 */
+function cloudFilePreview(res){
+  if(res.json && typeof res.json === "object"){
+    try {
+      var txt = JSON.stringify(res.json, null, 1);
+      if(txt.length > 4000) txt = txt.slice(0, 4000) + "\n…（已截断，完整内容 " + res.bytes + " 字节）";
+      return '<pre class="cf-pre">' + esc(txt) + '</pre>';
+    } catch(e){ return ''; }
+  }
+  if(!res.bytes) return '';
+  var isJson = /\.json$/i.test(String(res.path || ''));
+  return '<div style="color:var(--tx3);font-size:11.5px;margin-top:4px">' +
+    (isJson ? 'JSON 超过 256 KB，仅做 sha256 对账不展示正文' : '非 JSON 文件，仅做 sha256 对账不展示正文') + '</div>';
 }
 function cloudReadFile(){
   if(!state.authToken){ authShowGate("请先登录 GitHub 云端账号。"); return; }
+  var sel = document.getElementById("cloudFileSel");
+  var rel = (sel && sel.value) ? sel.value : "data/meta.json";
   var base = askApiBase();
-  cloudFileRender(null, "正在从 GitHub Pages 读取 data/meta.json 并做 sha256 对账…", false);
-  fetch(base + "/api/cloud/file?path=data/meta.json", {cache:"no-store", headers: authHeaders()})
+  cloudFileRender(null, "正在从 GitHub Pages 读取 " + rel + " 并做 sha256 对账…", false);
+  fetch(base + "/api/cloud/file?path=" + encodeURIComponent(rel), {cache:"no-store", headers: authHeaders()})
     .then(function(r){ return r.json().then(function(j){ return {status:r.status, j:j}; }); })
     .then(function(res){
       var j = (res && res.j) || {};
@@ -1041,7 +1092,32 @@ function cloudReadFile(){
     })
     .catch(function(err){ cloudFileRender(null, "连不上本机接口：/api/cloud/file（"+(err && err.message ? err.message : err)+"）", true); });
 }
-/* ---------- N122：管理员审核（仅 owner 可见；后台记录 + 通知队列） ---------- */
+/* ---------- N122：管理员审核（仅 owner 可见；后台记录 + 通知队列）；N123：通知队列展示与 Webhook 配置 ---------- */
+function adminNotifyRender(data){
+  var wEl = document.getElementById("adminWebhook"), wState = document.getElementById("adminWebhookState");
+  var configured = !!(data && (data.webhook_url || data.webhook_env));
+  if(wEl && document.activeElement !== wEl && data && data.webhook_url != null) wEl.value = data.webhook_url || "";
+  if(wState) wState.innerHTML = '通知方式：<span class="b '+(configured?'ok':'mute')+'">'+
+    (configured ? ('Webhook 已配置' + (data && data.webhook_env ? '（环境变量 TFM_ADMIN_WEBHOOK 生效）' : '')) : '仅本机通知队列')+'</span>';
+  var inboxEl = document.getElementById("adminInbox"); if(!inboxEl) return;
+  var notes = (data && data.notifications) || [];
+  if(!notes.length){
+    inboxEl.innerHTML = '<div class="adm-item"><span class="note">暂无通知记录。新申请、通过或拒绝都会在这里留一条，并写入 data/auth/admin_inbox.jsonl。</span></div>';
+    return;
+  }
+  inboxEl.innerHTML = notes.slice(-8).reverse().map(function(m){
+    var d = m.delivery || {};
+    var dTxt = d.webhook === "ok" ? "Webhook 已送达" :
+      (d.webhook === "failed" ? ("Webhook 失败" + (d.webhook_status ? "（HTTP " + esc(d.webhook_status) + "）" : "")) : "仅本机队列");
+    var cls = /approved$/.test(m.type||"") ? "ok" : (/rejected$/.test(m.type||"") ? "warn" : "info");
+    var lab = m.type === "registration_submitted" ? "新申请" :
+      (m.type === "registration_approved" ? "已通过" : (m.type === "registration_rejected" ? "已拒绝" : esc(m.type||"通知")));
+    return '<div class="adm-item"><span class="b '+cls+'">'+lab+'</span>'+
+      '<span style="color:var(--tx2)">'+esc(m.message||"")+'</span>'+
+      '<span class="note">'+esc(String(m.at||"").replace("T"," ").slice(0,19))+'</span>'+
+      '<span class="note">· '+dTxt+'</span></div>';
+  }).join("");
+}
 function adminRender(data, errMsg){
   var box = document.getElementById("adminBox");
   if(!box) return;
@@ -1051,6 +1127,7 @@ function adminRender(data, errMsg){
   var open = state.regMode === "open";
   if(modeEl) modeEl.innerHTML = '公开注册：<span class="b '+(open?'ok':'mute')+'">'+(open?'开放申请（需审核）':'未开放')+'</span>'+(data && data.pending!=null ? ' · 待审核 '+esc(data.pending)+' 条' : '');
   if(tg){ tg.textContent = open ? "关闭公开注册" : "开放公开注册"; tg.disabled = false; }
+  if(!errMsg) adminNotifyRender(data);
   if(!list) return;
   if(errMsg){ list.innerHTML = '<div class="adm-item"><span style="color:var(--warn)">'+esc(errMsg)+'</span></div>'; return; }
   var rows = (data && data.registrations) || [];
@@ -1073,6 +1150,19 @@ function adminRender(data, errMsg){
       (r.decided_by ? '<span class="note">· 审核人 '+esc(r.decided_by)+'</span>' : '')+
       '<span class="sp"></span>'+action+'</div>';
   }).join("");
+}
+function adminSaveWebhook(){
+  var wEl = document.getElementById("adminWebhook"), wState = document.getElementById("adminWebhookState");
+  var url = ((wEl && wEl.value) || "").trim();
+  var base = askApiBase();
+  fetch(base + "/api/admin/registration-policy", {method:"POST", headers: authHeaders({"Content-Type":"application/json"}), body: JSON.stringify({webhook_url: url})})
+    .then(function(r){ return r.json().then(function(j){ return {status:r.status, j:j}; }); })
+    .then(function(res){
+      var j = (res && res.j) || {};
+      if(!j.ok){ var e = j.error || {}; if(wState) wState.innerHTML = '<span style="color:var(--warn)">保存失败〔'+esc(e.code||res.status)+'〕'+esc(e.message||"")+'</span>'; return; }
+      adminLoad();
+    })
+    .catch(function(err){ if(wState) wState.innerHTML = '<span style="color:var(--warn)">连不上本机接口：'+esc(err && err.message ? err.message : err)+'</span>'; });
 }
 function adminLoad(){
   if(state.authRole !== "owner" || !state.authToken){ adminRender(null); return; }
@@ -1219,7 +1309,8 @@ function viewAsk(){
       '<details class="card" id="cloudCard" style="margin-top:10px"><summary style="cursor:pointer;color:var(--tx2);font-size:12.5px"><b>GitHub 云端内容</b>（登录后自动连接 confidentLYH/tfm-kb；可读清单登记文件并做 sha256 对账，令牌不保存）</summary>'+
         '<div id="cloudState" style="color:var(--tx3);font-size:12px;margin-top:10px">未连接。登录后自动连接；连接后可核对 GitHub 上托管的接口契约（api.json）与数据清单版本，并读取云端文件。</div>'+
         '<div class="cloud-actions">'+
-          '<button class="btn pri" id="cloudFileBtn">读取云端文件 data/meta.json 并对账</button>'+
+          '<select id="cloudFileSel" title="选择 GitHub 云端清单登记的文件（登录后自动列出）"><option value="data/meta.json">data/meta.json（默认）</option></select>'+
+          '<button class="btn pri" id="cloudFileBtn">读取所选云端文件并对账</button>'+
           '<button class="btn" id="cloudDisconnect" style="display:none">断开</button>'+
         '</div>'+
         '<div id="cloudFileOut" class="cf-out" style="display:none"></div>'+
@@ -1236,7 +1327,14 @@ function viewAsk(){
           '<button class="btn" id="adminRefresh">刷新申请</button>'+
         '</div>'+
         '<div id="adminRegs" class="adm-list"></div>'+
-        '<div style="color:var(--tx3);font-size:11.5px;margin-top:6px">申请记录保存在本机 <span class="mono">data/auth/accounts.json</span>，同时逐条追加到 <span class="mono">data/auth/admin_inbox.jsonl</span>（发给管理员的通知队列；配置 Webhook 时同步外发）。</div>'+
+        '<div class="adm-web">'+
+          '<input id="adminWebhook" placeholder="通知 Webhook URL（可选，http/https；留空 = 仅写入本机通知队列）" autocomplete="off"/>'+
+          '<button class="btn" id="adminWebhookSave">保存 Webhook</button>'+
+          '<span id="adminWebhookState" class="note"></span>'+
+        '</div>'+
+        '<div class="adm-sub">管理员通知队列（最近）</div>'+
+        '<div id="adminInbox" class="adm-list"></div>'+
+        '<div style="color:var(--tx3);font-size:11.5px;margin-top:6px">申请记录保存在本机 <span class="mono">data/auth/accounts.json</span>，同时逐条追加到 <span class="mono">data/auth/admin_inbox.jsonl</span>（发给管理员的通知队列；配置 Webhook 或环境变量 <span class="mono">TFM_ADMIN_WEBHOOK</span> 时同步外发）。</div>'+
       '</div>'+
     '</div>';
 }
@@ -1734,6 +1832,7 @@ function bind(){
     var atg = view.querySelector("#adminToggleReg");
     if(atg) atg.addEventListener("click", function(){ adminSetMode(state.regMode === "open" ? "closed" : "open"); });
     var ar = view.querySelector("#adminRefresh"); if(ar) ar.addEventListener("click", adminLoad);
+    var aws = view.querySelector("#adminWebhookSave"); if(aws) aws.addEventListener("click", adminSaveWebhook);
     var aregs = view.querySelector("#adminRegs");
     if(aregs) aregs.addEventListener("click", function(e){
       var b = e.target.closest("button[data-adm]"); if(!b) return;

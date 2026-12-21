@@ -210,7 +210,7 @@ class TestContractAndWeb:
         assert {"/api/kb/search?q=&mode=&source=&top=", "/api/kb/term?term=",
                 "/api/kb/neighbors?term=&top="} <= paths
         api = json.loads((ROOT / "web" / "api.json").read_text(encoding="utf-8"))
-        assert api["schema"] == "tfm-api/1" and api["version"] == "N122" and api == contract()
+        assert api["schema"] == "tfm-api/1" and api["version"] == "N123" and api == contract()
         manifest = json.loads((ROOT / "web" / "data" / "manifest.json").read_text(encoding="utf-8"))
         assert manifest["api"]["sha256"] == hashlib.sha256(
             (ROOT / "web" / "api.json").read_bytes()).hexdigest()

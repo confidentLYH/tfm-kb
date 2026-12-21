@@ -14,6 +14,7 @@
     POST /api/auth/login        → N122：GitHub 云端账号登录（GitHub PAT）或预置管理员本机密码
     POST /api/auth/logout       → N122：注销当前令牌
     GET  /api/cloud/file?path=  → N122：读取 GitHub 云端清单登记的文件并按 sha256 校验
+    GET  /api/cloud/files       → N123：列出云端清单登记的可读文件（路径/字节/行数/sha256）
     GET  /api/admin/registrations        → N122：管理员查看注册申请（仅 owner）
     POST /api/admin/registrations/{id}/approve|reject → N122：管理员审核
     GET/POST /api/admin/registration-policy → N122：注册开关与通知 Webhook
@@ -63,6 +64,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from ..knowledge.materials import load_sources, search_materials, source_stats
 from ..knowledge import kb_service as _kb
+from . import admin_view
 from .auth import (DEFAULT_ACCOUNTS_PATH, DEFAULT_USERS_PATH, REGISTRATION_CLOSED_MSG,
                    TOKEN_TTL_SECONDS, AuthError, AuthStore, is_github_token,
                    validate_github_login as _validate_gh_login)
@@ -89,22 +91,14 @@ UNAUTHORIZED = {"code": "unauthorized",
                 "message": "请先登录：在页面输入 GitHub 云端账号与访问令牌（或管理员本机密码），"
                            "或携带 Authorization: Bearer <token>"}
 
-_CLOUD_HTTP_STATUS = {
-    "missing_credentials": 400, "bad_repo": 400,
-    "github_unauthorized": 401, "github_user_mismatch": 401,
-    "github_forbidden": 403, "repo_not_found": 404,
-    "github_unreachable": 502, "github_error": 502,
-    "github_timeout": 502,
-    "file_not_allowed": 400, "cloud_not_connected": 409,
-    "file_unavailable": 502, "file_too_large": 413,
-}
+_CLOUD_HTTP_STATUS = admin_view.CLOUD_HTTP_STATUS
 
 _AUTH_HTTP_STATUS = {
     "invalid_credentials": 401, "github_unauthorized": 401, "github_user_mismatch": 401,
     "locked": 429, "registration_closed": 403, "pending_approval": 403,
     "registration_rejected": 403, "account_disabled": 403, "github_token_required": 400,
     "bad_github_login": 400, "bad_mode": 400, "bad_action": 400, "bad_username": 400,
-    "weak_password": 400, "account_exists": 409,
+    "weak_password": 400, "account_exists": 409, "bad_webhook": 400,
 }
 
 _REG_ID_RE = re.compile(r"^/api/admin/registrations/([A-Za-z0-9\-]+)/(approve|reject)$")
@@ -161,7 +155,7 @@ def _make_handler(store: SessionStore, lock: threading.Lock, index_path: Path | 
     None 表示不做自动连接（测试与 --no-auth 场景保持不触网）。"""
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "tfm-local/3"
+        server_version = "tfm-local/4"
 
         def log_message(self, fmt, *args):  # 静默：不往终端刷访问日志（也不让敏感头进日志）
             return
@@ -406,56 +400,7 @@ def _make_handler(store: SessionStore, lock: threading.Lock, index_path: Path | 
             if path == "/api/contract":
                 self._json(200, contract())
                 return
-            if path == "/api/cloud/file":
-                # N122：读取 GitHub 云端已发布清单登记的文件（白名单 + sha256 对账）
-                ok, _ = self._require_auth()
-                if not ok:
-                    return
-                qs = parse_qs(parts.query)
-                rel = (qs.get("path") or [""])[0].strip()
-                if cloud is None:
-                    self._error(409, "cloud_not_connected", "尚未连接 GitHub 云端，请先登录或连接 GitHub 账号")
-                    return
-                try:
-                    res = cloud.fetch_file(rel)
-                except CloudError as exc:
-                    self._error(_CLOUD_HTTP_STATUS.get(exc.code, 502), exc.code, exc.message)
-                    return
-                body = {"ok": True, "cloud_file": res}
-                self._json(200, body)
-                return
-            if path == "/api/admin/registrations":
-                ok, _ = self._require_auth(owner_only=True)
-                if not ok:
-                    return
-                qs = parse_qs(parts.query)
-                status_f = (qs.get("status") or [""])[0].strip().lower() or None
-                rows = auth.list_registrations(status_f) if auth is not None else []
-                inbox = auth.inbox(20) if auth is not None else []
-                self._json(200, {"ok": True, "registration_mode": auth.registration_mode() if auth else "closed",
-                                 "pending": auth.pending_count() if auth else 0, "registrations": rows,
-                                 "notifications": inbox})
-                return
-            if path == "/api/admin/registration-policy":
-                ok, _ = self._require_auth(owner_only=True)
-                if not ok:
-                    return
-                with lock:
-                    st = auth.policy() if auth is not None else {}
-                self._json(200, {"ok": True, "policy": st,
-                                 "registration_mode": st.get("registration", "closed"),
-                                 "pending": auth.pending_count() if auth is not None else 0})
-                return
-            if path == "/api/admin/notifications":
-                ok, _ = self._require_auth(owner_only=True)
-                if not ok:
-                    return
-                qs = parse_qs(parts.query)
-                try:
-                    lim = max(1, min(200, int((qs.get("limit") or ["50"])[0])))
-                except ValueError:
-                    lim = 50
-                self._json(200, {"ok": True, "notifications": auth.inbox(lim) if auth is not None else []})
+            if admin_view.handle_cloud_admin_get(self, path, parts, cloud, auth, lock):
                 return
             if path == "/api/materials":
                 ok, _ = self._require_auth()

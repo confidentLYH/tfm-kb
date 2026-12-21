@@ -374,7 +374,7 @@ class TestHttpAuth:
         try:
             st, j = _req(s.base, "GET", "/api/contract")
             assert st == 200 and j["schema"] == "tfm-api/1"
-            assert j["version"] == "N122"
+            assert j["version"] == "N123"
             paths = {e["path"] for e in j["endpoints"]}
             assert {"/api/auth/login", "/api/auth/register", "/api/ask", "/api/cloud/connect",
                     "/api/cloud/file?path=data/meta.json", "/api/admin/registrations",
@@ -481,7 +481,7 @@ class TestPublishedContractAndPage:
         mf_p = ROOT / "web" / "data" / "manifest.json"
         assert api_p.is_file() and mf_p.is_file(), "先运行 python tools/export_web.py"
         api = json.loads(api_p.read_text(encoding="utf-8"))
-        assert api["schema"] == "tfm-api/1" and api["version"] == "N122"
+        assert api["schema"] == "tfm-api/1" and api["version"] == "N123"
         assert api == contract()
         mf = json.loads(mf_p.read_text(encoding="utf-8"))
         import hashlib

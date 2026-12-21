@@ -1,6 +1,6 @@
 {
  "schema": "tfm-api/1",
- "version": "N122",
+ "version": "N123",
  "service": "基于TSRL的交通领域大模型 · 本机接口",
  "bind": "127.0.0.1",
  "auth": {
@@ -129,9 +129,15 @@
   },
   {
    "method": "GET",
+   "path": "/api/cloud/files",
+   "auth": true,
+   "desc": "N123 列出 GitHub 云端清单登记的可读文件（路径/字节/行数/sha256，供页面下拉选择读取）"
+  },
+  {
+   "method": "GET",
    "path": "/api/admin/registrations",
    "auth": true,
-   "desc": "N122 管理员查看注册申请（仅 owner）"
+   "desc": "N122 管理员查看注册申请、待审核数、通知队列与 Webhook 配置（仅 owner）"
   },
   {
    "method": "POST",
@@ -157,9 +163,9 @@
    "auth": true,
    "body": {
     "registration": "closed | open",
-    "webhook_url": "str?"
+    "webhook_url": "str?（http/https，留空清除）"
    },
-   "desc": "N122 管理员开启/关闭公开注册、配置通知 Webhook（仅 owner）"
+   "desc": "N122/N123 管理员开启/关闭公开注册、配置通知 Webhook（仅 owner）"
   },
   {
    "method": "GET",

@@ -323,7 +323,7 @@ class TestPresetAndCli:
 
     def test_contract_mentions_github_account_model(self):
         c = contract()
-        assert c["version"] == "N122"
+        assert c["version"] == "N123"
         note = c["auth"]["note"]
         assert "GitHub" in note and "默认关闭" in note and "管理员" in note
         assert "users.json" not in json.dumps(c, ensure_ascii=False)

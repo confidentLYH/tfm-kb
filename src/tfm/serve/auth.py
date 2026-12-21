@@ -35,6 +35,7 @@ import secrets
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -163,6 +164,9 @@ def _default_webhook_send(url: str, payload: dict, timeout: float = 3.0) -> dict
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return {"ok": 200 <= int(r.status) < 300, "status": int(r.status)}
+    except urllib.error.HTTPError as exc:
+        # N123：HTTP 4xx/5xx 也是“已收到但失败”，带上状态码，管理员面板能看到 HTTP 500 这类原因
+        return {"ok": False, "status": int(exc.code), "error": "HTTPError"}
     except Exception as exc:  # noqa: BLE001 - 通知失败不能把注册/审核主流程打崩
         return {"ok": False, "error": type(exc).__name__}
 
@@ -293,7 +297,11 @@ class AccountStore:
                     raise AuthError("bad_mode", "注册开关只能是 closed（关闭）或 open（开放申请）")
                 self._data["policy"]["registration"] = mode
             if webhook_url is not None:
-                self._data["policy"]["webhook_url"] = str(webhook_url).strip()
+                url = str(webhook_url).strip()
+                if url and (len(url) > 300 or not (url.startswith("http://") or url.startswith("https://"))):
+                    raise AuthError("bad_webhook",
+                                    "通知 Webhook 必须以 http:// 或 https:// 开头，且不超过 300 字符（留空表示清除）")
+                self._data["policy"]["webhook_url"] = url
             self._save()
             return dict(self._data["policy"])
 
@@ -623,12 +631,14 @@ def cli_main(argv: list[str] | None = None) -> int:
     import getpass
     ap = argparse.ArgumentParser(prog="python -m tfm.serve.auth", description="TFM GitHub 云端账号管理")
     ap.add_argument("cmd", choices=["preset-owner", "list", "passwd", "open-registration",
-                                    "close-registration", "registrations", "approve", "reject", "inbox"])
-    ap.add_argument("target", nargs="?", default="", help="账号名 / 注册编号 / GitHub 用户名")
+                                    "close-registration", "registrations", "approve", "reject", "inbox",
+                                    "set-webhook"])
+    ap.add_argument("target", nargs="?", default="", help="账号名 / 注册编号 / GitHub 用户名 / Webhook URL（- 表示清除）")
     ap.add_argument("--accounts", default=str(DEFAULT_ACCOUNTS_PATH))
     ap.add_argument("--github", default=OWNER_GITHUB)
     ap.add_argument("--aliases", default=",".join(OWNER_ALIASES))
     ap.add_argument("--password", default="", help="不推荐写在命令行；缺省时交互输入")
+    ap.add_argument("--limit", type=int, default=20, help="inbox 显示最近多少条（1–200）")
     args = ap.parse_args(argv)
     store = AccountStore(args.accounts)
     try:
@@ -680,8 +690,14 @@ def cli_main(argv: list[str] | None = None) -> int:
             print(f"[OK] {out['registration']['github']} → {out['registration']['status']}（{out['registration']['id']}）")
             return 0
         if args.cmd == "inbox":
-            for m in store.inbox(20):
+            for m in store.inbox(max(1, min(200, int(args.limit or 20)))):
                 print(f"{m.get('at')}\t{m.get('type')}\t{m.get('message')}\t{m.get('delivery')}")
+            return 0
+        if args.cmd == "set-webhook":
+            target = args.target.strip()
+            url = "" if target in ("", "-", "clear") else target
+            pol = store.set_policy(webhook_url=url)
+            print(f"[OK] 通知 Webhook：{pol['webhook_url'] or '（已清除，仅写本机通知队列）'}")
             return 0
     except AuthError as exc:
         print(f"[!] {exc.code}: {exc.message}", file=sys.stderr)
