@@ -32,7 +32,7 @@ D:\dev\miniforge3\envs\sim\python.exe -m tfm.serve.http --port 8765
 | 身份 | 用户名 | 凭据 | 结果 |
 |---|---|---|---|
 | 预置管理员（推荐） | `confidentLYH` 或别名 `1436779982@qq.com` | GitHub Personal Access Token（只读即可） | 校验 `api.github.com/user` 后自动连接 `confidentLYH/tfm-kb` 云端 |
-| 预置管理员兜底 | 同上 | 管理员本机密码（初始密码已在交付对话告知，不写入仓库） | 本机 `gh auth token` 可用时自动以本机 GitHub 身份连云端 |
+| 预置管理员兜底 | 同上 | 管理员本机密码（已随交接包根 `00_先读我_交接凭据.md` 交付，不写入仓库） | 本机 `gh auth token` 可用时自动以本机 GitHub 身份连云端 |
 | 审核通过的成员 | 自己的 GitHub 登录名 | 自己的 GitHub PAT | 连接该账号的云端清单；业务接口可用 |
 | 待审核 / 被拒申请人 | 申请时的 GitHub 用户名 | 申请时用的 PAT | 只能看 `/api/auth/status`，业务接口 403 并说明原因 |
 
@@ -150,7 +150,7 @@ git -c http.proxy=http://127.0.0.1:7897 -c https.proxy=http://127.0.0.1:7897 pus
 
 ## 8. 运行态与本机敏感文件
 
-- `data/auth/accounts.json`、`data/auth/admin_inbox.jsonl`、`data/auth/policy.json`（若存在）：仅本机运行态，已 gitignore，**不随仓库与交接压缩包分发**；内含 PBKDF2 密码哈希、注册申请与通知记录。
+- `data/auth/accounts.json`、`data/auth/admin_inbox.jsonl`、`data/auth/policy.json`（若存在）：仅本机运行态，已 gitignore，不入库；内含 PBKDF2 密码哈希、注册申请与通知记录。**用户指定的桌面交接包已附带 `data/auth/` 与包根 `00_先读我_交接凭据.md`（含管理员明文密码），解压即用；该压缩包请勿公开外发。**
 - `TFM_GITHUB_TOKEN` / `TFM_ADMIN_WEBHOOK`：可选环境变量，分别用于本机 `gh` 不可用时取令牌、外发管理员通知。
 - `data/raw/`、`data/derived/` 原始/派生大文件不入 git，但工作区完整包会带上。
 

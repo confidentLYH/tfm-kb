@@ -19,7 +19,7 @@
 | 测试 | 全量 pytest **3619 passed / 0 failed / 0 errors**；`check_all.ps1` TOTAL=3619，9 bench runner + 54 示例全过 |
 | 契约/服务串 | `contract()` 版本 `N123`；本机服务版本 `tfm-local/4` |
 | 本机服务 | `http://127.0.0.1:8765`（sim 环境启动，日志 `outputs/n123_server.log`） |
-| 预置管理员 | GitHub `confidentLYH`，别名 `1436779982@qq.com`，role=owner；本机密码初始值在交付对话告知（不写文档/仓库），若已改或遗忘用 CLI `passwd confidentLYH` 重置 |
+| 预置管理员 | GitHub `confidentLYH`，别名 `1436779982@qq.com`，role=owner；本机密码**已写入交接包根 `00_先读我_交接凭据.md`**（仓库/手册不写明文）；若已改或遗忘用 CLI `passwd confidentLYH` 重置 |
 | 真实联调 | `outputs/n123_live_check.txt` 17/17；N122 为 11/11 |
 
 ### N123 做了什么（详见 `docs/N123_DESIGN.md`）
@@ -75,7 +75,7 @@ D:\dev\miniforge3\envs\sim\python.exe -m tfm.serve.http --port 8765
 D:\dev\miniforge3\envs\sim\python.exe outputs\n123_live_check.py
 ```
 
-`outputs/n123_live_check.py` 里登录代码为 `{"username": "1436779982@qq.com", "password": "<初始管理员密码>"}`——**压缩包内该脚本不写明文密码**，接手后需向用户确认当前管理员本机密码（或先 `passwd` 重置）再填/改环境变量；也可直接用 GitHub PAT 登录（`username`=GitHub 用户名，`password`=PAT）。
+`outputs/n123_live_check.py` 里登录代码为 `{"username": "1436779982@qq.com", "password": "<管理员密码>"}`——**脚本不写明文密码**，从环境变量 `TFM_ADMIN_PASSWORD` 读取；密码在本交接包根 `00_先读我_交接凭据.md`（登录别名、重置命令、4 步上手都在那里，直接照做即可，无需向用户再确认）；也可直接用 GitHub PAT 登录（`username`=GitHub 用户名，`password`=PAT）。
 
 ## 4. 开发规程（每次推进都照此执行）
 
@@ -103,7 +103,7 @@ D:\dev\miniforge3\envs\sim\python.exe outputs\n123_live_check.py
    ```
    线上 `version` 应等于新版本、`endpoints` 数正确；可用 `outputs/n<版本>_live_check.py` 再跑一遍确认新 manifest 的 sha256 对账通过。
 8. **交付**：用 `present_files` 交付 `docs/N##_DESIGN.md` 与线上链接；回复用中文、自包含（讲清改了什么、验证数字、限制、怎么用）。
-9. **清理**：新版自检通过后，桌面上一版助手生成的快捷方式/旧交接 ZIP 送回收站；项目内 `docs/`、`tests/`、`outputs/` 审计记录与源码默认保留（不要删 `data/auth/` 以外的运行态；`data/auth/` 永不打包/不入库）。
+9. **清理**：新版自检通过后，桌面上一版助手生成的快捷方式/旧交接 ZIP 送回收站；项目内 `docs/`、`tests/`、`outputs/` 审计记录与源码默认保留（不要删 `data/auth/` 以外的运行态；`data/auth/` 与凭据默认不入库，仅在本机用 `pack_handoff.py --include-auth` 打交接包时附带，且此包不可公开外发）。
 
 ## 5. 关键文件地图
 
@@ -120,7 +120,7 @@ D:\dev\miniforge3\envs\sim\python.exe outputs\n123_live_check.py
 | `check_all.ps1` | 全量测试 + bench runner + 示例一键自检 |
 | `web/` | 导出产物（index.html、api.json、data/*），gh-pages 来源 |
 | `outputs/` | 历史报告、联调记录、pytest junit、试测原始 jsonl、`n123_live_check.txt`（完整包内保留；`*.log` 以 `.txt` 归档） |
-| `data/` | 知识库数据（materials/kb/terms/standards 等）；**`data/auth/` 已排除** |
+| `data/` | 知识库数据（materials/kb/terms/standards 等）；**`data/auth/` 为运行态，默认不入库；用户指定交接包（`--include-auth`）已附带** |
 
 ## 6. 真实联调脚本的字段备忘
 
@@ -149,10 +149,10 @@ D:\dev\miniforge3\envs\sim\python.exe outputs\n123_live_check.py
 - Chrome/PIP 打开本机页面后，折叠 `<details>` 下的节点可能不在首次 AX 树里；先点摘要展开（或滚到页底 `ctrl+End`）再取 AX；长 JSON 预览会让 AX 截断，用截图坐标或先滚页底。
 - `omni_device_use` REPL 顶层不要写 `let/const/var`（会 `Identifier has already been declared`），直接赋值。
 - 发布后 Pages 有 25–65 秒延迟，核对线上一定带随机 `?cb=` 防缓存；`Invoke-RestMethod` 必须带 `-Proxy`。
-- 不要打印或写入 GitHub 令牌/管理员明文密码；`data/auth/` 永远不入库、不进压缩包。
+- 不要把 GitHub 令牌/管理员明文密码提交进仓库或推到 GitHub、不要贴进公开文档；`data/auth/` 不入库。明文凭据只随用户指定的本机交接包（`00_先读我_交接凭据.md`）分发，此包勿公开外发。
 
 ## 9. 交接包说明
 
-- 完整包：桌面 `基于TSRL的交通领域大模型_源码交接_N123_20261221.zip`（不含 `.git/`、`__pycache__/`、`.pytest_cache/`、`data/auth/`；`outputs/` 内 `*.log` 归档为同目录 `*.log.txt`；含 `src/ tests/ docs/ tools/ web/ data/(除 auth) outputs/ bench/ client/ configs/ examples/ notebooks/ third_party/` 与根脚本、本推进手册、操作手册、修改日志）。
+- 完整包：桌面 `基于TSRL的交通领域大模型_源码交接_N123_20261221.zip`（`.git/`、`__pycache__/`、`.pytest_cache/` 除外；含 `data/auth/` 本机运行态与包根 `00_先读我_交接凭据.md` 明文凭据，**仅本机交接用、勿外发**；`outputs/` 内 `*.log` 归档为同目录 `*.log.txt`；含 `src/ tests/ docs/ tools/ web/ data(/含 auth) outputs/ bench/ client/ configs/ examples/ notebooks/ third_party/` 与根脚本、本推进手册、操作手册、修改日志）。
 - 本手册副本同时放在桌面 `基于TSRL的交通领域大模型_AI推进手册_N123.md` 与项目 `docs/AI_CONTINUATION_MANUAL.md`。
 - 需要 GitHub 写入权限时，使用用户本机 `gh` 登录态与系统代理；不要把凭据写进任何文件。
