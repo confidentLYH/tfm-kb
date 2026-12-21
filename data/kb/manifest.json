@@ -1,0 +1,28 @@
+{
+  "kb_version": "N118-v1",
+  "method": "FMM 词典分词 + PMI/左右熵新词发现 + TF-IDF 关键词 + BM25F 倒排 + 同句共现 PMI",
+  "no_llm": true,
+  "no_network": true,
+  "inputs": {
+    "chunks.jsonl": "7ab53d07e98fc465",
+    "sources.json": "dba0c273a1ad7910",
+    "terms_corpus.jsonl": "cd36cd464ea79dbf",
+    "terms.jsonl": "35c48e2c1224dd29"
+  },
+  "counts": {
+    "chunks": 1888,
+    "lexicon": 938,
+    "mined": 120,
+    "terms_indexed": 421,
+    "relations": 104,
+    "vocab_indexed": 47321
+  },
+  "files": {
+    "lexicon.jsonl": "cbf974fb9f02106c",
+    "mined_candidates.jsonl": "2789176fb8dd936d",
+    "bm25_index.json": "f6a5aed893155493",
+    "keyword_index.jsonl": "3c8f038c53e28f06",
+    "term_index.jsonl": "4950a09219c18e54",
+    "term_relations.jsonl": "39883bc610a71ada"
+  }
+}
