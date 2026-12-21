@@ -1,0 +1,1149 @@
+{
+ "predicates": [
+  {
+   "pred": "HasActualTimetable",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.4",
+     "line": 577,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示列车train的实际执行时刻表为timetable",
+   "args": [
+    "train",
+    "timetable"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasControlZone",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.4",
+     "line": 571,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示控制中心center负责的调度区域为zone",
+   "args": [
+    "center",
+    "zone"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasEmergencyResponsePlan",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.4",
+     "line": 588,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示位置x的应急预案为plan",
+   "args": [
+    "x",
+    "plan"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasLineSegmentLength",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.3",
+     "line": 552,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示线路段y 的长度是length",
+   "args": [
+    "y",
+    "length"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasMaintenanceWorkerTask",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.1",
+     "line": 493,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示维护工人x的任务是task",
+   "args": [
+    "x",
+    "task"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasPassengerDeparture",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.1",
+     "line": 479,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示乘客x的目的地是departure",
+   "args": [
+    "x",
+    "departure"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasPassengerDestination",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.1",
+     "line": 481,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示乘客x的目的地是destination",
+   "args": [
+    "x",
+    "destination"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasPassengerPosition",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.1",
+     "line": 477,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示乘客x的位置是position",
+   "args": [
+    "x",
+    "position"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasPathConflict",
+   "arity": 4,
+   "clauses": [
+    {
+     "clause": "",
+     "line": 772,
+     "part": "appendix_b"
+    }
+   ],
+   "desc": "表示在时刻t、位置location，列车train1 与列车train2 存在路径冲突",
+   "args": [
+    "train1",
+    "train2",
+    "location",
+    "t"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasRailTrafficRestriction",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.4",
+     "line": 590,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示在位置x存在的交通限制为restriction",
+   "args": [
+    "x",
+    "restriction"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasStationName",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.3",
+     "line": 546,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示车站x的名称是name",
+   "args": [
+    "x",
+    "name"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasStationPosition",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.3",
+     "line": 548,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示车站x的位置是position",
+   "args": [
+    "x",
+    "position"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasSwitchType",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.3",
+     "line": 560,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示道岔w的类型是type（例如，单开道岔、双开道岔等）",
+   "args": [
+    "w",
+    "type"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasTrackType",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.3",
+     "line": 556,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示轨道z的类型是type（例如，单轨、双轨等）",
+   "args": [
+    "z",
+    "type"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasTrainAcceleration",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 508,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示列车x 的加速度是acceleration",
+   "args": [
+    "x",
+    "acceleration"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasTrainCapacity",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 510,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示列车x的容量是capacity",
+   "args": [
+    "x",
+    "capacity"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasTrainMission",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 504,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示列车x的车次是mission",
+   "args": [
+    "x",
+    "mission"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasTrainPosition",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 502,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示列车x的位置是position",
+   "args": [
+    "x",
+    "position"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasTrainSchedule",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.4",
+     "line": 574,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示列车train的计划运行图（时刻表）为schedule",
+   "args": [
+    "train",
+    "schedule"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasTrainSpeed",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 506,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示列车x的速度是speed ",
+   "args": [
+    "x",
+    "speed"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasTrainStop",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 512,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示列车x的停靠站是stop",
+   "args": [
+    "x",
+    "stop"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "HasTravelPriority",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "",
+     "line": 775,
+     "part": "appendix_b"
+    }
+   ],
+   "desc": "表示列车train1 具有通行优先级priority",
+   "args": [
+    "train1",
+    "priority"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsCommonSlowTrain",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 522,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是普速列车",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsControlCenter",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "",
+     "line": 770,
+     "part": "appendix_b"
+    }
+   ],
+   "desc": "表示x 为控制中心",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsDispatcher",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.4",
+     "line": 569,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是调度员",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsHeavyHaulTrain",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 524,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是重载列车",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsHighSpeedTrain",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 520,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是高速列车",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsLightRail",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 516,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是轻轨",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsLineSegment",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.3",
+     "line": 550,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体y是线路段",
+   "args": [
+    "y"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsMaglevTrain",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 530,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是磁悬浮列车",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsMaintenanceWorker",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.1",
+     "line": 491,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是维护工人",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsMetro",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 514,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是地铁",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsOperationControlCentre",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.1",
+     "line": 483,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是运营控制中心",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsOperationStaff",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.1",
+     "line": 485,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是轨道运营人员",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsPassenger",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.1",
+     "line": 475,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是乘客",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsRailEmergencyResponseUnit",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.4",
+     "line": 586,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示x是轨道交通应急响应单元",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsRailTrafficControlCenter",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.4",
+     "line": 567,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示x是轨道交通控制中心",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsRailTrafficIncidentArea",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.4",
+     "line": 584,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示位置x是轨道交通的事故区域",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsSignal",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.3",
+     "line": 538,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是信号设备",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsStation",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.3",
+     "line": 544,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是车站",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsStationAttendant",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.1",
+     "line": 487,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是站务人员",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsSwitch",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.3",
+     "line": 558,
+     "part": "rail"
+    },
+    {
+     "clause": "",
+     "line": 766,
+     "part": "appendix_b"
+    }
+   ],
+   "desc": "表示个体w是道岔",
+   "args": [
+    "w"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsTrack",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.3",
+     "line": 554,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体z是轨道",
+   "args": [
+    "z"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsTrackSegment",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "",
+     "line": 768,
+     "part": "appendix_b"
+    }
+   ],
+   "desc": "表示x 为轨道区段",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsTrain",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 500,
+     "part": "rail"
+    },
+    {
+     "clause": "",
+     "line": 764,
+     "part": "appendix_b"
+    }
+   ],
+   "desc": "表示个体x是列车",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsTrainControlEquipment",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.3",
+     "line": 542,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是列控设备",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsTrainOperator",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.1",
+     "line": 489,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是列车驾驶员",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsTram",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.2",
+     "line": 518,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是有轨电车",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "IsWaysideEquipment",
+   "arity": 1,
+   "clauses": [
+    {
+     "clause": "6.3",
+     "line": 540,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示个体x是轨旁设备",
+   "args": [
+    "x"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "LetDispatchingCommand",
+   "arity": 2,
+   "clauses": [
+    {
+     "clause": "6.4",
+     "line": 580,
+     "part": "rail"
+    }
+   ],
+   "desc": "表示调度员向列车train下达了调度指令command （如加速、待避、变更进路等）",
+   "args": [
+    "train",
+    "command"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "LetDispatchingCommandIssued",
+   "arity": 4,
+   "clauses": [
+    {
+     "clause": "",
+     "line": 778,
+     "part": "appendix_b"
+    }
+   ],
+   "desc": "表示控制中心center 在时刻 t 向列车train 下达了调度指令command",
+   "args": [
+    "center",
+    "train",
+    "command",
+    "t"
+   ],
+   "origin": "standard"
+  },
+  {
+   "pred": "Compliant",
+   "arity": 1,
+   "clauses": [],
+   "desc": "本地自造，属结论谓词（由规则推导）",
+   "args": [],
+   "origin": "local"
+  },
+  {
+   "pred": "Limit",
+   "arity": 2,
+   "clauses": [],
+   "desc": "N26（D-34）收窄为列车级临时限速：编译器在题面只给列车、未给位置时产 `Limit(Train, 值)`。与 HasSpeedLimit 分工明确，不再共用同名",
+   "args": [],
+   "origin": "local"
+  },
+  {
+   "pred": "MustStop",
+   "arity": 1,
+   "clauses": [],
+   "desc": "本地自造，靠规则 R2 生成",
+   "args": [],
+   "origin": "local"
+  },
+  {
+   "pred": "Occupancy",
+   "arity": 4,
+   "clauses": [],
+   "desc": "N12 起作为占用窗的承载谓词，标准无对应，属本地自造",
+   "args": [],
+   "origin": "local"
+  },
+  {
+   "pred": "Occupies",
+   "arity": 2,
+   "clauses": [],
+   "desc": "时点态占用；标准无对应",
+   "args": [],
+   "origin": "local"
+  },
+  {
+   "pred": "Permit",
+   "arity": 1,
+   "clauses": [],
+   "desc": "本地自造；夹具里是 Permit(Train) 的一元许可",
+   "args": [],
+   "origin": "local"
+  },
+  {
+   "pred": "Rain",
+   "arity": 1,
+   "clauses": [],
+   "desc": "标准只有“天气预警”，没有“降雨”事实；雨≠预警，属更窄的场景事实",
+   "args": [],
+   "origin": "local"
+  },
+  {
+   "pred": "SectionClosed",
+   "arity": 1,
+   "clauses": [],
+   "desc": "可考虑映射到 HasRoadStatus，但主体是道路不是轨道，暂记 absent",
+   "args": [],
+   "origin": "local"
+  },
+  {
+   "pred": "SectionSpeedLimit",
+   "arity": 2,
+   "clauses": [],
+   "desc": "N26（D-34）定名：区段级限速为本地扩展。**不复用 HasSpeedLimit**——那一词属 §5.4 道路交通管控（L442），拿来给轨道区段命名属跨域借名",
+   "args": [],
+   "origin": "local"
+  },
+  {
+   "pred": "SectionState",
+   "arity": 2,
+   "clauses": [],
+   "desc": "编译层用 SectionState(sec,\"occupied\") 表达占用，标准无对应",
+   "args": [],
+   "origin": "local"
+  },
+  {
+   "pred": "SpeedWarning",
+   "arity": 1,
+   "clauses": [],
+   "desc": "本地结论谓词，由规则 R1 生成",
+   "args": [],
+   "origin": "local"
+  },
+  {
+   "pred": "State",
+   "arity": 2,
+   "clauses": [],
+   "desc": "本地通用状态谓词，与标准的分领域命名风格冲突",
+   "args": [],
+   "origin": "local"
+  },
+  {
+   "pred": "WorkZone",
+   "arity": 2,
+   "clauses": [],
+   "desc": "本地自造；夹具里是 WorkZone(Section_BC, 60)，即区段的施工限速，标准无对应",
+   "args": [],
+   "origin": "local"
+  }
+ ],
+ "alignment": {
+  "doc": "本地谓词 → T/ITS 0293.1 的对齐台账（N23）。每条必须有出处行号；absent 表示标准里确实没有对应谓词，不得凭空编一个。",
+  "source": "docs/_sources/T_ITS 0293.1-2025 自主式交通系统 交通语义表示语言 第1部分：通用定义.txt",
+  "verdicts": {
+   "same": "同名同元数，已对齐",
+   "rename": "标准有等价谓词，本地换个名字即可对齐（主体与元数一致）",
+   "partial": "标准有相关谓词，但主体或语义不完全一致，改名需要同时改语义",
+   "absent": "标准无对应谓词，属本地自造"
+  },
+  "tally": {
+   "same": 4,
+   "absent": 12,
+   "partial": 1
+  },
+  "entries": [
+   {
+    "local": "HasTrainSpeed",
+    "arity": 2,
+    "standard": "HasTrainSpeed",
+    "verdict": "same",
+    "clause": "6.2",
+    "line": 506,
+    "evidence": "HasTrainSpeed(x,speed)，表示列车x的速度是speed",
+    "note": "编译层与夹具都在用；N25（D-33）把夹具里的同义名 Speed 合并到本条，旧名已全库清除"
+   },
+   {
+    "local": "IsTrack",
+    "arity": 1,
+    "standard": "IsTrack",
+    "verdict": "same",
+    "clause": "6.3",
+    "line": 554,
+    "evidence": "IsTrack(z)，表示个体z是轨道",
+    "note": "同名词，元数一致"
+   },
+   {
+    "local": "IsTrain",
+    "arity": 1,
+    "standard": "IsTrain",
+    "verdict": "same",
+    "clause": "6.2",
+    "line": 500,
+    "evidence": "IsTrain(x)，表示个体x是列车",
+    "note": "同名词，元数一致"
+   },
+   {
+    "local": "IsTrackSegment",
+    "arity": 1,
+    "standard": "IsTrackSegment",
+    "verdict": "same",
+    "clause": "场景术语",
+    "line": 768,
+    "evidence": "IsTrackSegment(x)：表示x 为轨道区段",
+    "note": "N24（D-32）已改名对齐：类名 Section→TrackSegment，编译器自动生成的类别谓词随之变为 IsTrackSegment/1。注意标准系列自身不一致——0293.4 L714 写的是 IsSection(y)，本地此前跟的是那一处"
+   },
+   {
+    "local": "SectionSpeedLimit",
+    "arity": 2,
+    "standard": null,
+    "verdict": "absent",
+    "clause": "§6",
+    "line": 469,
+    "evidence": "轨道交通部分（§6，L469–595）无位置级限速谓词；只有 L506 的 HasTrainSpeed(x,speed)",
+    "note": "N26（D-34）定名：区段级限速为本地扩展。**不复用 HasSpeedLimit**——那一词属 §5.4 道路交通管控（L442），拿来给轨道区段命名属跨域借名"
+   },
+   {
+    "local": "Limit",
+    "arity": 2,
+    "standard": null,
+    "verdict": "absent",
+    "clause": "-",
+    "line": null,
+    "evidence": "标准只有位置级 HasSpeedLimit，没有“列车级临时限速”谓词",
+    "note": "N26（D-34）收窄为列车级临时限速：编译器在题面只给列车、未给位置时产 `Limit(Train, 值)`。与 HasSpeedLimit 分工明确，不再共用同名"
+   },
+   {
+    "local": "Rain",
+    "arity": 1,
+    "standard": "HasWeatherWarning",
+    "verdict": "partial",
+    "clause": "6.4",
+    "line": 698,
+    "evidence": "HasWeatherWarning(x, warning)，表示在位置x发布的天气预警为warning",
+    "note": "标准只有“天气预警”，没有“降雨”事实；雨≠预警，属更窄的场景事实"
+   },
+   {
+    "local": "Occupancy",
+    "arity": 4,
+    "standard": null,
+    "verdict": "absent",
+    "clause": "-",
+    "line": null,
+    "evidence": "标准只在场景描述里提到“轨道区段的占用状态”（L756），没有对应谓词",
+    "note": "N12 起作为占用窗的承载谓词，标准无对应，属本地自造"
+   },
+   {
+    "local": "Occupies",
+    "arity": 2,
+    "standard": null,
+    "verdict": "absent",
+    "clause": "-",
+    "line": null,
+    "evidence": "同上，无谓词定义",
+    "note": "时点态占用；标准无对应"
+   },
+   {
+    "local": "MustStop",
+    "arity": 1,
+    "standard": null,
+    "verdict": "absent",
+    "clause": "-",
+    "line": null,
+    "evidence": "标准只在场景叙述里出现“指令列车B在进路前停车等待”（L758），无谓词",
+    "note": "本地自造，靠规则 R2 生成"
+   },
+   {
+    "local": "Permit",
+    "arity": 1,
+    "standard": null,
+    "verdict": "absent",
+    "clause": "-",
+    "line": null,
+    "evidence": "标准全文无 Permit/Allowed 类谓词",
+    "note": "本地自造；夹具里是 Permit(Train) 的一元许可"
+   },
+   {
+    "local": "Compliant",
+    "arity": 1,
+    "standard": null,
+    "verdict": "absent",
+    "clause": "-",
+    "line": null,
+    "evidence": "标准无“合规”谓词",
+    "note": "本地自造，属结论谓词（由规则推导）"
+   },
+   {
+    "local": "SectionClosed",
+    "arity": 1,
+    "standard": null,
+    "verdict": "absent",
+    "clause": "-",
+    "line": null,
+    "evidence": "标准有 HasRoadStatus（道路状态，含封闭），但无轨道区段封闭谓词",
+    "note": "可考虑映射到 HasRoadStatus，但主体是道路不是轨道，暂记 absent"
+   },
+   {
+    "local": "SectionState",
+    "arity": 2,
+    "standard": null,
+    "verdict": "absent",
+    "clause": "-",
+    "line": null,
+    "evidence": "标准无区段状态谓词；仅有散文“占用状态”",
+    "note": "编译层用 SectionState(sec,\"occupied\") 表达占用，标准无对应"
+   },
+   {
+    "local": "State",
+    "arity": 2,
+    "standard": null,
+    "verdict": "absent",
+    "clause": "-",
+    "line": null,
+    "evidence": "标准无通用 State 谓词（各领域用 HasXxxStatus）",
+    "note": "本地通用状态谓词，与标准的分领域命名风格冲突"
+   },
+   {
+    "local": "SpeedWarning",
+    "arity": 1,
+    "standard": null,
+    "verdict": "absent",
+    "clause": "-",
+    "line": null,
+    "evidence": "标准无超速告警谓词",
+    "note": "本地结论谓词，由规则 R1 生成"
+   },
+   {
+    "local": "WorkZone",
+    "arity": 2,
+    "standard": null,
+    "verdict": "absent",
+    "clause": "-",
+    "line": null,
+    "evidence": "标准无施工区谓词（有 IsRailTrafficIncidentArea 指事故区域，不是施工）",
+    "note": "本地自造；夹具里是 WorkZone(Section_BC, 60)，即区段的施工限速，标准无对应"
+   }
+  ]
+ }
+}

@@ -1,0 +1,117 @@
+{
+ "version": "v1",
+ "built_by": "tools/extract_materials.py",
+ "n_sources": 9,
+ "n_chunks": 1888,
+ "total_chars": 623477,
+ "sources": [
+  {
+   "id": "book_tsrl",
+   "title": "《交通语义表示语言：知识表达、交互与推理》（初发出版社）",
+   "short": "专著手册",
+   "kind": "专著手册",
+   "filename": "（初发出版社）《交通语义表示语言：知识表达、交互与推理》.docx",
+   "sections": 115,
+   "chunks": 547,
+   "chars": 190904,
+   "sha256_16": "70ef2d358a942669",
+   "source_bytes": 10537044
+  },
+  {
+   "id": "std_0293_1",
+   "title": "T/ITS 0293.1-2025 交通语义表示语言 第1部分：通用定义",
+   "short": "0293.1",
+   "kind": "团体标准",
+   "filename": "T_ITS 0293.1-2025 自主式交通系统 交通语义表示语言 第1部分：通用定义.pdf",
+   "sections": 29,
+   "chunks": 48,
+   "chars": 14344,
+   "sha256_16": "e0335481a153ddc9",
+   "source_bytes": 795466
+  },
+  {
+   "id": "std_0293_2",
+   "title": "T/ITS 0293.2-2025 交通语义表示语言 第2部分：语法规范",
+   "short": "0293.2",
+   "kind": "团体标准",
+   "filename": "T_ITS 0293.2-2025 自主式交通系统 交通语义表示语言 第2部分：语法规范.pdf",
+   "sections": 63,
+   "chunks": 89,
+   "chars": 18383,
+   "sha256_16": "911aacb91f44a558",
+   "source_bytes": 716941
+  },
+  {
+   "id": "std_0293_3",
+   "title": "T/ITS 0293.3-2025 交通语义表示语言 第3部分：语义信息交互",
+   "short": "0293.3",
+   "kind": "团体标准",
+   "filename": "T_ITS 0293.3-2025 自主式交通系统 交通语义表示语言 第3部分：语义信息交互.pdf",
+   "sections": 30,
+   "chunks": 55,
+   "chars": 15657,
+   "sha256_16": "0307c2bae0360d13",
+   "source_bytes": 833503
+  },
+  {
+   "id": "std_0293_4",
+   "title": "T/ITS 0293.4-2025 交通语义表示语言 第4部分：推理框架",
+   "short": "0293.4",
+   "kind": "团体标准",
+   "filename": "T_ITS 0293.4-2025 自主式交通系统 交通语义表示语言 第4部分：推理框架.pdf",
+   "sections": 43,
+   "chunks": 72,
+   "chars": 17953,
+   "sha256_16": "9e61c583c027a404",
+   "source_bytes": 608762
+  },
+  {
+   "id": "std_0293_5",
+   "title": "T/ITS 0293.5-2025 交通语义表示语言 第5部分：互操作",
+   "short": "0293.5",
+   "kind": "团体标准",
+   "filename": "T_ITS 0293.5-2025 自主式交通系统 交通语义表示语言 第5部分：互操作.pdf",
+   "sections": 33,
+   "chunks": 45,
+   "chars": 10203,
+   "sha256_16": "5d12c4ac2739191d",
+   "source_bytes": 1105100
+  },
+  {
+   "id": "thesis_oufan",
+   "title": "基于语义表示的多交通主体协同方法研究（欧帆硕士论文）",
+   "short": "欧帆论文",
+   "kind": "硕士学位论文",
+   "filename": "欧帆大论文（最终-无签字）.docx",
+   "sections": 67,
+   "chunks": 242,
+   "chars": 80519,
+   "sha256_16": "0762ee578753164c",
+   "source_bytes": 8533776
+  },
+  {
+   "id": "thesis_wangjiajia",
+   "title": "基于隐性－显性语义融合的交通语义表示方法（王佳佳硕士论文）",
+   "short": "王佳佳论文",
+   "kind": "硕士学位论文",
+   "filename": "王佳佳-基于隐性-显性语义融合的交通语义表示方法.docx",
+   "sections": 64,
+   "chunks": 230,
+   "chars": 73676,
+   "sha256_16": "d7fdf1e8bb9ba313",
+   "source_bytes": 13047705
+  },
+  {
+   "id": "report_tech",
+   "title": "科技报告（12.2 版）",
+   "short": "科技报告",
+   "kind": "科技报告",
+   "filename": "科技报告12.2.docx",
+   "sections": 87,
+   "chunks": 560,
+   "chars": 201838,
+   "sha256_16": "76682f6011ab37be",
+   "source_bytes": 25772382
+  }
+ ]
+}

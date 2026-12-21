@@ -1,0 +1,204 @@
+{
+ "schema": "tfm-api/1",
+ "version": "N123",
+ "service": "基于TSRL的交通领域大模型 · 本机接口",
+ "bind": "127.0.0.1",
+ "auth": {
+  "type": "bearer",
+  "header": "Authorization: Bearer <token>",
+  "login": "POST /api/auth/login",
+  "register": "POST /api/auth/register",
+  "logout": "POST /api/auth/logout",
+  "status": "GET /api/auth/status",
+  "note": "N122 GitHub 云端账号：预置管理员 confidentLYH（别名 1436779982@qq.com）；GitHub 用户名/别名 + GitHub Personal Access Token 登录并由服务端校验，登录后自动连接该账号的 GitHub 云端清单；公开注册默认关闭，管理员开放后新用户凭 GitHub 账号申请，申请写入 data/auth/accounts.json 并进入管理员通知队列，审核通过前不能调用提问接口。令牌只在内存，重启失效。"
+ },
+ "endpoints": [
+  {
+   "method": "GET",
+   "path": "/api/health",
+   "auth": false,
+   "desc": "健康检查与会话策略"
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/status",
+   "auth": false,
+   "desc": "是否开启登录、当前令牌是否有效、角色/账号状态、注册开关与预置管理员提示"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/register",
+   "auth": false,
+   "body": {
+    "username": "GitHub 用户名",
+    "password": "GitHub Personal Access Token",
+    "note": "str?"
+   },
+   "desc": "公开注册（默认关闭；管理员开启后凭 GitHub PAT 申请，记录并通知管理员，待审核）"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/login",
+   "auth": false,
+   "body": {
+    "username": "GitHub 用户名或已绑定别名",
+    "password": "GitHub PAT 或管理员本机密码"
+   },
+   "desc": "登录并（凭 GitHub PAT 时）自动连接 GitHub 云端，返回 Bearer 令牌"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/logout",
+   "auth": true,
+   "desc": "注销当前令牌"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ask",
+   "auth": true,
+   "body": {
+    "id": "int",
+    "question": "str",
+    "session": "str?",
+    "model": "str?",
+    "facts": [
+     "str?"
+    ],
+    "explain": "bool?"
+   },
+   "desc": "问答：判定 / 计算 / 释义 / 资料检索，返回四段追溯"
+  },
+  {
+   "method": "GET",
+   "path": "/api/materials?q=&top=",
+   "auth": true,
+   "desc": "资料库原文片段检索（N114 字符 n-gram，保持旧行为）"
+  },
+  {
+   "method": "GET",
+   "path": "/api/kb/search?q=&mode=&source=&top=",
+   "auth": true,
+   "desc": "N121 语料知识库检索：BM25F / 向量 / RRF 混合，返回逐字原文与完整追溯"
+  },
+  {
+   "method": "GET",
+   "path": "/api/kb/term?term=",
+   "auth": true,
+   "desc": "N121 规范词条查表（原文定义、出处、频次）"
+  },
+  {
+   "method": "GET",
+   "path": "/api/kb/neighbors?term=&top=",
+   "auth": true,
+   "desc": "N121 词向量近邻（统计相近词，不代表同义）"
+  },
+  {
+   "method": "GET",
+   "path": "/api/contract",
+   "auth": false,
+   "desc": "本接口契约"
+  },
+  {
+   "method": "POST",
+   "path": "/api/cloud/connect",
+   "auth": true,
+   "body": {
+    "username": "GitHub 用户名",
+    "token": "Personal Access Token",
+    "repo": "owner/repo?"
+   },
+   "desc": "验证 GitHub 令牌并读取线上接口清单；令牌不落盘"
+  },
+  {
+   "method": "GET",
+   "path": "/api/cloud/status",
+   "auth": true,
+   "desc": "最近一次云端连接状态"
+  },
+  {
+   "method": "POST",
+   "path": "/api/cloud/disconnect",
+   "auth": true,
+   "desc": "断开云端连接记录"
+  },
+  {
+   "method": "GET",
+   "path": "/api/cloud/file?path=data/meta.json",
+   "auth": true,
+   "desc": "N122 读取 GitHub 云端已发布清单登记的文件，并按清单 sha256 校验"
+  },
+  {
+   "method": "GET",
+   "path": "/api/cloud/files",
+   "auth": true,
+   "desc": "N123 列出 GitHub 云端清单登记的可读文件（路径/字节/行数/sha256，供页面下拉选择读取）"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/registrations",
+   "auth": true,
+   "desc": "N122 管理员查看注册申请、待审核数、通知队列与 Webhook 配置（仅 owner）"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/registrations/{id}/approve",
+   "auth": true,
+   "desc": "N122 管理员通过注册申请（仅 owner）"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/registrations/{id}/reject",
+   "auth": true,
+   "desc": "N122 管理员拒绝注册申请（仅 owner）"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/registration-policy",
+   "auth": true,
+   "desc": "N122 查看公开注册开关与通知队列（仅 owner）"
+  },
+  {
+   "method": "POST",
+   "path": "/api/admin/registration-policy",
+   "auth": true,
+   "body": {
+    "registration": "closed | open",
+    "webhook_url": "str?（http/https，留空清除）"
+   },
+   "desc": "N122/N123 管理员开启/关闭公开注册、配置通知 Webhook（仅 owner）"
+  },
+  {
+   "method": "GET",
+   "path": "/api/admin/notifications",
+   "auth": true,
+   "desc": "N122 发给管理员的通知记录（仅 owner）"
+  }
+ ],
+ "github": {
+  "repo": "confidentLYH/tfm-kb",
+  "pages_base": "https://confidentLYH.github.io/tfm-kb",
+  "static": [
+   {
+    "path": "api.json",
+    "desc": "本契约的静态副本"
+   },
+   {
+    "path": "index.html",
+    "desc": "单文件网页界面（静态浏览，不含推理）"
+   },
+   {
+    "path": "data/manifest.json",
+    "desc": "数据清单与 sha256"
+   },
+   {
+    "path": "data/kb_terms.json",
+    "desc": "N118 语料知识库词条索引（421 条，原文定义+出处）"
+   },
+   {
+    "path": "data/kb_embeddings.json",
+    "desc": "N119 语料知识库向量（422 词条 × 128 维，纯静态数据）"
+   }
+  ],
+  "note": "GitHub Pages 只托管静态数据与接口契约，不做推理；推理在本机 127.0.0.1 服务完成。"
+ }
+}
