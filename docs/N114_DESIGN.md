@@ -8,10 +8,10 @@
 
 ## 资料抽取（本地离线）
 
-- **`tools/extract_materials.py`**：读取桌面团队资料目录中的 4 份 `.docx` 与 5 份标准 PDF（PDF 走 MinerU 转 Markdown，符合用户偏好），按章节/段落切块，跳过目录、图清单、参考文献、致谢、学位论文数据集等噪声段；产出：
+- **`tools/extract_materials.py`**：读取桌面团队资料目录中的 4 份 `.docx`（含初发出版社《交通语义表示语言：知识表达、交互与推理》）与 5 份标准 PDF（PDF 走 MinerU 转 Markdown，符合用户偏好），按章节/段落切块，跳过目录、图清单、参考文献、致谢、学位论文数据集等噪声段；产出：
   - `data/materials/chunks.jsonl`：1888 条原文片段，字段 `id/source/title/short/kind/section/seq/text/chars`；
   - `data/materials/sources.json`：9 份来源、总字符 623,477，含每份 `chunks/chars/sections/sha256_16`。
-- 来源分布：专著手册 547 条、0293.1 48 条、0293.2 89 条、0293.3 55 条、0293.4 72 条、0293.5 45 条、欧帆论文 242 条、王佳佳论文 230 条、科技报告 560 条。
+- 来源分布：初发出版社专著 547 条、0293.1 48 条、0293.2 89 条、0293.3 55 条、0293.4 72 条、0293.5 45 条、欧帆论文 242 条、王佳佳论文 230 条、科技报告 560 条。
 
 ## 资料检索与问答
 
@@ -43,7 +43,7 @@
 ## 界面与导出
 
 - **`tools/web_template.html`**：首屏改为搜索框式问答（`search-hero` + `askQ`/`askSend`），下方分支卡片（`askModelCards`）与示例芯片；回答下方展示四段流程卡片（`askPipeHtml`），分支直通/回退/耗时如实显示；新增「资料库」页签（`viewMaterials`/`matSearch`）：9 份来源卡片、片段统计、检索框与逐字摘录结果；本地接口不在时回退读取静态 `data/materials.json` 做同样关键词检索。
-- **`tools/export_web.py`**：全文只导出到 `web/data/materials.json`（1888 条，约 2.0MB），`web/index.html` 仅内联精简 `materials_meta`（来源数/片段数/总字数/来源列表），单页保持约 316KB，双击即可离线浏览；manifest 同时登记 `materials_meta` 与 `materials_full`。
+- **`tools/export_web.py`**：全文只导出到 `web/data/materials.json`（1888 条，约 2.0MB），`web/index.html` 仅内联精简 `materials_meta`（来源数/片段数/总字数/来源列表），单页保持约 约317KB，双击即可离线浏览；manifest 同时登记 `materials_meta` 与 `materials_full`。
 
 ## 测试与自检
 

@@ -1,13 +1,13 @@
 {
  "schema": "tfm-web/1",
- "generated_at": "2026-12-21T08:23:59+08:00",
+ "generated_at": "2026-12-21T08:30:52+08:00",
  "entry": "index.html",
  "files": {
   "meta": {
    "path": "data/meta.json",
-   "bytes": 61545,
+   "bytes": 62747,
    "rows": 1,
-   "sha256": "9e5806b4cdf0f95d784561873ba472fe0f916c48e0c40425ce2eec2dfb17302b"
+   "sha256": "ef2d0cc37bab6b25efddc6ba8d48deffb0e0fbeee14c2d63ed31603706914251"
   },
   "standards": {
    "path": "data/standards.json",
@@ -47,15 +47,15 @@
   },
   "materials_meta": {
    "path": "data/materials_meta.json",
-   "bytes": 3557,
+   "bytes": 3616,
    "rows": 1,
-   "sha256": "eba30321a73eccbb78424f314edce50208516e608586207cdb2093fb497088c3"
+   "sha256": "766c0d974ccb611091cbc4777d3b2b2c0c0629b583c0713385d7a3653cd1cdd5"
   },
   "materials_full": {
    "path": "data/materials.json",
-   "bytes": 2063025,
+   "bytes": 2061443,
    "rows": 1888,
-   "sha256": "ad6fcfe9dfb06def39062b3a73d86a0c7e8b8a455f0d09d6ee0a6f0c020337bc"
+   "sha256": "284ca23a629a3d7ec3ea0d70da274172bc22b2a1f5a9e7b30158b63426d38fed"
   }
  }
 }

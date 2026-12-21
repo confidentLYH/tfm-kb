@@ -5090,6 +5090,6 @@ README 过期计数 2580 项 / 49 示例 → 2768 / 54。
 - **资料问答**：新建 `src/tfm/knowledge/materials.py`（纯本地 n-gram/别名/来源过滤/定义加权/硬门检索）与 `src/tfm/modes/material.py`（逐字原文摘录，A 级，`material_hit`）；接入 `explain/answer.py` 显式资料入口与释义未收录后的严格回落；`contract.py` 加对应 caveat。
 - **分支小模型**：新建 `src/tfm/modes/branches.py`（`auto/judge/calc/info/meta/en`、`try_branch`、`model_info_from_trace`、`answer_with_model`）；`Request.model`、`handler`、`session` 全链路传递；分支不成品一律回退完整管线，诚信边界优先；`answer.py` 拆出分支包装并压到 800 行护栏内。
 - **四段流程与 HTTP**：新建 `src/tfm/serve/pipeline.py`（只装配同一份响应为四段，判定题展示 `Occupancy(...)` 等 TSRL 事实/计算题展示公式/资料题展示检索词/非判定题如实标非正式）；`serve/http.py` 新增 `/api/materials`、`/data/materials.json`，`/api/ask` 在 `explain:true` 时外层附加 `pipeline`（`response` 仍 15 字段）。
-- **网页与导出**：`tools/web_template.html` 首屏改为搜索框 + 分支卡片 + 示例芯片，回答展示四段流程；新增「资料库」页签与静态回落检索；`tools/export_web.py` 导出独立 `web/data/materials.json` 与精简 `materials_meta.json`，`web/index.html` 316KB。
+- **网页与导出**：`tools/web_template.html` 首屏改为搜索框 + 分支卡片 + 示例芯片，回答展示四段流程；新增「资料库」页签与静态回落检索；`tools/export_web.py` 导出独立 `web/data/materials.json` 与精简 `materials_meta.json`，`web/index.html` 约317KB。
 - **测试与复核**：新增 `tests/test_n114.py` 18 项；全量 3467 项通过；8765 真实 HTTP 复核 `/api/ask`（带 model/explain）、`/api/materials`、`/api/health`；内置浏览器真实页面验证判定小模型直通与四段流程、资料库检索命中。
 - 文档：`docs/N114_DESIGN.md` 新建；`HANDOFF.md`（N113/N114 行 + 限制 #99/#100 + 基线 3467）、`README.md`、`docs/MODULE_ROADMAP.md` 同步。
