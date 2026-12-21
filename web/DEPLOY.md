@@ -91,3 +91,11 @@ python client\tfm_client.py kb --q 前向链接
 2. 登录失败默认 5 次锁 60 秒；`/api/ask`、`/api/materials`、`/api/cloud/*` 未带 `Authorization: Bearer <token>` 一律 401。
 3. 页面「GitHub 云端接口连接」要填的是 **GitHub 用户名 + Personal Access Token（只读即可）**，不是 GitHub 登录密码；令牌只用于本次校验请求，不写盘、不回显、不进状态。
 4. 不想登录时只建议临时用 `python -m tfm.serve.http --no-auth`（只绑 127.0.0.1，用完关掉）。
+
+### 发布前若 git 提示凭据无效（N120）
+
+```powershell
+.\tools\github_login.ps1      # 设备授权：打开 https://github.com/login/device 输入一次性代码
+git push origin main           # 如提示代理/DNS，先设 $env:HTTPS_PROXY="http://127.0.0.1:7897"
+.\tools\publish_pages.ps1      # 自动沿用系统代理导出并推 gh-pages
+```

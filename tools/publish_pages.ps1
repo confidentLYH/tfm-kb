@@ -17,6 +17,19 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
+# N120：没显式给 -Proxy 时自动沿用系统代理（国内直连 github.com 常失败）
+if (-not $Proxy) {
+    if ($env:HTTPS_PROXY) { $Proxy = $env:HTTPS_PROXY }
+    elseif ($env:HTTP_PROXY) { $Proxy = $env:HTTP_PROXY }
+    else {
+        try {
+            $inet = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction Stop
+            if ($inet.ProxyEnable -eq 1 -and $inet.ProxyServer) { $Proxy = [string]$inet.ProxyServer }
+        } catch { }
+    }
+}
+if ($Proxy -and $Proxy -notmatch '^https?://') { $Proxy = "http://$Proxy" }
+
 if (-not $SkipExport) {
     $env:PYTHONPATH = "src;."
     $env:PYTHONIOENCODING = "utf-8"
