@@ -14,7 +14,7 @@
 
 | 项 | 值 |
 |---|---|
-| 最新提交 | `14ba7de`（补充指导操作手册、AI 推进手册与交接打包脚本）；N123 功能提交 `e52c71a`；上一版 `bc61ae1` N122（main，均已推送） |
+| 最新提交 | 以 `git log -3` 为准（近期：`f4dc883` 凭据随包 + `--include-auth`；`14ba7de` 手册与打包脚本；N123 功能提交 `e52c71a`；上一版 `bc61ae1` N122；main 均已推送） |
 | gh-pages | `9bef028`（已覆盖推送）；线上 `api.json` 实测 `version=N123`，22 端点；线上 `manifest.json` generated_at `2026-12-21T14:20:29+08:00` |
 | 测试 | 全量 pytest **3619 passed / 0 failed / 0 errors**；`check_all.ps1` TOTAL=3619，9 bench runner + 54 示例全过 |
 | 契约/服务串 | `contract()` 版本 `N123`；本机服务版本 `tfm-local/4` |
