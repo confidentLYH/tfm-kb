@@ -16,6 +16,9 @@
     GET  /api/contract          → N120：接口契约（本机接口 + GitHub 静态接口）
     POST /api/ask               → 请求体同 `python -m tfm.serve` 的一行 JSON（可带 session）
     GET  /api/materials?q=      → N114：资料库原文片段检索
+    GET  /api/kb/search?q=...   → N121：语料知识库 BM25F/向量/RRF 检索 + 追溯
+    GET  /api/kb/term?term=     → N121：规范词条查表（原文定义）
+    GET  /api/kb/neighbors?term= → N121：词向量近邻
     POST /api/cloud/connect     → N120：GitHub 用户名 + 访问令牌，校验并读回线上接口清单
     GET  /api/cloud/status      → N120：最近一次云端连接状态（不含令牌）
     POST /api/cloud/disconnect  → N120：清除云端连接记录
@@ -47,6 +50,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from ..knowledge.materials import load_sources, search_materials, source_stats
+from ..knowledge import kb_service as _kb
 from .auth import DEFAULT_USERS_PATH, TOKEN_TTL_SECONDS, AuthError, AuthStore
 from .cloud import CloudConnector, CloudError, contract, DEFAULT_PAGES, DEFAULT_REPO
 from .handler import handle
@@ -76,6 +80,28 @@ _CLOUD_HTTP_STATUS = {
     "github_forbidden": 403, "repo_not_found": 404,
     "github_unreachable": 502, "github_error": 502,
 }
+
+
+def kb_stats() -> dict:
+    """N121：语料知识库清单摘要（读 data/kb/manifest.json，不重算）。"""
+    p = ROOT / "data" / "kb" / "manifest.json"
+    if not p.is_file():
+        return {}
+    try:
+        m = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    c = m.get("counts") or {}
+    return {"kb_version": m.get("kb_version"), "no_llm": m.get("no_llm"),
+            "no_network": m.get("no_network"), "chunks": c.get("chunks"),
+            "terms": c.get("terms_indexed"), "lexicon": c.get("lexicon"),
+            "embed_terms": c.get("embed_terms"), "embed_dim": c.get("embed_dim"),
+            "vocab": c.get("vocab_indexed")}
+
+
+def kb_sources() -> list[dict]:
+    return [{"id": s.get("id"), "short": s.get("short"), "kind": s.get("kind"), "title": s.get("title")}
+            for s in load_sources().get("sources", [])]
 
 
 def _make_handler(store: SessionStore, lock: threading.Lock, index_path: Path | None,
@@ -214,6 +240,57 @@ def _make_handler(store: SessionStore, lock: threading.Lock, index_path: Path | 
                                   "title": h.get("title"), "short": h.get("short"),
                                   "kind": h.get("kind"), "section": h.get("section"),
                                   "score": h.get("score"), "text": h.get("text")} for h in hits]}
+                self._json(200, body)
+                return
+            if path == "/api/kb/search":
+                ok, _ = self._require_auth()
+                if not ok:
+                    return
+                qs = parse_qs(parts.query)
+                q = (qs.get("q") or [""])[0].strip()
+                mode = (qs.get("mode") or ["hybrid"])[0].strip().lower() or "hybrid"
+                src_raw = (qs.get("source") or [""])[0].strip()
+                sf = [s.strip() for s in src_raw.split(",") if s.strip()] or None
+                try:
+                    top_k = max(1, min(8, int((qs.get("top") or ["3"])[0])))
+                except ValueError:
+                    top_k = 3
+                if mode not in ("hybrid", "bm25", "vector"):
+                    self._error(400, "bad_mode", "mode 只能是 hybrid / bm25 / vector")
+                    return
+                try:
+                    res = _kb.search_traced(q, mode=mode, source_filter=sf, top_k=top_k)
+                except ValueError as exc:
+                    self._error(400, "bad_source", f"来源参数不合法：{exc}。可选：{', '.join(_kb.SOURCE_IDS)}")
+                    return
+                body = {"ok": True, "stats": kb_stats(), "sources": kb_sources()}
+                body.update(res)
+                self._json(200, body)
+                return
+            if path == "/api/kb/term":
+                ok, _ = self._require_auth()
+                if not ok:
+                    return
+                qs = parse_qs(parts.query)
+                term = (qs.get("term") or qs.get("q") or [""])[0].strip()
+                res = _kb.lookup_term(term)
+                body = {"ok": True}
+                body.update(res)
+                self._json(200, body)
+                return
+            if path == "/api/kb/neighbors":
+                ok, _ = self._require_auth()
+                if not ok:
+                    return
+                qs = parse_qs(parts.query)
+                term = (qs.get("term") or [""])[0].strip()
+                try:
+                    top_k = max(1, min(20, int((qs.get("top") or ["8"])[0])))
+                except ValueError:
+                    top_k = 8
+                res = _kb.term_neighbors(term, top_k=top_k)
+                body = {"ok": True}
+                body.update(res)
                 self._json(200, body)
                 return
             if path == "/api/cloud/status":

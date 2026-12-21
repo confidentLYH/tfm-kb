@@ -1,6 +1,6 @@
 {
  "schema": "tfm-api/1",
- "version": "N120",
+ "version": "N121",
  "service": "基于TSRL的交通领域大模型 · 本机接口",
  "bind": "127.0.0.1",
  "auth": {
@@ -71,7 +71,25 @@
    "method": "GET",
    "path": "/api/materials?q=&top=",
    "auth": true,
-   "desc": "资料库原文片段检索"
+   "desc": "资料库原文片段检索（N114 字符 n-gram，保持旧行为）"
+  },
+  {
+   "method": "GET",
+   "path": "/api/kb/search?q=&mode=&source=&top=",
+   "auth": true,
+   "desc": "N121 语料知识库检索：BM25F / 向量 / RRF 混合，返回逐字原文与完整追溯"
+  },
+  {
+   "method": "GET",
+   "path": "/api/kb/term?term=",
+   "auth": true,
+   "desc": "N121 规范词条查表（原文定义、出处、频次）"
+  },
+  {
+   "method": "GET",
+   "path": "/api/kb/neighbors?term=&top=",
+   "auth": true,
+   "desc": "N121 词向量近邻（统计相近词，不代表同义）"
   },
   {
    "method": "GET",
@@ -122,6 +140,10 @@
    {
     "path": "data/kb_terms.json",
     "desc": "N118 语料知识库词条索引（421 条，原文定义+出处）"
+   },
+   {
+    "path": "data/kb_embeddings.json",
+    "desc": "N119 语料知识库向量（422 词条 × 128 维，纯静态数据）"
    }
   ],
   "note": "GitHub Pages 只托管静态数据与接口契约，不做推理；推理在本机 127.0.0.1 服务完成。"

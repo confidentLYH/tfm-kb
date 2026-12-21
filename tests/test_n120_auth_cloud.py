@@ -333,7 +333,7 @@ class TestPublishedContractAndPage:
         mf_p = ROOT / "web" / "data" / "manifest.json"
         assert api_p.is_file() and mf_p.is_file(), "先运行 python tools/export_web.py"
         api = json.loads(api_p.read_text(encoding="utf-8"))
-        assert api["schema"] == "tfm-api/1" and api["version"] == "N120"
+        assert api["schema"] == "tfm-api/1" and api["version"] == "N121"
         assert api == contract()
         mf = json.loads(mf_p.read_text(encoding="utf-8"))
         import hashlib

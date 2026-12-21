@@ -289,12 +289,14 @@ document.getElementById("hGen").textContent = (meta.generated_at||"").replace("T
 
 /* ---------- 标签 ---------- */
 var TABS = [
-  ["ask","问一句"],["home","概览"],["materials","资料库"],["terms","术语表"],["std","条款库"],
+  ["ask","问一句"],["home","概览"],["materials","资料库"],["kb","语料知识库"],["terms","术语表"],["std","条款库"],
   ["pred","谓词与对齐"],["bench","题库"],["hand","转交"],["samples","样本集"],["arch","云端架构"],["help","使用指南"]
 ];
 var state = {tab:"ask", q:"", fam:"", verdict:"", al:"", task:"", askLog:[], askSess:"", askOnline:null,
              askBusy:false, askGen:0, askCtl:null, askModel:"auto", matQ:"", matLog:[], matBusy:false,
-             authRequired:false, authChecked:false, authUser:"", authToken:"", cloud:null, cloudUser:""};
+             authRequired:false, authChecked:false, authUser:"", authToken:"", cloud:null, cloudUser:"",
+             kbQ:"", kbMode:"hybrid", kbSource:"auto", kbLog:[], kbBusy:false,
+             kbTerm:"", kbTermLog:null, kbTermBusy:false};
 var navEl = document.getElementById("tabs"), view = document.getElementById("view");
 
 function renderTabs(){
@@ -1292,10 +1294,179 @@ function viewMaterials(){
     '<div id="matHits" style="margin-top:12px">'+matLogHtml()+'</div>';
 }
 
+/* ---------- 视图：语料知识库（N121：BM25F + 向量 + RRF，带追溯） ---------- */
+var KB_MODES = [["hybrid","hybrid（BM25F + 向量，RRF 融合）"],["bm25","bm25（只用 BM25F）"],["vector","vector（只用向量余弦）"]];
+var KB_SOURCES = [["auto","auto（自动识别问句里的来源）"],["","全部 9 份资料"],["book_tsrl","book_tsrl · 专著手册"],
+  ["std_0293_1","std_0293_1 · 0293.1"],["std_0293_2","std_0293_2 · 0293.2"],["std_0293_3","std_0293_3 · 0293.3"],
+  ["std_0293_4","std_0293_4 · 0293.4"],["std_0293_5","std_0293_5 · 0293.5"],
+  ["thesis_oufan","thesis_oufan · 欧帆论文"],["thesis_wangjiajia","thesis_wangjiajia · 王佳佳论文"],
+  ["report_tech","report_tech · 科技报告"]];
+function kbTraceHtml(m){
+  var t = m.trace || {};
+  var steps = (t.steps || []).map(function(s){ return '<div style="padding:2px 0">'+esc(s)+'</div>'; }).join("");
+  var cp = t.candidate_pool || {};
+  return '<div class="card" style="border-left:3px solid var(--ok)">'+
+    '<div style="font-weight:600;margin-bottom:4px">检索追溯（mode='+esc(m.mode||"")+'，不生成、不改写）</div>'+
+    steps+
+    '<div style="color:var(--tx3);font-size:12px;margin-top:6px">候选池 BM25F '+esc(cp.bm25!=null?cp.bm25:"—")+
+      ' 条 / 向量 '+esc(cp.vector!=null?cp.vector:"—")+' 条（上限 '+esc(cp.limit!=null?cp.limit:"—")+
+      '，向量阈值 '+esc(cp.vector_min!=null?cp.vector_min:"—")+'）· 融合 '+esc(t.fusion||"—")+'</div></div>';
+}
+function kbLogHtml(){
+  if(!state.kbLog.length) return '<div class="card" style="color:var(--tx3)">输入问题查语料知识库：返回的是资料原文片段（逐字引用）以及它是怎么被检索到的。例如：前向链接和反向链接、语义信息交互是什么、王佳佳论文的隐性语义表示方法。</div>';
+  return state.kbLog.map(function(m){
+    if(m.busy) return '<div class="card">正在检索语料知识库…</div>';
+    if(m.err) return '<div class="card" style="color:var(--warn)">'+esc(m.err)+'</div>';
+    var hits = m.hits || [];
+    var head = '<div class="cnt" style="margin:8px 0">「'+esc(m.q)+'」命中 '+hits.length+' 条（mode '+esc(m.mode)+'）</div>';
+    if(!hits.length) return head + kbTraceHtml(m) + '<div class="card" style="color:var(--tx3)">知识库里没有命中片段（不编造、不拿弱相关段落凑数）。</div>';
+    return head + kbTraceHtml(m) + hits.map(function(h){
+      var ranks = [];
+      if(h.bm25_rank!=null) ranks.push("BM25 第 "+h.bm25_rank+" 名（"+h.bm25_score+"）");
+      if(h.vector_rank!=null) ranks.push("向量 第 "+h.vector_rank+" 名（"+h.vector_score+"）");
+      if(h.rrf!=null) ranks.push("RRF "+h.rrf);
+      var matched = (h.matched||[]).length ? "命中词：" + h.matched.join("、") : "";
+      return '<div class="mat-hit"><div class="mh"><b>'+esc(h.short||h.source||"资料")+'</b>'+
+        '<span>§ '+esc(h.section||"未分节")+'</span><span class="mono">'+esc(h.chunk||"")+'</span>'+
+        (h.seq!=null?'<span>片段 #'+esc(h.seq)+'</span>':'')+
+        '<span>'+esc(ranks.join(" · "))+'</span></div>'+
+        '<div class="mx">'+esc(h.text||"")+'</div>'+
+        '<div style="color:var(--tx3);font-size:12px;margin-top:4px">'+esc(matched)+
+        (matched?' · ':'')+'sha256 '+esc(String(h.text_sha256||"").slice(0,12))+' · '+esc(h.chars||0)+' 字</div></div>';
+    }).join("");
+  }).join("");
+}
+function kbSetLog(){ var el=view.querySelector("#kbHits"); if(el) el.innerHTML=kbLogHtml(); }
+function kbSearch(){
+  var q = (state.kbQ || "").trim();
+  if(!q){ var h=view.querySelector("#kbHint"); if(h){ h.textContent="请先输入问题或关键词。"; h.style.display="block"; } return; }
+  if(state.kbBusy) return;
+  var hint=view.querySelector("#kbHint"); if(hint){ hint.style.display="none"; }
+  state.kbBusy = true;
+  var item = {q:q, mode:state.kbMode, busy:true};
+  state.kbLog.push(item); kbSetLog();
+  var url = askApiBase() + "/api/kb/search?q=" + encodeURIComponent(q) + "&top=5&mode=" + encodeURIComponent(state.kbMode);
+  if(state.kbSource && state.kbSource !== "auto") url += "&source=" + encodeURIComponent(state.kbSource);
+  fetch(url, {cache:"no-store", headers: authHeaders()})
+    .then(function(r){
+      if(r.status === 401){ state.kbLog.pop(); kbSetLog(); authFail("请登录后再检索语料知识库（输入已保留）。"); return null; }
+      return r.json().then(function(j){ return {status:r.status, j:j}; });
+    })
+    .then(function(res){
+      if(!res) return;
+      if(!res.j || !res.j.ok){
+        var e = (res.j && res.j.error) || {code:"unknown", message:"接口返回空"};
+        state.kbLog[state.kbLog.length-1] = {q:q, err:"检索未接受〔"+e.code+"〕"+e.message};
+      } else {
+        state.kbLog[state.kbLog.length-1] = {q:q, mode:res.j.mode, trace:res.j.trace, hits:res.j.hits||[]};
+      }
+      kbSetLog();
+    })
+    .catch(function(err){
+      state.kbLog[state.kbLog.length-1] = {q:q, err:"连不上本机接口（"+askApiBase()+"/api/kb/search）："+(err && err.message ? err.message : err)+"；请先在本机运行 python -m tfm.serve.http 并登录。"};
+      kbSetLog();
+    })
+    .finally(function(){ state.kbBusy = false; });
+}
+function kbTermHtml(){
+  var m = state.kbTermLog;
+  if(!m) return '<div style="color:var(--tx3)">输入词条查规范定义（原文定义 + 出处 + 义项 + 频次 + 共现词）以及词向量近邻。</div>';
+  if(m.err) return '<div style="color:var(--warn)">'+esc(m.err)+'</div>';
+  if(!m.found) return '<div style="color:var(--tx3)">词条索引里没有找到「'+esc(m.query)+'」（不编造定义）。</div>';
+  var t = m.term || {}, senses = t.senses || [], co = t.co_terms || [], bs = t.by_source || {};
+  var nei = (m.neighbors || []).map(function(n){
+    if(n.has_term){
+      return '<button class="btn" data-kbterm="'+esc(n.term)+'" title="出处：'+esc(n.def_ref||"")+'" style="margin:2px 4px 2px 0">'+esc(n.term)+' · '+esc(n.score)+'</button>';
+    }
+    return '<span title="词条索引未收录定义，仅词向量相近" style="display:inline-block;margin:2px 8px 2px 0;color:var(--tx3)">'+esc(n.term)+' · '+esc(n.score)+'（仅相近，未收录）</span>';
+  }).join("");
+  return '<div class="mat-hit"><div class="mh"><b>'+esc(t.term||"")+'</b>'+
+      '<span>命中方式 '+esc(m.matched_by||"")+'</span>'+
+      (t.aliases && t.aliases.length?'<span>别名：'+esc(t.aliases.join("、"))+'</span>':'')+
+      '<span>'+esc(t.chunks||0)+' 片段 / '+esc(t.occurrences||0)+' 次</span></div>'+
+    '<div class="mx"><b>规范定义：</b>'+esc(t.def||"")+'　<span style="color:var(--tx3)">（出处：'+esc(t.def_ref||"—")+'）</span></div>'+
+    (senses.length ? '<div style="margin-top:6px">'+senses.map(function(s){
+      return '<div style="padding:3px 0">· ['+esc(s.grade||"")+'] '+esc(s.def||"")+'　<span style="color:var(--tx3)">（'+esc(s.ref||"")+'）</span></div>';
+    }).join("")+'</div>' : '')+
+    '<div style="color:var(--tx3);font-size:12px;margin-top:4px">按来源：'+esc(Object.keys(bs).map(function(k){return k+" "+bs[k];}).join(" · ")||"—")+
+      (co.length ? '　｜ 共现词：'+esc(co.slice(0,6).map(function(x){return x[0]+"("+x[1]+")";}).join("、")) : '')+'</div>'+
+    (nei ? '<div style="margin-top:8px;font-size:12px;color:var(--tx3)">词向量近邻（统计相近，不代表同义；点一下可继续查）：<br>'+nei+'</div>' : '')+
+    '</div>';
+}
+function kbSetTerm(){ var el=view.querySelector("#kbTermOut"); if(el) el.innerHTML=kbTermHtml(); }
+function kbLookup(termOpt){
+  var q = String(termOpt!=null ? termOpt : (state.kbTerm || "")).trim();
+  if(!q) return;
+  state.kbTerm = q;
+  var inp = view.querySelector("#kbTerm"); if(inp && inp.value !== q) inp.value = q;
+  if(state.kbTermBusy) return;
+  state.kbTermBusy = true;
+  fetch(askApiBase() + "/api/kb/term?term=" + encodeURIComponent(q), {cache:"no-store", headers: authHeaders()})
+    .then(function(r){
+      if(r.status === 401){ authFail("请登录后再查词条。"); return null; }
+      return r.json();
+    })
+    .then(function(j){
+      if(!j) return null;
+      if(!j.ok){ state.kbTermLog = {query:q, err:"查询未接受"}; kbSetTerm(); return null; }
+      state.kbTermLog = {query:q, found:!!j.found, term:j.term, matched_by:j.matched_by, neighbors:[]};
+      kbSetTerm();
+      if(j.found && j.term && j.term.term){
+        var canon = j.term.term;
+        return fetch(askApiBase() + "/api/kb/neighbors?term=" + encodeURIComponent(canon) + "&top=8", {cache:"no-store", headers: authHeaders()})
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(k){
+            if(k && k.ok && state.kbTermLog && state.kbTermLog.term && state.kbTermLog.term.term === canon){
+              state.kbTermLog.neighbors = k.neighbors || []; kbSetTerm();
+            }
+          });
+      }
+      return null;
+    })
+    .catch(function(err){
+      state.kbTermLog = {query:q, err:"连不上本机接口："+(err && err.message ? err.message : err)};
+      kbSetTerm();
+    })
+    .finally(function(){ state.kbTermBusy = false; });
+}
+function viewKb(){
+  var modeOpts = KB_MODES.map(function(x){
+    return '<option value="'+x[0]+'"'+(state.kbMode===x[0]?' selected':'')+'>'+esc(x[1])+'</option>';
+  }).join("");
+  var srcOpts = KB_SOURCES.map(function(x){
+    return '<option value="'+x[0]+'"'+(state.kbSource===x[0]?' selected':'')+'>'+esc(x[1])+'</option>';
+  }).join("");
+  return '<h2 class="sec">语料知识库 · 检索与追溯（N121）</h2>'+
+    '<div class="card" style="color:var(--tx2)">'+
+      '把团队 9 份资料建成<b style="color:var(--tx)">可检索的语料知识库</b>：1888 个原文片段、421 条规范词条、422 个域内词向量（128 维，纯本地统计）。'+
+      '检索有<b style="color:var(--tx)">两路</b>：BM25F（字词匹配）与向量余弦（语义相近），混合模式按 RRF 倒数排名融合。'+
+      '<br>所有返回都是<b style="color:var(--tx)">原文逐字片段</b>，带片段编号、章节、sha256 与每路的排名/分数；不调用任何生成式大模型，找不到就返回空。'+
+    '</div>'+
+    '<div class="card" style="margin-top:12px">'+
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
+        '<input id="kbQ" type="search" style="flex:1;max-width:none;min-width:220px" placeholder="查语料知识库：如 前向链接和反向链接 / 语义信息交互是什么 / 王佳佳论文的隐性语义表示" value="'+esc(state.kbQ)+'"/>'+
+        '<select id="kbMode" style="max-width:250px">'+modeOpts+'</select>'+
+        '<select id="kbSource" style="max-width:250px">'+srcOpts+'</select>'+
+        '<button class="btn pri" id="kbSend">检索原文</button>'+
+      '</div>'+
+      '<div id="kbHint" class="ask-wait" style="display:none;margin-top:6px"></div>'+
+      '<div style="color:var(--tx3);font-size:12px;margin-top:6px">调用本机 <code class="mono">/api/kb/search</code>（需登录）；结果页展示切分、规范词、来源过滤、候选池与两路排名。</div>'+
+    '</div>'+
+    '<div id="kbHits" style="margin-top:12px">'+kbLogHtml()+'</div>'+
+    '<h2 class="sec" style="margin-top:22px">词条查表与近邻</h2>'+
+    '<div class="card">'+
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
+        '<input id="kbTerm" type="search" style="flex:1;max-width:none;min-width:220px" placeholder="查词条：如 前向链接 / 交通语义知识库 / TSRL" value="'+esc(state.kbTerm)+'"/>'+
+        '<button class="btn pri" id="kbTermBtn">查规范词条</button>'+
+      '</div>'+
+      '<div id="kbTermOut" style="margin-top:8px">'+kbTermHtml()+'</div>'+
+    '</div>';
+}
+
 /* ---------- 渲染与事件 ---------- */
 function render(){
   renderTabs();
-  var html = {home:viewHome, ask:viewAsk, materials:viewMaterials, terms:viewTerms, hand:viewHand, std:viewStd, pred:viewPred, bench:viewBench, samples:viewSamples, arch:viewArch, help:viewHelp}[state.tab]();
+  var html = {home:viewHome, ask:viewAsk, materials:viewMaterials, kb:viewKb, terms:viewTerms, hand:viewHand, std:viewStd, pred:viewPred, bench:viewBench, samples:viewSamples, arch:viewArch, help:viewHelp}[state.tab]();
   view.innerHTML = html;
   bind();
 }
@@ -1371,6 +1542,23 @@ function bind(){
     if(mq) mq.addEventListener("input", function(){ state.matQ = this.value; });
     if(mq) mq.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); state.matQ=this.value; matSearch(); } });
     if(mbtn) mbtn.addEventListener("click", function(){ if(mq) state.matQ = mq.value; matSearch(); });
+  }
+  if(state.tab==="kb"){
+    var kq = view.querySelector("#kbQ"), kbtn = view.querySelector("#kbSend");
+    var km = view.querySelector("#kbMode"), ks = view.querySelector("#kbSource");
+    if(kq) kq.addEventListener("input", function(){ state.kbQ = this.value; });
+    if(kq) kq.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); state.kbQ=kq.value; kbSearch(); } });
+    if(km) km.addEventListener("change", function(){ state.kbMode = this.value; });
+    if(ks) ks.addEventListener("change", function(){ state.kbSource = this.value; });
+    if(kbtn) kbtn.addEventListener("click", function(){ if(kq) state.kbQ = kq.value; kbSearch(); });
+    var kt = view.querySelector("#kbTerm"), ktb = view.querySelector("#kbTermBtn"), kto = view.querySelector("#kbTermOut");
+    if(kt) kt.addEventListener("input", function(){ state.kbTerm = this.value; });
+    if(kt) kt.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); kbLookup(kt.value); } });
+    if(ktb) ktb.addEventListener("click", function(){ if(kt) kbLookup(kt.value); });
+    if(kto) kto.addEventListener("click", function(e){
+      var b = e.target.closest("button[data-kbterm]"); if(!b) return;
+      kbLookup(b.getAttribute("data-kbterm"));
+    });
   }
 }
 function refreshLists(){

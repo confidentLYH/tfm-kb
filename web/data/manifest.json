@@ -1,13 +1,13 @@
 {
  "schema": "tfm-web/1",
- "generated_at": "2026-12-21T11:36:14+08:00",
+ "generated_at": "2026-12-21T12:02:33+08:00",
  "entry": "index.html",
  "files": {
   "meta": {
    "path": "data/meta.json",
    "bytes": 63995,
    "rows": 1,
-   "sha256": "44de852f43bcac0d7ac2ec1cc7473a76e0d60fe794df880031e0e79d714b2a0d"
+   "sha256": "4fff482ad91f82bd5747c5ed9b0a241072a933656e5128a6def772b8c405d1b0"
   },
   "standards": {
    "path": "data/standards.json",
@@ -60,9 +60,9 @@
  },
  "api": {
   "path": "api.json",
-  "bytes": 2957,
-  "rows": 11,
-  "sha256": "8935af0f2d1c80d30f674b4bff69cde81f0248e3a42d44bd50c6cf56d5630b7c"
+  "bytes": 3652,
+  "rows": 14,
+  "sha256": "3ca6d0593af3eec7dfc28cc0ecb6a8a2efaba0e88809b23c72969a41d30cdda7"
  },
  "github": {
   "repo": "confidentLYH/tfm-kb",
@@ -83,6 +83,10 @@
    {
     "path": "data/kb_terms.json",
     "desc": "N118 语料知识库词条索引（421 条，原文定义+出处）"
+   },
+   {
+    "path": "data/kb_embeddings.json",
+    "desc": "N119 语料知识库向量（422 词条 × 128 维，纯静态数据）"
    }
   ],
   "note": "GitHub Pages 只托管静态数据与接口契约，不做推理；推理在本机 127.0.0.1 服务完成。"

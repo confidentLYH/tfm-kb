@@ -99,3 +99,20 @@ python client\tfm_client.py kb --q 前向链接
 git push origin main           # 如提示代理/DNS，先设 $env:HTTPS_PROXY="http://127.0.0.1:7897"
 .\tools\publish_pages.ps1      # 自动沿用系统代理导出并推 gh-pages
 ```
+
+## N121：语料知识库检索接口（本机，需登录）
+
+主页新增「语料知识库」页签：混合检索（BM25F + 向量 RRF）、每条的排名/分数/sha256 与 6 步检索追溯、词条查表（原文定义 + 出处 + 义项）与词向量近邻可点继续查。
+
+```text
+GET /api/kb/search?q=前向链接和反向链接&top=5&mode=hybrid&source=
+GET /api/kb/term?term=TSRL
+GET /api/kb/neighbors?term=前向链接&top=8
+Authorization: Bearer <本机登录令牌>
+```
+
+- `mode`：`hybrid`（默认）/ `bm25` / `vector`；`source` 省略或留空时按问句字面提示词自动识别来源，也可填 `book_tsrl`、`std_0293_1..5`、`thesis_oufan`、`thesis_wangjiajia`、`report_tech`（逗号分隔可多选）。
+- 返回：`hits[]`（`chunk`/`seq`/`source`/`section`/`text`/`chars`/`text_sha256`/`matched`/`bm25_rank`/`bm25_score`/`vector_rank`/`vector_score`/`rrf`）+ `trace`（`tokens`/`canonical`/`vector_terms`/`source_filter`/`candidate_pool`/`steps`）。
+- 所有片段都是原文逐字搬运，不调用任何生成式大模型；找不到返回空 `hits`，不编造。
+- 命令行复跑：`python -m tfm.knowledge.kb_service "前向链接和反向链接" --mode hybrid --top 3`（加 `--json` 输出机器可读结果）。
+- 线上 `api.json` 契约升为 `N121`（14 个端点），`data/kb_terms.json`、`data/kb_embeddings.json` 继续由 GitHub Pages 静态托管。

@@ -161,7 +161,7 @@ class CloudConnector:
                              "连不上 GitHub（检查网络或系统代理），本地功能不受影响") from None
 
 
-def contract(version: str = "N120", repo: str = DEFAULT_REPO,
+def contract(version: str = "N121", repo: str = DEFAULT_REPO,
              pages_base: str = DEFAULT_PAGES) -> dict:
     """接口契约（本机接口 + GitHub 静态数据接口），同时写进 web/api.json 并由 /api/contract 返回。"""
     return {
@@ -193,7 +193,13 @@ def contract(version: str = "N120", repo: str = DEFAULT_REPO,
                       "facts": ["str?"], "explain": "bool?"},
              "desc": "问答：判定 / 计算 / 释义 / 资料检索，返回四段追溯"},
             {"method": "GET", "path": "/api/materials?q=&top=", "auth": True,
-             "desc": "资料库原文片段检索"},
+             "desc": "资料库原文片段检索（N114 字符 n-gram，保持旧行为）"},
+            {"method": "GET", "path": "/api/kb/search?q=&mode=&source=&top=", "auth": True,
+             "desc": "N121 语料知识库检索：BM25F / 向量 / RRF 混合，返回逐字原文与完整追溯"},
+            {"method": "GET", "path": "/api/kb/term?term=", "auth": True,
+             "desc": "N121 规范词条查表（原文定义、出处、频次）"},
+            {"method": "GET", "path": "/api/kb/neighbors?term=&top=", "auth": True,
+             "desc": "N121 词向量近邻（统计相近词，不代表同义）"},
             {"method": "GET", "path": "/api/contract", "auth": False, "desc": "本接口契约"},
             {"method": "POST", "path": "/api/cloud/connect", "auth": True,
              "body": {"username": "GitHub 用户名", "token": "Personal Access Token", "repo": "owner/repo?"},
@@ -209,6 +215,7 @@ def contract(version: str = "N120", repo: str = DEFAULT_REPO,
                 {"path": "index.html", "desc": "单文件网页界面（静态浏览，不含推理）"},
                 {"path": "data/manifest.json", "desc": "数据清单与 sha256"},
                 {"path": "data/kb_terms.json", "desc": "N118 语料知识库词条索引（421 条，原文定义+出处）"},
+                {"path": "data/kb_embeddings.json", "desc": "N119 语料知识库向量（422 词条 × 128 维，纯静态数据）"},
             ],
             "note": "GitHub Pages 只托管静态数据与接口契约，不做推理；推理在本机 127.0.0.1 服务完成。",
         },
