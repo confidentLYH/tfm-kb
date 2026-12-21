@@ -1,0 +1,129 @@
+{
+ "schema": "tfm-api/1",
+ "version": "N120",
+ "service": "基于TSRL的交通领域大模型 · 本机接口",
+ "bind": "127.0.0.1",
+ "auth": {
+  "type": "bearer",
+  "header": "Authorization: Bearer <token>",
+  "login": "POST /api/auth/login",
+  "register": "POST /api/auth/register",
+  "logout": "POST /api/auth/logout",
+  "status": "GET /api/auth/status",
+  "note": "账号只存在本机 data/auth/users.json（PBKDF2 哈希）；令牌只在内存，重启失效。"
+ },
+ "endpoints": [
+  {
+   "method": "GET",
+   "path": "/api/health",
+   "auth": false,
+   "desc": "健康检查与会话策略"
+  },
+  {
+   "method": "GET",
+   "path": "/api/auth/status",
+   "auth": false,
+   "desc": "是否开启登录、是否已有账号、当前令牌是否有效"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/register",
+   "auth": false,
+   "body": {
+    "username": "str",
+    "password": "str"
+   },
+   "desc": "创建本机账号并返回令牌"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/login",
+   "auth": false,
+   "body": {
+    "username": "str",
+    "password": "str"
+   },
+   "desc": "账密登录，返回 Bearer 令牌"
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/logout",
+   "auth": true,
+   "desc": "注销当前令牌"
+  },
+  {
+   "method": "POST",
+   "path": "/api/ask",
+   "auth": true,
+   "body": {
+    "id": "int",
+    "question": "str",
+    "session": "str?",
+    "model": "str?",
+    "facts": [
+     "str?"
+    ],
+    "explain": "bool?"
+   },
+   "desc": "问答：判定 / 计算 / 释义 / 资料检索，返回四段追溯"
+  },
+  {
+   "method": "GET",
+   "path": "/api/materials?q=&top=",
+   "auth": true,
+   "desc": "资料库原文片段检索"
+  },
+  {
+   "method": "GET",
+   "path": "/api/contract",
+   "auth": false,
+   "desc": "本接口契约"
+  },
+  {
+   "method": "POST",
+   "path": "/api/cloud/connect",
+   "auth": true,
+   "body": {
+    "username": "GitHub 用户名",
+    "token": "Personal Access Token",
+    "repo": "owner/repo?"
+   },
+   "desc": "验证 GitHub 令牌并读取线上接口清单；令牌不落盘"
+  },
+  {
+   "method": "GET",
+   "path": "/api/cloud/status",
+   "auth": true,
+   "desc": "最近一次云端连接状态"
+  },
+  {
+   "method": "POST",
+   "path": "/api/cloud/disconnect",
+   "auth": true,
+   "desc": "断开云端连接记录"
+  }
+ ],
+ "github": {
+  "repo": "confidentLYH/tfm-kb",
+  "pages_base": "https://confidentLYH.github.io/tfm-kb",
+  "static": [
+   {
+    "path": "api.json",
+    "desc": "本契约的静态副本"
+   },
+   {
+    "path": "index.html",
+    "desc": "单文件网页界面（静态浏览，不含推理）"
+   },
+   {
+    "path": "data/manifest.json",
+    "desc": "数据清单与 sha256"
+   },
+   {
+    "path": "data/kb_terms.json",
+    "desc": "N118 语料知识库词条索引（421 条，原文定义+出处）"
+   }
+  ],
+  "note": "GitHub Pages 只托管静态数据与接口契约，不做推理；推理在本机 127.0.0.1 服务完成。"
+ }
+}

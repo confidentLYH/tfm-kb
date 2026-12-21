@@ -1,13 +1,13 @@
 {
  "schema": "tfm-web/1",
- "generated_at": "2026-12-21T08:30:52+08:00",
+ "generated_at": "2026-12-21T10:38:05+08:00",
  "entry": "index.html",
  "files": {
   "meta": {
    "path": "data/meta.json",
-   "bytes": 62747,
+   "bytes": 63855,
    "rows": 1,
-   "sha256": "ef2d0cc37bab6b25efddc6ba8d48deffb0e0fbeee14c2d63ed31603706914251"
+   "sha256": "a9f2811c5e5b51b893f782ee4cd59dff3faac4d3c924d8b62159e1e78c4c1546"
   },
   "standards": {
    "path": "data/standards.json",
@@ -41,9 +41,9 @@
   },
   "handoff": {
    "path": "data/handoff.json",
-   "bytes": 9665,
+   "bytes": 10443,
    "rows": 10,
-   "sha256": "20e26d6ea43d2821929ba45327b6f8efdb1641980083e612e724ed8aedd802ed"
+   "sha256": "680d22f170980b9f8f1587a1b1b13fa08d861f88c745fd79b35d6d2f5a7000c0"
   },
   "materials_meta": {
    "path": "data/materials_meta.json",
@@ -56,6 +56,49 @@
    "bytes": 2061443,
    "rows": 1888,
    "sha256": "284ca23a629a3d7ec3ea0d70da274172bc22b2a1f5a9e7b30158b63426d38fed"
+  }
+ },
+ "api": {
+  "path": "api.json",
+  "bytes": 2957,
+  "rows": 11,
+  "sha256": "8935af0f2d1c80d30f674b4bff69cde81f0248e3a42d44bd50c6cf56d5630b7c"
+ },
+ "github": {
+  "repo": "confidentLYH/tfm-kb",
+  "pages_base": "https://confidentLYH.github.io/tfm-kb",
+  "static": [
+   {
+    "path": "api.json",
+    "desc": "本契约的静态副本"
+   },
+   {
+    "path": "index.html",
+    "desc": "单文件网页界面（静态浏览，不含推理）"
+   },
+   {
+    "path": "data/manifest.json",
+    "desc": "数据清单与 sha256"
+   },
+   {
+    "path": "data/kb_terms.json",
+    "desc": "N118 语料知识库词条索引（421 条，原文定义+出处）"
+   }
+  ],
+  "note": "GitHub Pages 只托管静态数据与接口契约，不做推理；推理在本机 127.0.0.1 服务完成。"
+ },
+ "kb": {
+  "terms": {
+   "path": "data/kb_terms.json",
+   "bytes": 391770,
+   "rows": 421,
+   "sha256": "096347d7ae2a8e6cf2861abcde1be148eb3924c75fcbee4dbdea3cf9f20d3be2"
+  },
+  "embeddings": {
+   "path": "data/kb_embeddings.json",
+   "bytes": 2492088,
+   "rows": 1,
+   "sha256": "c0991b7f4c5fe480c2b640e6484b217dd5d7c0956a031c73c2e4cdc59ed353f8"
   }
  }
 }

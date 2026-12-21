@@ -309,6 +309,42 @@ def materials() -> tuple[dict, list[dict]]:
     return meta, _read_jsonl(cp)
 
 
+def api_contract() -> dict:
+    """N120：接口契约（本机接口 + GitHub 静态接口），与 /api/contract 返回同一份。"""
+    try:
+        sys.path.insert(0, str(ROOT / "src"))
+        from tfm.serve.cloud import contract  # noqa: PLC0415
+        return contract()
+    except Exception as exc:  # pragma: no cover
+        print(f"[warn] 接口契约生成失败（{exc}）", file=sys.stderr)
+        return {"schema": "tfm-api/1", "error": str(exc)}
+
+
+def kb_terms() -> dict:
+    """N118 语料知识库词条索引（421 条，含原文定义与出处），原样导出不加工。"""
+    p = ROOT / "data" / "kb" / "term_index.jsonl"
+    if not p.exists():
+        return {"n": 0, "items": []}
+    rows = _read_jsonl(p)
+    return {"schema": "tfm-kb-terms/1", "version": "N118-v2-emb", "n": len(rows), "items": rows}
+
+
+def kb_embeddings_text() -> str | None:
+    """N119 向量文件（422 词向量 + 1888 片段向量，128 维）；原样逐字节导出。"""
+    p = ROOT / "data" / "kb" / "embeddings.json"
+    if not p.exists():
+        return None
+    return p.read_text(encoding="utf-8")
+
+
+def write_raw(name: str, text: str) -> dict:
+    DATA.mkdir(parents=True, exist_ok=True)
+    p = DATA / name
+    p.write_bytes(text.encode("utf-8"))
+    return {"path": f"data/{name}", "bytes": len(text.encode("utf-8")), "rows": 1,
+            "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest()}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="导出 web 数据包与可视化界面")
     ap.add_argument("--no-html", action="store_true", help="只导出 JSON，不生成 index.html")
@@ -355,6 +391,34 @@ def main() -> int:
         "files": {k: v for k, v in files.items() if k != "materials"},
     }
     manifest["files"]["materials_full"] = mat_file
+
+    # N120：接口契约 web/api.json（GitHub Pages 上的静态接口说明；本机 /api/contract 同源）
+    api_text = _json_text(api_contract())
+    (OUT / "api.json").write_bytes(api_text.encode("utf-8"))
+    api_file = {"path": "api.json", "bytes": len(api_text.encode("utf-8")),
+                "rows": len(json.loads(api_text).get("endpoints") or []),
+                "sha256": hashlib.sha256(api_text.encode("utf-8")).hexdigest()}
+
+    # N117–N119：语料知识库词条索引与向量文件，原样导出供云端/本地核验
+    kbt_obj = kb_terms()
+    kb_t = write_json("kb_terms.json", kbt_obj)
+    emb_text = kb_embeddings_text()
+    kb_e = write_raw("kb_embeddings.json", emb_text) if emb_text is not None else None
+    kb_manifest = ROOT / "data" / "kb" / "manifest.json"
+    kb_counts = {}
+    if kb_manifest.exists():
+        try:
+            kb_counts = json.loads(kb_manifest.read_text(encoding="utf-8")).get("counts", {}) or {}
+        except Exception:
+            kb_counts = {}
+    mt["counts"]["kb_terms"] = kbt_obj["n"]
+    mt["kb"] = {"terms": kbt_obj["n"], "embed_terms": kb_counts.get("embed_terms"),
+                "embed_dims": kb_counts.get("embed_dim"), "embed_docs": kb_counts.get("embed_docs"),
+                "version": kb_counts.get("kb_version", "N118-v2-emb")}
+    files["meta"] = write_json("meta.json", mt)  # 重新写入，带上 kb 统计
+    manifest["api"] = api_file
+    manifest["github"] = json.loads(api_text).get("github", {})
+    manifest["kb"] = {"terms": kb_t, "embeddings": kb_e}
     mf = write_json("manifest.json", manifest)
 
     html = None if args.no_html else render_html(files)
@@ -362,6 +426,9 @@ def main() -> int:
     print(f"[OK] web/data  {len(files) + 1} 个文件, {total / 1024:.1f} KB")
     for k, v in files.items():
         print(f"     {v['path']:<20} {v['rows']:>4} 行  {v['bytes'] / 1024:>7.1f} KB  {v['sha256'][:12]}")
+    print(f"[OK] web/api.json  {api_file['bytes'] / 1024:.1f} KB  {api_file['sha256'][:12]}（接口契约）")
+    kb_e_kb = (kb_e["bytes"] / 1024) if kb_e else 0
+    print(f"[OK] web/data/kb_terms.json  {kb_t['rows']} 条 词条索引；kb_embeddings.json  {kb_e_kb:.1f} KB")
     if html:
         print(f"[OK] web/index.html  {html.stat().st_size / 1024:.1f} KB（数据已内联，双击即开）")
     return 0

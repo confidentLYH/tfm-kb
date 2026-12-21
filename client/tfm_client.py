@@ -29,6 +29,7 @@ import hashlib
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -123,6 +124,15 @@ class Client:
         rows = self._json("data/samples.json")["items"]
         return [r for r in rows if not q or q in str(r.get("input", ""))]
 
+    # ---------------------------------------------------------------- N120：接口与语料知识库
+    def contract(self) -> dict:
+        """GitHub Pages 上的接口契约（api.json）。"""
+        return self._json("api.json")
+
+    def kb_terms(self) -> list[dict]:
+        """N118 语料知识库词条索引（421 条，含原文定义与出处）。"""
+        return self._json("data/kb_terms.json")["items"]
+
     # ---------------------------------------------------------------- 判定
     def ask(self, question: str, facts: list[str] | None = None, **kw) -> dict:
         """本地判定。需要本机装好 tfm（纯规则，无权重）。"""
@@ -152,6 +162,57 @@ class Client:
         return ask_json(question, store=store, **kw)
 
 
+class ServerClient:
+    """N120：走本机接口——先账密登录换 Bearer 令牌，再提问（令牌只在本进程内存）。"""
+
+    def __init__(self, base: str = "http://127.0.0.1:8765", *, timeout: float = 60.0):
+        self.base = base.rstrip("/")
+        self.timeout = timeout
+        self.token = ""
+        self.username = ""
+
+    def _call(self, method: str, path: str, obj=None, *, auth: bool = True):
+        data = json.dumps(obj, ensure_ascii=False).encode("utf-8") if obj is not None else None
+        headers = {"Content-Type": "application/json", "User-Agent": "tfm-client/1"}
+        if auth and self.token:
+            headers["Authorization"] = "Bearer " + self.token
+        req = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                return r.status, json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            try:
+                body = json.loads(e.read().decode("utf-8"))
+            except Exception:
+                body = {}
+            return e.code, body
+
+    def login(self, username: str, password: str) -> dict:
+        st, j = self._call("POST", "/api/auth/login",
+                           {"username": username, "password": password}, auth=False)
+        if st != 200 or not j.get("ok"):
+            err = j.get("error") or {}
+            raise KBError(f"登录失败〔{err.get('code', st)}〕{err.get('message', '')}")
+        self.token = j["token"]
+        self.username = j.get("username", username)
+        return {"username": self.username, "expires_in": j.get("expires_in")}
+
+    def ask(self, question: str, *, facts: list[str] | None = None, session: str | None = None,
+            model: str = "auto", explain: bool = True) -> dict:
+        body: dict = {"question": question, "model": model, "explain": explain}
+        if facts:
+            body["facts"] = facts
+        if session:
+            body["session"] = session
+        st, j = self._call("POST", "/api/ask", body)
+        if st == 401:
+            raise KBError("未登录或令牌已过期，请重新登录")
+        if st != 200 or not j.get("ok"):
+            err = j.get("error") or {}
+            raise KBError(f"接口拒绝〔{err.get('code', st)}〕{err.get('message', '')}")
+        return j
+
+
 # ------------------------------------------------------------------ CLI
 def _print(rows, cols):
     for r in rows:
@@ -161,7 +222,7 @@ def _print(rows, cols):
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="TFM 云端知识库客户端（薄）")
     ap.add_argument("cmd", choices=["manifest", "verify", "clauses", "preds", "align",
-                                   "cases", "samples", "ask"])
+                                   "cases", "samples", "ask", "contract", "kb"])
     ap.add_argument("arg", nargs="?", default="", help="ask 的问题 / 其它命令的 --q 简写")
     ap.add_argument("--base", default=None, help="数据根地址，如 https://…/web")
     ap.add_argument("--q", default=None)
@@ -170,9 +231,35 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--pred", default=None)
     ap.add_argument("--facts", nargs="*", default=None)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--server", default=None,
+                    help="N120：改走本机接口（如 http://127.0.0.1:8765），需配合 --user 输入账密登录")
+    ap.add_argument("--user", default="", help="本机账号用户名（配合 --server；密码交互输入，也可用 --password）")
+    ap.add_argument("--password", default="", help="不推荐写在命令行；缺省时交互输入")
     args = ap.parse_args(argv)
 
     try:
+        if args.server:
+            if args.cmd != "ask":
+                raise KBError("--server 目前只用于 ask（先登录本机接口再提问）")
+            if not args.arg:
+                ap.error("ask 需要一个问题")
+            pw = args.password
+            if not pw:
+                import getpass
+                pw = getpass.getpass(f"{args.user or '账号'} 的本机密码：")
+            sc = ServerClient(args.server)
+            sc.login(args.user, pw)
+            env = sc.ask(args.arg, facts=args.facts)
+            out = env.get("response") or {}
+            if args.json:
+                print(json.dumps(env, ensure_ascii=False, indent=1))
+            else:
+                print(f"问：{args.arg}（已登录本机接口：{sc.username}）")
+                print(f"答：{out.get('answer')}")
+                print(f"〔动作〕{out.get('action')}　〔结论〕{out.get('verdict')}　〔码〕{','.join(out.get('codes') or []) or '无'}")
+                for cv in (out.get("caveats") or []):
+                    print(f"〔注意〕{cv}")
+            return 0
         c = Client(args.base)
         use_json = args.json
         if args.cmd == "manifest":
@@ -220,6 +307,26 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps(rows, ensure_ascii=False, indent=1))
             else:
                 _print(rows, ["sample_id", "gold_status", "input"])
+                print(f"\n{len(rows)} 条")
+        elif args.cmd == "contract":
+            ct = c.contract()
+            if use_json:
+                print(json.dumps(ct, ensure_ascii=False, indent=1))
+            else:
+                print(f"{ct.get('schema')} · {ct.get('version')} · {ct.get('service')}")
+                for e in ct.get("endpoints") or []:
+                    print(f"  {str(e.get('method')):<4} {str(e.get('path')):<32} 登录={'需要' if e.get('auth') else '不需要'}  {e.get('desc', '')}")
+        elif args.cmd == "kb":
+            rows = c.kb_terms()
+            q = args.q or args.arg or None
+            if q:
+                rows = [r for r in rows if q in str(r.get("term", "")) or
+                        any(q in str(a) for a in (r.get("aliases") or []))]
+            if use_json:
+                print(json.dumps(rows, ensure_ascii=False, indent=1))
+            else:
+                for r in rows[:40]:
+                    print(f"{r.get('term')}\t{(r.get('def') or '')[:70]}")
                 print(f"\n{len(rows)} 条")
         elif args.cmd == "ask":
             if not args.arg:

@@ -64,3 +64,30 @@ $env:HTTPS_PROXY = "http://127.0.0.1:7897"
 3. **仓库公开 = 数据公开。** 条款库来自公开标准文本，题库/样本是自建的；将来加内部数据别放这个公开仓库。
 4. 改了 `web/` 下的东西（或重新导出）必须再跑一次 `publish_pages.ps1`，否则线上还是旧的。
 5. 仓库里不要放 `.env`、token、私钥——Pages 是公网可达的。
+
+## N120：线上接口有哪些（GitHub Pages）
+
+- 接口契约：https://confidentLYH.github.io/tfm-kb/api.json （与 `python -m tfm.serve.http` 的 `GET /api/contract` 同一份）
+- 数据清单：https://confidentLYH.github.io/tfm-kb/data/manifest.json （`api` / `kb` 字段带 sha256）
+- 语料词条索引：https://confidentLYH.github.io/tfm-kb/data/kb_terms.json （421 条，原文定义 + 出处）
+- 向量文件：https://confidentLYH.github.io/tfm-kb/data/kb_embeddings.json （N119，422 词向量 + 1888 片段向量，128 维）
+
+Pages 仍然只托管静态文件、不执行推理。推理与登录都在本机：
+
+```powershell
+# 1) 启动本机接口（默认开启登录；首次打开页面点「注册并登录」）
+python -m tfm.serve.http            # http://127.0.0.1:8765/
+# 2) 终端也可以先登录再问（密码交互输入，不写进命令行历史）
+python client\tfm_client.py ask "BC 区段容量 2，是否超容量？" --server http://127.0.0.1:8765 --user 你的账号
+# 3) 读线上接口契约 / 词条（不需要登录，静态只读）
+$env:TFM_KB_BASE = "https://confidentLYH.github.io/tfm-kb"
+python client\tfm_client.py contract
+python client\tfm_client.py kb --q 前向链接
+```
+
+### 本机账号与 GitHub 连接的安全边界
+
+1. 账号只存在本机 `data/auth/users.json`（已 gitignore），密码只存 PBKDF2-HMAC-SHA256 哈希；令牌只在进程内存，重启服务需重新登录。
+2. 登录失败默认 5 次锁 60 秒；`/api/ask`、`/api/materials`、`/api/cloud/*` 未带 `Authorization: Bearer <token>` 一律 401。
+3. 页面「GitHub 云端接口连接」要填的是 **GitHub 用户名 + Personal Access Token（只读即可）**，不是 GitHub 登录密码；令牌只用于本次校验请求，不写盘、不回显、不进状态。
+4. 不想登录时只建议临时用 `python -m tfm.serve.http --no-auth`（只绑 127.0.0.1，用完关掉）。
